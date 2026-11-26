@@ -203,7 +203,8 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
               <FavoriteButton
                 eventId={event.id}
                 title={event.title}
-                variant="labelled"
+                dateStart={event.dateStart}
+                variant="action"
                 className="mt-6"
               />
             </div>

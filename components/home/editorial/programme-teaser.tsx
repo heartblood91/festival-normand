@@ -79,7 +79,12 @@ const ProgrammeTeaser = async ({ events, total, markerIndex }: ProgrammeTeaserPr
                   →
                 </span>
               </Link>
-              <FavoriteButton eventId={event.id} title={event.title} className="shrink-0" />
+              <FavoriteButton
+                eventId={event.id}
+                title={event.title}
+                dateStart={event.dateStart}
+                className="shrink-0"
+              />
             </li>
           ))}
         </ul>

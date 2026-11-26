@@ -65,7 +65,7 @@ test.describe("design: mobile legibility", () => {
       "/fr/evenements",
       event ?? "",
       "/fr/actualites",
-      "/fr/carnet",
+      "/fr/parcours",
       "/fr/contact",
       "/fr/inscription",
       "/fr/festival",

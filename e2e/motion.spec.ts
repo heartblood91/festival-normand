@@ -35,7 +35,13 @@ const scrollThrough = (page: Page) =>
 test.describe("motion: reduced", () => {
   test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: "reduce" }))
 
-  for (const path of ["/fr", "/fr/evenements", "/fr/actualites"]) {
+  for (const path of [
+    "/fr",
+    "/fr/evenements",
+    "/fr/actualites",
+    "/fr/evenement/illumination-abbaye-aux-hommes",
+    "/fr/parcours",
+  ]) {
     test(`${path} plays no animation and hides nothing`, async ({ page }) => {
       await page.goto(path, { waitUntil: "networkidle" })
       await scrollThrough(page)

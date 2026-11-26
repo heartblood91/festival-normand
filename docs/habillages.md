@@ -6,7 +6,7 @@ Le formulaire d'une thématique (`/admin/themes`, carte « Période et habillage
 
 - **Années d'affichage** : vide = toutes les éditions. Avec « 2027 », la thématique n'existe
   sur le site public que pour l'édition 2027 : filtre du programme, section d'accueil, lien sur
-  les fiches, épingles de la carte, carnet de voyage. L'année comparée est celle de l'édition
+  les fiches, épingles de la carte, parcours. L'année comparée est celle de l'édition
   courante (`/admin/edition`). En 2028, la thématique disparaît d'elle-même. Les événements
   restent rattachés en base : remettre l'année suffit à la faire revenir.
 - **Habillage du site** : un décor appliqué à tout le site public, tant que la thématique est

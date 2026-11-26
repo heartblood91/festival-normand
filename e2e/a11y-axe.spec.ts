@@ -16,7 +16,7 @@ const PUBLIC_PATHS = [
   "/evenements",
   "/evenements?view=map",
   "/inscription",
-  "/carnet",
+  "/parcours",
   "/actualites",
   "/festival",
   "/contact",

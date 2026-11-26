@@ -140,7 +140,7 @@ const Header = ({ kicker }: HeaderProps) => {
         </nav>
 
         <div className="flex items-center gap-2">
-          <TravelBookLink active={/^\/[a-z]{2}\/carnet(\/|$)/.test(pathname)} />
+          <TravelBookLink active={/^\/[a-z]{2}\/parcours(\/|$)/.test(pathname)} />
           <Link
             href={CTA_HREF}
             className="bg-primary text-primary-foreground hover:bg-ed-amber-deep focus-visible:ring-ring hidden items-center px-5 py-3 font-sans text-xs font-semibold tracking-[0.14em] uppercase transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none xl:inline-flex"

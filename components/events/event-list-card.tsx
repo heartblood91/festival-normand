@@ -92,7 +92,12 @@ const EventListCard = async ({
           </p>
         </div>
       </Link>
-      <FavoriteButton eventId={event.id} title={event.title} className="absolute top-2 right-2" />
+      <FavoriteButton
+        eventId={event.id}
+        title={event.title}
+        dateStart={event.dateStart}
+        className="absolute top-2 right-2"
+      />
     </div>
   )
 }

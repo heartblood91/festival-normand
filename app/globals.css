@@ -99,6 +99,20 @@ html:not(.high-contrast) .editorial {
 }
 
 @theme inline {
+  --animate-pel-fade-in: pel-fade-in 150ms ease-out;
+  --animate-pel-badge-pop: pel-badge-pop 200ms ease-out;
+
+  @keyframes pel-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes pel-badge-pop {
+    50% {
+      transform: scale(1.25);
+    }
+  }
+
   --font-sans: var(--font-sans);
   --font-serif: var(--font-serif);
   --font-display: var(--font-display);
