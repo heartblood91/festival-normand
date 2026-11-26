@@ -1,5 +1,7 @@
 import { getTranslations } from "next-intl/server"
 import { ExternalLink, Ticket } from "lucide-react"
+import { cn } from "@/lib/utils"
+import { BUTTON_SECONDARY, HEADING_3 } from "@/lib/ui/classes"
 import { eventPassPage, withPassUtm } from "@/lib/pass-patrimoine/url"
 
 type PassPatrimoineCalloutProps = {
@@ -8,7 +10,7 @@ type PassPatrimoineCalloutProps = {
   enabled: boolean
 }
 
-/** "Accessible avec le Pass Patrimoine" note on the event page, linking to the site's pass page. */
+/** "Accessible avec le Pass Patrimoine" row on the event page, linking to the site's pass page. */
 export const PassPatrimoineCallout = async ({ url, enabled }: PassPatrimoineCalloutProps) => {
   // Re-checked here: an old row could predate the admin validation.
   const page = eventPassPage(url, enabled)
@@ -19,29 +21,26 @@ export const PassPatrimoineCallout = async ({ url, enabled }: PassPatrimoineCall
     <section
       aria-labelledby="pass-patrimoine-title"
       data-testid="pass-patrimoine-callout"
-      className="border-primary/40 bg-ed-bg-deep mt-12 flex flex-col gap-4 border p-6"
+      className="flex flex-col gap-3"
     >
-      <p className="text-primary flex items-center gap-2 font-mono text-xs tracking-[0.22em] uppercase">
-        <Ticket className="size-4" aria-hidden="true" />
+      <p className="text-ed-mute text-ev-label flex items-center gap-2 font-medium">
+        <Ticket className="text-primary size-4" aria-hidden="true" />
         {t("marker")}
       </p>
-      <h2
-        id="pass-patrimoine-title"
-        className="text-foreground font-display text-2xl leading-tight font-normal md:text-3xl"
-      >
+      <h3 id="pass-patrimoine-title" className={HEADING_3}>
         {t("title")}
-      </h2>
-      <p className="text-ed-bone font-serif text-base leading-relaxed">{t("lede")}</p>
-      <p className="text-ed-bone font-serif text-sm italic">{t("note")}</p>
+      </h3>
+      <p className="text-ed-bone text-ev-meta">{t("lede")}</p>
+      <p className="text-ed-mute text-ev-label">{t("note")}</p>
       <a
         href={withPassUtm(page)}
         target="_blank"
         rel="noopener noreferrer"
-        className="border-primary text-primary hover:bg-primary/10 focus-visible:ring-primary/60 inline-flex min-h-11 items-center gap-2 self-start border px-5 font-sans text-xs font-semibold tracking-[0.14em] uppercase transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+        className={cn(BUTTON_SECONDARY, "self-start")}
       >
         {t("cta")}
-        <ExternalLink className="size-4" aria-hidden="true" />
-        <span className="sr-only">{t("newTab")}</span>
+        <ExternalLink className="size-5" aria-hidden="true" />
+        <span className="sr-only"> {t("newTab")}</span>
       </a>
     </section>
   )

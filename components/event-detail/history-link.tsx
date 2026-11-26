@@ -1,29 +1,44 @@
 import { getTranslations } from "next-intl/server"
-import { BookOpen } from "lucide-react"
+import { BookOpen, ExternalLink } from "lucide-react"
+import { HEADING_3 } from "@/lib/ui/classes"
 
 type HistoryLinkProps = {
   url: string | null
 }
 
+/** "Prolonger la visite" row pointing to the history of the site. */
 const HistoryLink = async ({ url }: HistoryLinkProps) => {
   if (!url) return null
   const t = await getTranslations()
   const host = new URL(url).hostname.replace(/^www\./, "")
 
   return (
-    <p className="mt-8">
-      <a
-        href={url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="border-primary/40 text-ed-bone hover:border-primary hover:text-primary focus-visible:ring-primary/50 inline-flex min-h-11 items-center gap-3 border px-4 py-2 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+    <div className="flex flex-col gap-3">
+      {/* Hidden from screen readers: the host is already part of the link's name. */}
+      <p
+        aria-hidden="true"
+        className="text-ed-mute text-ev-label flex items-center gap-2 font-medium"
       >
-        <BookOpen className="text-primary size-5 shrink-0" aria-hidden="true" />
-        <span className="font-serif text-lg italic">{t("events.history")}</span>{" "}
-        <span className="text-ed-mute font-mono text-xs tracking-[0.12em] break-all">{host}</span>
-        <span className="sr-only"> {t("a11y.newTab")}</span>
-      </a>
-    </p>
+        <BookOpen className="text-primary size-4 shrink-0" />
+        <span className="break-all">{host}</span>
+      </p>
+      <h3 className={HEADING_3}>
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="hover:text-primary group -my-2 inline-flex min-h-11 items-center gap-2"
+        >
+          <span className="underline-offset-4 group-hover:underline">{t("events.history")}</span>
+          <span className="sr-only">
+            {" "}
+            {host} {t("a11y.newTab")}
+          </span>
+          <ExternalLink className="text-ed-mute size-4 shrink-0" aria-hidden="true" />
+        </a>
+      </h3>
+      <p className="text-ed-bone text-ev-meta">{t("events.historyHint")}</p>
+    </div>
   )
 }
 
