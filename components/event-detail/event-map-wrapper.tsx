@@ -8,7 +8,7 @@ const EventMap = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-[300px] w-full animate-pulse rounded-xl bg-white/5 md:h-[400px]" />
+      <div className="bg-ed-bg-soft h-[300px] w-full motion-safe:animate-pulse md:h-[420px]" />
     ),
   }
 )
@@ -20,7 +20,8 @@ type EventMapWrapperProps = {
   locale: string
   suggestions: NeighbourEvent[]
   neighbours: NeighbourEvent[]
-  labels: { youAreHere: string; map: string }
+  labels: { venue: string; visitor: string; map: string }
+  visitor?: { latitude: number; longitude: number } | null
 }
 
 const EventMapWrapper = (props: EventMapWrapperProps) => <EventMap {...props} />
