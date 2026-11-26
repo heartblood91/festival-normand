@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test"
 import { hasDatabase } from "./helpers/db"
+import { pressUntilOn } from "./helpers/press"
 import { createEvent, deleteEvents } from "./helpers/event-fixture"
 
 const PHOTOS = [
@@ -9,6 +10,7 @@ const PHOTOS = [
 ]
 // Rouen; the fixture venue is in Caen, about 110 km away as the crow flies.
 const ROUEN = { latitude: 49.4431, longitude: 1.0993 }
+const VENUE = { latitude: 49.1817, longitude: -0.3714 }
 
 const essential = (page: Page, label: string) =>
   page
@@ -40,7 +42,11 @@ test.describe("Event page v2", () => {
     const titleBox = await title.boundingBox()
     expect(heroBox!.y + heroBox!.height).toBeLessThanOrEqual(titleBox!.y)
     expect(titleBox!.y + titleBox!.height).toBeLessThanOrEqual(768)
-    await expect(essential(page, "Quand")).toBeVisible()
+
+    await expect(
+      page.getByRole("region", { name: "Informations pratiques" }).locator("dt")
+    ).toHaveText(["Quand", "Où", "Tarif", "Accessibilité"])
+    await expect(essential(page, "Accessibilité")).toHaveText("Non renseignée")
   })
 
   test("the price never shows an unknown price as free", async ({ page }) => {
@@ -92,6 +98,12 @@ test.describe("Event page v2", () => {
     await expect(position).toHaveText("Photo 1 sur 3")
     await page.keyboard.press("ArrowLeft")
     await expect(position).toHaveText("Photo 3 sur 3")
+    await page.keyboard.press("Home")
+    await expect(position).toHaveText("Photo 1 sur 3")
+    await page.keyboard.press("ArrowLeft")
+    await expect(position).toHaveText("Photo 3 sur 3")
+    await page.keyboard.press("End")
+    await expect(position).toHaveText("Photo 3 sur 3")
     await dialog.getByRole("button", { name: "Photo précédente" }).click()
     await expect(position).toHaveText("Photo 2 sur 3")
 
@@ -102,19 +114,91 @@ test.describe("Event page v2", () => {
     await expect(gallery.getByRole("status")).toHaveText("Photo 2 sur 3")
   })
 
+  test("a touch swipe on the stage changes the photo without opening it", async ({ page }) => {
+    const event = await create({ startInDays: 20, images: PHOTOS })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(event.url)
+    const gallery = page.getByRole("region", { name: "Galerie photos" })
+    const stage = gallery.getByRole("button", { name: /^Agrandir : / })
+    await expect(gallery.getByRole("status")).toHaveText("Photo 2 sur 3")
+    await expect(async () => {
+      await stage.dispatchEvent("pointerdown", { pointerType: "touch", clientX: 300, clientY: 200 })
+      await stage.dispatchEvent("pointerup", { pointerType: "touch", clientX: 150, clientY: 205 })
+      await stage.dispatchEvent("click")
+      await expect(gallery.getByRole("status")).toHaveText("Photo 3 sur 3", { timeout: 1_000 })
+    }).toPass({ timeout: 15_000 })
+    await expect(page.getByRole("dialog", { name: "Photo agrandie" })).toBeHidden()
+  })
+
+  test("the parcours button confirms what it did", async ({ page }) => {
+    const event = await create({ startInDays: 20 })
+    await page.goto(event.url)
+    const button = page.getByRole("button", {
+      name: /^(Ajouter à mon parcours|Dans mon parcours)$/,
+    })
+    const status = page.getByRole("status").filter({ hasText: /parcours/ })
+    await pressUntilOn(button)
+    await expect(status).toHaveText("Ajouté à votre parcours (1 étape).")
+    await expect(page.getByRole("link", { name: "Voir mon parcours" })).toHaveAttribute(
+      "href",
+      "/fr/parcours"
+    )
+    await button.click()
+    await expect(status).toHaveText("Retiré de votre parcours.")
+  })
+
+  test("explains a refused location", async ({ page }) => {
+    const event = await create({ startInDays: 20 })
+    // A stub, so the test does not depend on how the browser treats an ungranted permission.
+    await page.addInitScript(() => {
+      navigator.geolocation.getCurrentPosition = (_success, error) =>
+        error?.({ code: 1, message: "denied" } as GeolocationPositionError)
+    })
+    await page.goto(event.url)
+    const section = page.getByRole("region", { name: "Y aller" })
+    const locate = section.getByRole("button", { name: "Me situer" })
+    await locate.click()
+    await expect(section.getByRole("alert")).toHaveText(
+      "Vous avez refusé la géolocalisation. Autorisez-la dans les paramètres de votre navigateur, puis réessayez."
+    )
+    await expect(locate).not.toHaveAttribute("aria-disabled", "true")
+  })
+
   test.describe("Me situer", () => {
     test.use({ geolocation: ROUEN, permissions: ["geolocation"] })
 
-    test("shows the distance as the crow flies, only after a click", async ({ page }) => {
+    test("shows the distance as the crow flies, only after a click", async ({ page, context }) => {
       const event = await create({ startInDays: 20 })
+      await page.addInitScript(() => {
+        const geo = navigator.geolocation
+        const calls = window as unknown as { geoCalls: number }
+        const get = geo.getCurrentPosition.bind(geo)
+        const watch = geo.watchPosition.bind(geo)
+        calls.geoCalls = 0
+        geo.getCurrentPosition = (...args) => {
+          calls.geoCalls++
+          return get(...args)
+        }
+        geo.watchPosition = (...args) => {
+          calls.geoCalls++
+          return watch(...args)
+        }
+      })
       await page.goto(event.url)
+      await page.waitForTimeout(2_000)
+      expect(await page.evaluate(() => (window as unknown as { geoCalls: number }).geoCalls)).toBe(
+        0
+      )
       const section = page.getByRole("region", { name: "Y aller" })
       const status = section.getByRole("status")
       await expect(status).toHaveText("Votre position n'est pas enregistrée.")
-      await expect(section.getByRole("link", { name: /Itinéraire/ })).toHaveAttribute(
+      const directions = section.getByRole("link", { name: /^Itinéraire/ })
+      await expect(directions).toHaveAttribute(
         "href",
-        /^https:\/\/www\.google\.com\/maps\/dir\//
+        /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=/
       )
+      await expect(directions).toHaveAttribute("target", "_blank")
+      await expect(directions).toHaveAttribute("rel", /noopener/)
 
       const locate = section.getByRole("button", { name: "Me situer" })
       await locate.click()
@@ -123,6 +207,12 @@ test.describe("Event page v2", () => {
       await section.getByRole("button", { name: "Masquer ma position" }).click()
       await expect(status).toHaveText("Votre position n'est pas enregistrée.")
       await expect(locate).toBeFocused()
+
+      // The page accepts a position cached for 5 minutes: reload to read the new one.
+      await context.setGeolocation(VENUE)
+      await page.reload()
+      await locate.click()
+      await expect(status).toHaveText("Vous êtes à moins d'un kilomètre.")
     })
   })
 })
