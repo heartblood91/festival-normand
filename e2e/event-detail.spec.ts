@@ -43,9 +43,10 @@ test.describe("Event detail page", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
   })
 
-  test("shows description section", async ({ page }) => {
+  test("shows the programme section and the essentials", async ({ page }) => {
     await openFirstEvent(page)
-    await expect(page.getByText("Description").first()).toBeVisible()
+    await expect(page.getByRole("heading", { level: 2, name: "Au programme" })).toBeVisible()
+    await expect(page.getByRole("region", { name: "Informations pratiques" })).toBeVisible()
   })
 
   test("breadcrumb links back to the programme list", async ({ page }) => {
@@ -63,19 +64,18 @@ test.describe("Event detail page", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
   })
 
-  test("shows map section for events with coordinates", async ({ page }) => {
+  test("shows the getting-there section with the address", async ({ page }) => {
     await openFirstEvent(page)
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
-    // Localisation heading may or may not be present; soft check
-    const locHeading = page.getByRole("heading", { name: "Localisation" })
-    const count = await locHeading.count()
-    expect(count).toBeGreaterThanOrEqual(0)
+    const around = page.getByRole("region", { name: "Y aller" })
+    await expect(around).toBeVisible()
+    await expect(around.locator("address")).toBeVisible()
   })
 
   test("lists nearby sites as numbered links matching the map", async ({ page }) => {
     await openFirstEvent(page)
-    const locHeading = page.getByRole("heading", { name: "Localisation" })
-    test.skip((await locHeading.count()) === 0, "first event has no Normandy coordinates")
+    // "Me situer" only shows next to a map, i.e. for Normandy coordinates.
+    const locate = page.getByRole("button", { name: "Me situer" })
+    test.skip((await locate.count()) === 0, "first event has no Normandy coordinates")
 
     const nearby = page.getByRole("region", { name: /Le même jour, à proximité|plus proches/ })
     await expect(nearby).toBeVisible()

@@ -74,8 +74,8 @@ test.describe("Mon parcours", () => {
     await expect(page.getByRole("heading", { level: 2, name: /vendredi 29 mai/i })).toBeVisible()
     // Same day: ordered by time, Caen (20:00) before Falaise (21:00).
     await expect(
-      page.getByRole("main").getByRole("link", { name: /^(Illumination|Visite)/ })
-    ).toHaveText([CAEN.title, FALAISE.title])
+      page.getByRole("main").getByRole("link", { name: /^Étape \d : (Illumination|Visite)/ })
+    ).toHaveText([`Étape 1 : ${CAEN.title}`, `Étape 2 : ${FALAISE.title}`])
 
     await page.getByRole("button", { name: `Retirer « ${CAEN.title} » de mon parcours` }).click()
     await expect(page.getByRole("link", { name: CAEN.title })).toHaveCount(0)

@@ -65,14 +65,15 @@ test.describe("screen reader: landmarks and skip links", () => {
 
 test.describe("screen reader: event page", () => {
   // RGAA 8.7: Mapbox ships English control labels; they must follow the page language.
-  test("asides are named and the map controls speak French", async ({ page }) => {
+  test("sections are named and the map controls speak French", async ({ page }) => {
     await page.goto("/fr/evenements")
     const href = await page.locator('a[href*="/evenement/"]').first().getAttribute("href")
     await page.goto(href!)
-    await expect(page.getByRole("complementary", { name: "Informations pratiques" })).toBeVisible()
-    const around = page.getByRole("complementary", { name: "Localisation et alentours" })
+    await expect(page.getByRole("region", { name: "Informations pratiques" })).toBeVisible()
+    const around = page.getByRole("region", { name: "Y aller" })
     await expect(around).toBeVisible()
-    const hasMap = (await around.getByRole("heading", { name: "Localisation" }).count()) > 0
+    // "Me situer" only shows next to a map.
+    const hasMap = (await around.getByRole("button", { name: "Me situer" }).count()) > 0
     test.skip(!hasMap, "no map on this event")
     await expect(around.getByRole("button", { name: "Zoomer", exact: true })).toBeVisible({
       timeout: 15_000,
@@ -202,10 +203,12 @@ test.describe("screen reader: event photo gallery", () => {
     }
     await expect(gallery.getByRole("tab")).toHaveCount(0)
 
+    // The gallery opens on photo 2 (photo 1 is the hero); "next" wraps around.
+    const expected = (2 % event.total) + 1
     await next.click()
-    await expect(gallery.getByRole("status")).toHaveText(`Photo 2 of ${event.total}`)
+    await expect(gallery.getByRole("status")).toHaveText(`Photo ${expected} of ${event.total}`)
     await expect(
-      gallery.getByRole("button", { name: `Photo 2 of ${event.total}` })
+      gallery.getByRole("button", { name: `Photo ${expected} of ${event.total}` })
     ).toHaveAttribute("aria-current", "true")
     await expect(gallery.locator("text=/ sur /")).toHaveCount(0)
   })

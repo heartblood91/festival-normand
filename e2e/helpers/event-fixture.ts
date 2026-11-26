@@ -1,0 +1,59 @@
+import { randomUUID } from "node:crypto"
+import { query } from "./db"
+
+type EventFixture = {
+  /** First day relative to today, in days (negative = already started). */
+  startInDays: number
+  /** Length in days; 0 for a single-day event. */
+  lengthDays?: number
+  pricingType?: "FREE" | "PAID" | "UNKNOWN"
+  pricingFr?: string | null
+  images?: string[]
+}
+
+/**
+ * Inserts a published event in the local database and returns its slug. The
+ * slug is new, so its ISR page renders on the first request with these values.
+ */
+export const createEvent = async ({
+  startInDays,
+  lengthDays = 0,
+  pricingType = "FREE",
+  pricingFr = null,
+  images = [],
+}: EventFixture) => {
+  const id = `e2e${randomUUID().replaceAll("-", "")}`
+  const slug = `e2e-${id.slice(3, 15)}`
+  await query(
+    `INSERT INTO events (
+      id, slug, title_fr, description_fr, location, city, postal_code, department, category,
+      date_start, date_end, latitude, longitude, cover_image, images,
+      pricing_type, pricing_fr, pricing_type_set_by_editor,
+      featured, accessible, published, published_at, created_at, updated_at
+    ) VALUES (
+      $1, $2, $3, 'Une visite de test aux lanternes.', 'Abbaye aux Hommes', 'Caen', '14000',
+      'CALVADOS', 'VISITES',
+      date_trunc('day', now()) + make_interval(days => $4),
+      date_trunc('day', now()) + make_interval(days => $4 + $5),
+      49.1817, -0.3714, $6, $7::text[],
+      $8::"PricingType", $9, true,
+      false, false, true, now(), now(), now()
+    )`,
+    [
+      id,
+      slug,
+      `Visite e2e ${id.slice(3, 9)}`,
+      startInDays,
+      lengthDays,
+      images[0] ?? null,
+      images.slice(1),
+      pricingType,
+      pricingFr,
+    ]
+  )
+  return { id, slug, url: `/fr/evenement/${slug}` }
+}
+
+export const deleteEvents = async (ids: string[]) => {
+  if (ids.length) await query("DELETE FROM events WHERE id = ANY($1)", [ids])
+}
