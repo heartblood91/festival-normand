@@ -74,9 +74,13 @@ site-settings}.ts`) call `requireRole("EDITOR")`
 - `lib/actions/home-map.ts` and `lib/actions/travel-book.ts` are public visitor actions: they
   only read published events (`publicEventWhere`).
 - `lib/actions/review-submit.ts` is public too (visitor reviews): honeypot, rate limit,
-  only for public events that have started; reviews are stored PENDING and only an
-  editor can publish them. The AI advice helper lives in `lib/reviews/advise.ts`, not
-  in a `"use server"` file, so it cannot be called over HTTP.
+  only while the event's review window is open (`lib/reviews/window.ts`: first day to
+  30 days after the last); reviews are stored PENDING and only an editor can publish
+  them. The AI advice helper lives in `lib/reviews/advise.ts`, not in a `"use server"`
+  file, so it cannot be called over HTTP.
+- `lib/actions/review-preview.ts` calls `requireRole("EDITOR")`: it only tells the static
+  event page whether to honour `?apercu-avis=a-venir|ouvert|ferme`. The preview is
+  display-only; the query param never changes what the server accepts.
 - The social-page search (`lib/actions/community.ts`) fetches editor-entered websites
   server-side: always go through `lib/events/fetch-public-page.ts` (http(s) on 80/443,
   private/loopback addresses refused at every redirect, size and time caps).
