@@ -28,6 +28,8 @@ const form = (data: Record<string, string>) => {
   return formData
 }
 
+const DAY = 86_400_000
+
 const valid = { authorName: "Anne", rating: "5", comment: "Magnifique mise en lumière." }
 
 const submit = (data: Record<string, string>, locale = "fr") =>
@@ -37,7 +39,11 @@ beforeEach(() => {
   vi.clearAllMocks()
   afterCallbacks.length = 0
   headerValues.clear()
-  mockPrisma.event.findFirst.mockResolvedValue({ id: "e1", dateStart: new Date("2026-09-19") })
+  mockPrisma.event.findFirst.mockResolvedValue({
+    id: "e1",
+    dateStart: new Date(Date.now() - 2 * DAY),
+    dateEnd: null,
+  })
   mockPrisma.eventReview.create.mockResolvedValue({ id: "r1" })
   mockVerify.mockResolvedValue(true)
 })
@@ -88,10 +94,33 @@ describe("submitEventReview", () => {
     expect(await submit(valid)).toEqual({ status: "error" })
     mockPrisma.event.findFirst.mockResolvedValueOnce({
       id: "e2",
-      dateStart: new Date(Date.now() + 86_400_000),
+      dateStart: new Date(Date.now() + DAY),
+      dateEnd: null,
     })
     expect(await submit(valid)).toEqual({ status: "closed" })
     expect(mockPrisma.eventReview.create).not.toHaveBeenCalled()
+  })
+
+  it("closes 30 days after the last day of the event", async () => {
+    mockPrisma.event.findFirst.mockResolvedValueOnce({
+      id: "e3",
+      dateStart: new Date(Date.now() - 40 * DAY),
+      dateEnd: new Date(Date.now() - 29 * DAY),
+    })
+    expect(await submit(valid)).toEqual({ status: "sent" })
+    mockPrisma.event.findFirst.mockResolvedValueOnce({
+      id: "e4",
+      dateStart: new Date(Date.now() - 40 * DAY),
+      dateEnd: new Date(Date.now() - 32 * DAY),
+    })
+    expect(await submit(valid)).toEqual({ status: "closed" })
+    mockPrisma.event.findFirst.mockResolvedValueOnce({
+      id: "e5",
+      dateStart: new Date(Date.now() - 32 * DAY),
+      dateEnd: null,
+    })
+    expect(await submit(valid)).toEqual({ status: "closed" })
+    expect(mockPrisma.eventReview.create).toHaveBeenCalledTimes(1)
   })
 
   it("limits a flood from one connection", async () => {

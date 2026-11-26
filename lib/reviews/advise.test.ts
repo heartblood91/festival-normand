@@ -37,6 +37,15 @@ describe("adviseOnReview", () => {
     })
   })
 
+  it("stores a doubt as is for the editor to check", async () => {
+    mockModerate.mockResolvedValue({ verdict: "doubt", reason: "Ironie possible." })
+    expect(await adviseOnReview("r1")).toBe(true)
+    expect(mockPrisma.eventReview.update).toHaveBeenCalledWith({
+      where: { id: "r1" },
+      data: { aiVerdict: "doubt", aiReason: "Ironie possible." },
+    })
+  })
+
   it("does nothing without a key and survives a model failure", async () => {
     vi.stubEnv("OPENROUTER_API_KEY", "")
     expect(await adviseOnReview("r1")).toBe(false)

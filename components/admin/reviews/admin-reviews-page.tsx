@@ -50,6 +50,15 @@ const dateFormat = new Intl.DateTimeFormat("fr-FR", {
   timeZone: "Europe/Paris",
 })
 
+const ADVICE = {
+  approve: {
+    label: "à publier",
+    className: "border-emerald-400/30 bg-emerald-500/10 text-emerald-200",
+  },
+  reject: { label: "à refuser", className: "border-red-400/40 bg-red-500/10 text-red-200" },
+  doubt: { label: "à vérifier", className: "border-amber-400/40 bg-amber-500/10 text-amber-200" },
+} as const
+
 const AiAdvice = ({ review, aiConfigured }: { review: AdminReview; aiConfigured: boolean }) => {
   if (!review.aiVerdict) {
     return (
@@ -59,19 +68,15 @@ const AiAdvice = ({ review, aiConfigured }: { review: AdminReview; aiConfigured:
       </p>
     )
   }
-  const approve = review.aiVerdict === "approve"
+  // Unknown stored values are shown as doubts rather than hidden.
+  const advice = ADVICE[review.aiVerdict as keyof typeof ADVICE] ?? ADVICE.doubt
   return (
     <p
-      className={cn(
-        "flex items-start gap-2 rounded-md border px-3 py-2 text-sm",
-        approve
-          ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-200"
-          : "border-red-400/40 bg-red-500/10 text-red-200"
-      )}
+      className={cn("flex items-start gap-2 rounded-md border px-3 py-2 text-sm", advice.className)}
     >
       <Bot className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <span>
-        <strong>IA : {approve ? "à publier" : "à refuser"}</strong>
+        <strong>IA : {advice.label}</strong>
         {review.aiReason ? <> — {review.aiReason}</> : null}
       </span>
     </p>

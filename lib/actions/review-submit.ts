@@ -12,6 +12,7 @@ import {
 } from "@/lib/schemas/review"
 import { publicEventWhere } from "@/lib/queries/visibility"
 import { adviseOnReview } from "@/lib/reviews/advise"
+import { reviewWindow } from "@/lib/reviews/window"
 import { locales, type Locale } from "@/lib/i18n/config"
 
 export type ReviewSubmitResult = {
@@ -21,7 +22,11 @@ export type ReviewSubmitResult = {
 
 const isRateLimited = createRateLimiter({ name: "review", windowMs: 60 * 60_000, max: 5 })
 
-/** Public, anonymous: queues a review of a site that has opened to visitors. */
+/**
+ * Public, anonymous: queues a review while the event's review window is open
+ * (first day to 30 days after the last). The editor preview of the page never
+ * changes this: only the real dates count.
+ */
 export const submitEventReview = async (
   slug: string,
   locale: string,
@@ -42,10 +47,12 @@ export const submitEventReview = async (
     const now = new Date()
     const event = await prisma.event.findFirst({
       where: { AND: [{ slug }, await publicEventWhere(now)] },
-      select: { id: true, dateStart: true },
+      select: { id: true, dateStart: true, dateEnd: true },
     })
     if (!event) return { status: "error" }
-    if (event.dateStart > now) return { status: "closed" }
+    if (reviewWindow(event.dateStart, event.dateEnd, now).state !== "open") {
+      return { status: "closed" }
+    }
 
     const client = await clientKey()
     if (!(await verifyTurnstile(formData, client))) return { status: "unverified" }

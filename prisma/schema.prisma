@@ -462,7 +462,7 @@ model EventReview {
   comment     String       @db.Text
   locale      String       @default("fr")
   status      ReviewStatus @default(PENDING)
-  /// "approve" or "reject" as advised by the moderation model; null until it answers.
+  /// "approve", "reject" or "doubt" as advised by the moderation model; null until it answers.
   aiVerdict   String?      @map("ai_verdict")
   aiReason    String?      @map("ai_reason")
   moderatedAt DateTime?    @map("moderated_at")
