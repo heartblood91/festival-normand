@@ -189,7 +189,9 @@
     "pastSubtitle": "The {count} events of previous editions, for the record",
     "editionFallback": "The {year} programme is not published yet: here are the places of previous editions.",
     "archivedEdition": "{year} edition · archive",
-    "searchPast": "Search previous editions"
+    "searchPast": "Search previous editions",
+    "pricingPaid": "Paid",
+    "pricingUnknown": "Not specified"
   },
   "filters": {
     "department": "Department",

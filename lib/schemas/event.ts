@@ -2,6 +2,7 @@ import { z } from "zod"
 import { altTextField, checkImageAlts } from "@/lib/schemas/image-alt"
 import { isFundraisingImageUrl, isFundraisingUrl } from "@/lib/fundraising/fondation"
 import { normalizePassPatrimoineUrl } from "@/lib/pass-patrimoine/url"
+import { PRICING_TYPES } from "@/lib/events/pricing"
 
 export const eventSchema = z
   .object({
@@ -38,6 +39,8 @@ export const eventSchema = z
     timeEnd: z.string().optional().or(z.literal("")),
     pricingFr: z.string().optional().or(z.literal("")),
     pricingEn: z.string().optional().or(z.literal("")),
+    // Absent when the form has no pricing type field: the stored value is kept.
+    pricingType: z.enum(PRICING_TYPES, { message: "Type de tarif invalide" }).optional(),
     organizer: z.string().optional().or(z.literal("")),
     email: z.string().email("Email invalide").optional().or(z.literal("")),
     phone: z.string().optional().or(z.literal("")),
@@ -135,6 +138,12 @@ export const CATEGORY_OPTIONS = [
   { value: "ANIMATIONS", label: "Animations" },
   { value: "VISITES", label: "Visites" },
 ] as const
+
+export const PRICING_TYPE_OPTIONS = [
+  { value: "UNKNOWN", label: "Non communiqué" },
+  { value: "FREE", label: "Gratuit" },
+  { value: "PAID", label: "Payant" },
+] as const satisfies readonly { value: (typeof PRICING_TYPES)[number]; label: string }[]
 
 export const slugify = (text: string): string => {
   return text

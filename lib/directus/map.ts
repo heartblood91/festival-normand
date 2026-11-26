@@ -1,5 +1,6 @@
 import { Category, Department } from "@prisma/client"
 import { slugify } from "@/lib/schemas/event"
+import { isFreeLabel, pricingTypeFromTariffs } from "@/lib/events/pricing"
 import { normalizeNormandyCoordinates } from "@/lib/geo/normandy"
 import type { MappedOffer } from "@/lib/tourinsoft/map"
 import type { MatchSource } from "./match"
@@ -51,6 +52,16 @@ const composePricing = (tarifs: DirectusTarif[] | null | undefined): string | nu
     .filter((part) => part.length > 0)
   return parts.length > 0 ? parts.join(", ") : null
 }
+
+const mapPricingType = (tarifs: DirectusTarif[] | null | undefined) =>
+  pricingTypeFromTariffs(
+    (tarifs ?? []).map((tarif) => ({
+      label: clean(tarif.Intituletarifs) ?? clean(tarif.Complementtarif),
+      free: isFreeLabel(tarif.Intituletarifs),
+      min: tarif.MinimumEuro ?? null,
+      max: tarif.MaximumEuro ?? null,
+    }))
+  )
 
 const toTitleCase = (value: string): string =>
   value
@@ -109,6 +120,7 @@ export const mapDirectusEvent = (event: DirectusEvent): MappedOffer => {
     timeStart: clean(horaire?.Heureouvert1)?.slice(0, 5) ?? null,
     timeEnd: clean(horaire?.Heurefermeture1)?.slice(0, 5) ?? null,
     pricingFr: composePricing(event.tarifs),
+    pricingType: mapPricingType(event.tarifs),
     organizer: clean(event.raison_social),
     email: clean(contact?.mail),
     phone: clean(contact?.tel) ?? clean(contact?.mobile),

@@ -189,7 +189,9 @@
     "pastSubtitle": "Les {count} événements des éditions précédentes, pour mémoire",
     "editionFallback": "Le programme {year} n'est pas encore publié : voici les lieux des éditions précédentes.",
     "archivedEdition": "Édition {year} · archive",
-    "searchPast": "Chercher dans les éditions précédentes"
+    "searchPast": "Chercher dans les éditions précédentes",
+    "pricingPaid": "Payant",
+    "pricingUnknown": "Non communiqué"
   },
   "filters": {
     "department": "Département",

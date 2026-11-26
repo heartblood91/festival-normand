@@ -1,6 +1,7 @@
-import { Category, Department } from "@prisma/client"
+import { Category, Department, type PricingType } from "@prisma/client"
 import { normalizeNormandyCoordinates } from "@/lib/geo/normandy"
 import { slugify } from "@/lib/schemas/event"
+import { isFreeLabel, pricingTypeFromTariffs } from "@/lib/events/pricing"
 import type {
   TourinsoftContact,
   TourinsoftOffer,
@@ -32,6 +33,7 @@ export type MappedOffer = {
   timeStart: string | null
   timeEnd: string | null
   pricingFr: string | null
+  pricingType: PricingType
   organizer: string | null
   email: string | null
   phone: string | null
@@ -135,6 +137,16 @@ const composePricing = (tarifs: TourinsoftOffer["Tarifs"]): string | null => {
   return parts.length > 0 ? parts.join(", ") : null
 }
 
+const mapPricingType = (tarifs: TourinsoftOffer["Tarifs"]): PricingType =>
+  pricingTypeFromTariffs(
+    (tarifs ?? []).map((t) => ({
+      label: clean(t.Intituletarifs?.ThesLibelle) ?? clean(t.Complementtarif),
+      free: t.Intituletarifs?.ThesCode === "GRAT" || isFreeLabel(t.Intituletarifs?.ThesLibelle),
+      min: t.MinimumEuro ?? null,
+      max: t.MaximumEuro ?? null,
+    }))
+  )
+
 const mapPhotos = (photoss: TourinsoftPhoto[] | null | undefined): MappedPhoto[] =>
   (photoss ?? [])
     .map((photo, index): MappedPhoto | null => {
@@ -192,6 +204,7 @@ export const mapOffer = (offer: TourinsoftOffer): MappedOffer => {
     timeStart: normalizeTime(horaire?.Heureouvert1),
     timeEnd: normalizeTime(horaire?.Heurefermeture1),
     pricingFr: composePricing(offer.Tarifs),
+    pricingType: mapPricingType(offer.Tarifs),
     organizer: clean(offer.RaisonSocial),
     email: firstContact(offer.ContactMails),
     phone: firstContact(offer.ContactTels) ?? firstContact(offer.ContactMobils),

@@ -33,6 +33,7 @@ export const getFeaturedEvents = async (locale: Locale = "fr", edition?: Edition
           timeEnd: true,
           pricingFr: true,
           pricingEn: true,
+          pricingType: true,
           coverImage: true,
           coverImageAltFr: true,
           coverImageAltEn: true,
@@ -44,7 +45,7 @@ export const getFeaturedEvents = async (locale: Locale = "fr", edition?: Edition
         dateEnd: e.dateEnd?.toISOString() ?? null,
       }))
     },
-    ["featured-events", locale, "v3", String(edition?.year ?? "all")],
+    ["featured-events", locale, "v4", String(edition?.year ?? "all")],
     { revalidate: 300, tags: ["events"] }
   )()
 }
@@ -70,6 +71,7 @@ export const getProgrammeTeaser = async (locale: Locale = "fr", edition: Edition
           timeStart: true,
           pricingFr: true,
           pricingEn: true,
+          pricingType: true,
           coverImage: true,
           coverImageAltFr: true,
           coverImageAltEn: true,
@@ -80,7 +82,7 @@ export const getProgrammeTeaser = async (locale: Locale = "fr", edition: Edition
         dateStart: e.dateStart?.toISOString() ?? null,
       }))
     },
-    ["programme-teaser", locale, String(edition.year)],
+    ["programme-teaser", locale, "v2", String(edition.year)],
     { revalidate: 300, tags: ["events"] }
   )()
 }

@@ -23,6 +23,7 @@ export const TOURINSOFT_SYNCED_FIELDS: Record<SyncedField, string> = {
   timeStart: "Heure de début",
   timeEnd: "Heure de fin",
   pricingFr: "Tarifs (FR)",
+  pricingType: "Type de tarif, sauf s'il a été choisi dans l'admin",
   organizer: "Organisateur",
   email: "E-mail",
   phone: "Téléphone",

@@ -14,6 +14,13 @@ enum Department {
   SEINE_MARITIME
 }
 
+/// UNKNOWN shows "Non communiqué": an empty price is never read as free.
+enum PricingType {
+  UNKNOWN
+  FREE
+  PAID
+}
+
 enum Category {
   ILLUMINATIONS
   EXPOSITIONS
@@ -39,6 +46,9 @@ model Event {
   timeEnd                String?                 @map("time_end")
   pricingFr              String?                 @map("pricing_fr")
   pricingEn              String?                 @map("pricing_en")
+  pricingType            PricingType             @default(UNKNOWN) @map("pricing_type")
+  /// Set when an editor picks the pricing type: the Tourinsoft sync then stops overwriting it.
+  pricingTypeSetByEditor Boolean                 @default(false) @map("pricing_type_set_by_editor")
   organizer              String?
   email                  String?
   phone                  String?

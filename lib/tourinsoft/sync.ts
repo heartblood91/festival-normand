@@ -126,7 +126,14 @@ export const correctChangedTexts = async (
     current.sourceTitleFr === mapped.titleFr &&
     current.sourceDescriptionFr === mapped.descriptionFr
   ) {
-    return { ...current, ...source }
+    // Pick the text fields only: `current` is a wider row (pricing, EN copy…) whose
+    // stale values would otherwise overwrite the freshly mapped offer.
+    return {
+      titleFr: current.titleFr,
+      descriptionFr: current.descriptionFr,
+      textsCorrectedAt: current.textsCorrectedAt,
+      ...source,
+    }
   }
   const raw = { titleFr: mapped.titleFr, descriptionFr: mapped.descriptionFr, ...source }
   if (!useAi || !isAiConfigured()) return { ...raw, textsCorrectedAt: null }
@@ -206,10 +213,11 @@ export const createEventFromOffer = async (
 // is frozen (stable URLs) and `published` is never touched: editors unpublish,
 // the sync never deletes nor unpublishes.
 const updateEvent = async (mapped: MappedOffer, eventId: string): Promise<void> => {
-  const { photos: rawPhotos, slug: _frozenSlug, ...data } = mapped
+  const { photos: rawPhotos, slug: _frozenSlug, pricingType, ...data } = mapped
   const current = await prisma.event.findUniqueOrThrow({
     where: { id: eventId },
     select: {
+      pricingTypeSetByEditor: true,
       titleFr: true,
       titleEn: true,
       descriptionFr: true,
@@ -236,6 +244,8 @@ const updateEvent = async (mapped: MappedOffer, eventId: string): Promise<void> 
       where: { id: eventId },
       data: {
         ...data,
+        // An editor's explicit free/paid/unknown choice wins over the feed.
+        ...(current.pricingTypeSetByEditor ? {} : { pricingType }),
         ...texts,
         ...en,
         coverImage: photos[0]?.url ?? null,

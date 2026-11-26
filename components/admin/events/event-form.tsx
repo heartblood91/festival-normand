@@ -32,7 +32,12 @@ import {
   needsPublishWizard,
 } from "@/lib/admin/publish-flow"
 import { translateMissingFields } from "@/lib/admin/translate-missing"
-import { slugify, DEPARTMENT_OPTIONS, CATEGORY_OPTIONS } from "@/lib/schemas/event"
+import {
+  slugify,
+  DEPARTMENT_OPTIONS,
+  CATEGORY_OPTIONS,
+  PRICING_TYPE_OPTIONS,
+} from "@/lib/schemas/event"
 import type { ThemeOption } from "@/lib/actions/themes"
 import type { FundraisingSuggestionItem } from "@/lib/actions/fundraising"
 import { descriptionToEditorHtml } from "@/lib/events/description"
@@ -88,6 +93,7 @@ export const EventForm = ({
   )
   const [pricingFr, setPricingFr] = useState(event?.pricingFr ?? "")
   const [pricingEn, setPricingEn] = useState(event?.pricingEn ?? "")
+  const [pricingType, setPricingType] = useState<string>(event?.pricingType ?? "UNKNOWN")
   const [location, setLocation] = useState(event?.location ?? "")
   const [city, setCity] = useState(event?.city ?? "")
   const [postalCode, setPostalCode] = useState(event?.postalCode ?? "")
@@ -120,6 +126,7 @@ export const EventForm = ({
     descriptionEn,
     pricingFr,
     pricingEn,
+    pricingType,
     location,
     city,
     postalCode,
@@ -150,6 +157,7 @@ export const EventForm = ({
       setDescriptionEn(values.descriptionEn ?? "")
       setPricingFr(values.pricingFr ?? "")
       setPricingEn(values.pricingEn ?? "")
+      setPricingType(values.pricingType ?? "UNKNOWN")
       setLocation(values.location ?? "")
       setCity(values.city ?? "")
       setPostalCode(values.postalCode ?? "")
@@ -634,6 +642,32 @@ export const EventForm = ({
             <CardTitle className="text-white">Informations pratiques</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
+            <div>
+              <Label htmlFor="pricingType" className="text-muted-foreground">
+                Type de tarif
+              </Label>
+              <select
+                id="pricingType"
+                name="pricingType"
+                value={pricingType}
+                onChange={(e) => setPricingType(e.target.value)}
+                aria-describedby="pricingType-help"
+                className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:outline-none"
+              >
+                {PRICING_TYPE_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value} className="bg-background">
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <p id="pricingType-help" className="text-muted-foreground mt-1 text-xs">
+                « Payant » affiche le texte de tarification ci-dessous.
+                {event?.tourinsoftId
+                  ? " Une fois modifié ici, ce type n'est plus remplacé par la synchronisation Tourinsoft."
+                  : ""}
+              </p>
+            </div>
+
             <div {...localePanelProps("event-panel-pricing", formLocale)}>
               {formLocale === "fr" ? (
                 <div>

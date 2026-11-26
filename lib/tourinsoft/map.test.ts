@@ -126,6 +126,29 @@ describe("mapOffer", () => {
     )
   })
 
+  it("maps the pricing type without reading an empty price as free", () => {
+    expect(mapOffer(baseOffer).pricingType).toBe("PAID")
+    expect(mapOffer({ ...baseOffer, Tarifs: [] }).pricingType).toBe("UNKNOWN")
+    expect(
+      mapOffer({
+        ...baseOffer,
+        Tarifs: [{ Intituletarifs: { ThesCode: "GRAT", ThesLibelle: "Gratuit" } }],
+      }).pricingType
+    ).toBe("FREE")
+    expect(
+      mapOffer({
+        ...baseOffer,
+        Tarifs: [
+          {
+            MinimumEuro: 0,
+            MaximumEuro: 0,
+            Intituletarifs: { ThesCode: "ENF", ThesLibelle: "Tarif enfant" },
+          },
+        ],
+      }).pricingType
+    ).toBe("PAID")
+  })
+
   it("prefers Gmap coordinates and parses comma decimals", () => {
     const result = mapOffer({
       ...baseOffer,

@@ -111,6 +111,41 @@ describe("tourinsoft sync", () => {
     )
   })
 
+  const syncChangedOffer = async (pricingTypeSetByEditor: boolean) => {
+    mockPrisma.event.findMany.mockResolvedValueOnce([
+      { id: "e1", tourinsoftId: "FMA1", tourinsoftUpdatedAt: new Date("2026-10-01T00:00:00") },
+    ])
+    mockPrisma.event.findUniqueOrThrow.mockResolvedValue({
+      pricingTypeSetByEditor,
+      titleFr: "Canon",
+      titleEn: null,
+      descriptionFr: "Description de Canon",
+      descriptionEn: null,
+      pricingFr: null,
+      pricingEn: null,
+      sourceTitleFr: "Canon",
+      sourceDescriptionFr: "Description de Canon",
+      textsCorrectedAt: null,
+    })
+    mockPrisma.$transaction.mockResolvedValue([])
+    const freeOffer = {
+      ...offer("FMA1", "Canon"),
+      Tarifs: [{ Intituletarifs: { ThesCode: "GRAT", ThesLibelle: "Gratuit" } }],
+    }
+    await runTourinsoftSync({ trigger: "cron", fetchOffers: async () => [freeOffer] })
+    return mockPrisma.event.update.mock.calls[0][0].data
+  }
+
+  it("updates the pricing type from the feed", async () => {
+    expect(await syncChangedOffer(false)).toMatchObject({ pricingType: "FREE" })
+  })
+
+  it("keeps a pricing type chosen by an editor", async () => {
+    const data = await syncChangedOffer(true)
+    expect(data).not.toHaveProperty("pricingType")
+    expect(data).toMatchObject({ pricingFr: "Gratuit" })
+  })
+
   it("skips unchanged offers and never deletes or unpublishes events", async () => {
     mockPrisma.event.findMany.mockResolvedValue([
       { id: "e1", tourinsoftId: "FMA1", tourinsoftUpdatedAt: new Date("2026-11-02T00:00:00") },
