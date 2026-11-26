@@ -278,7 +278,7 @@ const FilterBar = ({ nights, total = 0, counts, themes = [], passCount }: Filter
   return (
     <div className="space-y-4">
       {/* Filter controls */}
-      <div className="from-background/95 via-background/90 to-background/80 sticky top-16 z-40 -mx-4 -mb-4 bg-gradient-to-b px-4 py-4 backdrop-blur-lg md:rounded-lg md:border md:border-white/10 md:bg-white/5 md:p-4">
+      <div className="from-background/95 via-background/90 to-background/80 sticky top-(--header-offset) z-40 -mx-4 -mb-4 bg-gradient-to-b px-4 py-4 backdrop-blur-lg md:rounded-lg md:border md:border-white/10 md:bg-white/5 md:p-4">
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           {/* Department dropdown */}
           <div ref={deptRef} className="relative">
