@@ -103,6 +103,16 @@ html:not(.high-contrast) .editorial {
   --font-serif: var(--font-serif);
   --font-display: var(--font-display);
   --font-mono: var(--font-mono);
+  --text-ev-label: 0.8125rem;
+  --text-ev-label--line-height: 1.4;
+  --text-ev-meta: 0.875rem;
+  --text-ev-meta--line-height: 1.5;
+  --text-ev-button: 0.9375rem;
+  --text-ev-button--line-height: 1.25;
+  --text-ev-data: 1.0625rem;
+  --text-ev-data--line-height: 1.45;
+  --text-ev-body: 1.0625rem;
+  --text-ev-body--line-height: 1.7;
   --color-ed-cream: var(--ed-cream);
   --color-ed-bone: var(--ed-bone);
   --color-ed-mute: var(--ed-mute);
@@ -207,6 +217,31 @@ html:not(.high-contrast) .editorial {
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+/* Sticky header (components/layout/header.tsx): only the main bar stays on screen. On md+ the
+   utility strip (52px) scrolls away, unless focus is inside it. */
+:root {
+  --header-offset: calc(3.75rem + 1px);
+}
+@media (min-width: 48rem) {
+  :root {
+    --header-offset: calc(4rem + 1px);
+  }
+}
+html {
+  scroll-padding-top: calc(var(--header-offset) + 1rem);
+}
+[data-site-header] {
+  top: 0;
+}
+@media (min-width: 48rem) {
+  [data-site-header] {
+    top: -3.25rem;
+  }
+  [data-site-header]:has([data-header-utility]:focus-within) {
+    top: 0;
   }
 }
 
@@ -530,4 +565,8 @@ input::-ms-clear {
     box-shadow: none !important;
     backdrop-filter: none !important;
   }
+}
+
+html:has(dialog[open][data-lightbox]) {
+  overflow: hidden;
 }

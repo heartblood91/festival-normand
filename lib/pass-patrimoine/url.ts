@@ -43,6 +43,10 @@ export const normalizePassPatrimoineUrl = (value: string): string | null => {
   return slug ? `${PASS_PATRIMOINE_SITE_BASE}${slug}` : null
 }
 
+/** The canonical Pass Patrimoine page an event links to, or null when the feature is off. */
+export const eventPassPage = (url: string | null, enabled: boolean) =>
+  enabled && url ? normalizePassPatrimoineUrl(url) : null
+
 export const isPassPatrimoineUrl = (value: string | null | undefined): value is string =>
   !!value && normalizePassPatrimoineUrl(value) !== null
 

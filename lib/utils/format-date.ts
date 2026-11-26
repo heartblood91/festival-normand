@@ -22,6 +22,21 @@ export const formatFullDate = (date: Date | string, locale: string): string =>
     year: "numeric",
   }).format(new Date(date))
 
+/** "vendredi 29 mai 2026", or a collapsed range such as "vendredi 29 – samedi 30 mai 2026". */
+export const formatFullDateRange = (
+  start: Date | string,
+  end: Date | string | null | undefined,
+  locale: string
+): string => {
+  const format = new Intl.DateTimeFormat(getDateLocale(locale), {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  })
+  return end ? format.formatRange(new Date(start), new Date(end)) : format.format(new Date(start))
+}
+
 export const formatTime = (time: string | undefined): string | undefined => {
   if (!time) return undefined
   return time.slice(0, 5)

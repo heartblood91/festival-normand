@@ -85,11 +85,18 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
   }
 
   const hasNormandyCoordinates = isInNormandyBounds(event)
+  const { year: currentYear } = await getCurrentEdition()
+  const archivedYear = archivedEditionYear(event.dateStart, currentYear)
   const neighbours = hasNormandyCoordinates
-    ? await getNeighbourEvents(slug, event.latitude as number, event.longitude as number, locale)
+    ? await getNeighbourEvents(
+        slug,
+        event.latitude as number,
+        event.longitude as number,
+        locale,
+        new Date(event.dateStart).getFullYear()
+      )
     : []
   const nearby = pickNearbySuggestions(event, neighbours)
-  const archivedYear = archivedEditionYear(event.dateStart, (await getCurrentEdition()).year)
   const reviews = await getEventReviews(event.id)
   const passSettings = await getPassSettings()
   const reviewsOpen = event.dateStart !== null && new Date(event.dateStart) <= new Date()

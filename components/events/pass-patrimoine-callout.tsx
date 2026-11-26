@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server"
 import { ExternalLink, Ticket } from "lucide-react"
-import { normalizePassPatrimoineUrl, withPassUtm } from "@/lib/pass-patrimoine/url"
+import { eventPassPage, withPassUtm } from "@/lib/pass-patrimoine/url"
 
 type PassPatrimoineCalloutProps = {
   url: string | null
@@ -11,7 +11,7 @@ type PassPatrimoineCalloutProps = {
 /** "Accessible avec le Pass Patrimoine" note on the event page, linking to the site's pass page. */
 export const PassPatrimoineCallout = async ({ url, enabled }: PassPatrimoineCalloutProps) => {
   // Re-checked here: an old row could predate the admin validation.
-  const page = enabled && url ? normalizePassPatrimoineUrl(url) : null
+  const page = eventPassPage(url, enabled)
   if (!page) return null
   const t = await getTranslations("passPatrimoine")
 

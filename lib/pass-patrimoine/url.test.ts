@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest"
 import {
+  eventPassPage,
   isPassPatrimoineSiteUrl,
   isPassPatrimoineUrl,
   normalizePassPatrimoineUrl,
@@ -63,5 +64,16 @@ describe("withPassUtm", () => {
     expect(url.searchParams.get("utm_medium")).toBe("referral")
     expect(url.searchParams.get("utm_campaign")).toBe("festival")
     expect(url.searchParams.get("ref")).toBe("1")
+  })
+})
+
+describe("eventPassPage", () => {
+  it("returns the canonical page only when the feature is enabled", () => {
+    expect(
+      eventPassPage("https://pass-patrimoine.fr/fr/lieux-et-visites/chateau-de-canon", true)
+    ).toBe(CANON)
+    expect(eventPassPage(CANON, false)).toBeNull()
+    expect(eventPassPage(null, true)).toBeNull()
+    expect(eventPassPage("https://example.com/page", true)).toBeNull()
   })
 })

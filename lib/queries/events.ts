@@ -6,7 +6,11 @@ import { searchEventIds } from "@/lib/search"
 import { isInNormandyBounds, normandyBoundsWhere } from "@/lib/geo/normandy"
 import { getCurrentEdition } from "@/lib/queries/edition"
 import { parseNightCodes } from "@/lib/festival/edition"
-import { programmeEditionWhere, type ProgrammeEdition } from "@/lib/festival/programme-edition"
+import {
+  editionYearWhere,
+  programmeEditionWhere,
+  type ProgrammeEdition,
+} from "@/lib/festival/programme-edition"
 import { themePin } from "@/lib/themes/marker"
 import { activeThemeWhere } from "@/lib/themes/active"
 import type { Locale } from "@/lib/i18n/config"
@@ -212,7 +216,8 @@ export const getNeighbourEvents = async (
   excludeSlug: string,
   lat: number,
   lng: number,
-  locale: Locale = "fr",
+  locale: Locale,
+  editionYear: number,
   limit?: number
 ) =>
   cachedQuery(
@@ -220,11 +225,13 @@ export const getNeighbourEvents = async (
       const candidates = await prisma.event.findMany({
         where: {
           ...(await publicEventWhere()),
+          ...editionYearWhere(editionYear),
           slug: { not: excludeSlug },
           ...normandyBoundsWhere,
           NOT: [{ latitude: null }, { longitude: null }],
         },
         select: {
+          id: true,
           slug: true,
           titleFr: true,
           titleEn: true,
@@ -252,6 +259,7 @@ export const getNeighbourEvents = async (
       const capped = typeof limit === "number" ? sorted.slice(0, limit) : sorted
 
       return capped.map((e) => ({
+        id: e.id,
         slug: e.slug,
         title: e.title,
         latitude: e.latitude as number,
@@ -263,7 +271,13 @@ export const getNeighbourEvents = async (
         distanceKm: Math.round(e.distance * 10) / 10,
       }))
     },
-    ["event-neighbours", excludeSlug, locale, limit === undefined ? "all" : String(limit)],
+    [
+      "event-neighbours",
+      excludeSlug,
+      locale,
+      String(editionYear),
+      limit === undefined ? "all" : String(limit),
+    ],
     { revalidate: 1800, tags: ["events"] }
   )()
 

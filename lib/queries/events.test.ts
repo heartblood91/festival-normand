@@ -447,6 +447,7 @@ describe("getNeighbourEvents", () => {
   const caenLng = -0.37
 
   const makeEvent = (slug: string, lat: number, lng: number, city = "Ville") => ({
+    id: `id-${slug}`,
     slug,
     titleFr: `Title ${slug}`,
     titleEn: null,
@@ -461,7 +462,7 @@ describe("getNeighbourEvents", () => {
   it("returns the dates so the page can suggest same-day neighbours", async () => {
     prismaMock.event.findMany.mockResolvedValue([makeEvent("close", 49.2, -0.4)])
 
-    const [neighbour] = await getNeighbourEvents("current", caenLat, caenLng, "fr")
+    const [neighbour] = await getNeighbourEvents("current", caenLat, caenLng, "fr", 2027)
 
     expect(neighbour.dateStart).toBe(new Date("2027-05-22T20:00:00").toISOString())
     expect(neighbour.dateEnd).toBeNull()
@@ -474,7 +475,7 @@ describe("getNeighbourEvents", () => {
       makeEvent("medium", 49.5, 0.1), // ~50km from Caen
     ])
 
-    const result = await getNeighbourEvents("current", caenLat, caenLng, "fr")
+    const result = await getNeighbourEvents("current", caenLat, caenLng, "fr", 2027)
 
     expect(result.map((n) => n.slug)).toEqual(["close", "medium", "far"])
     expect(result[0].distanceKm).toBeLessThan(result[1].distanceKm)
@@ -495,7 +496,7 @@ describe("getNeighbourEvents", () => {
     )
     prismaMock.event.findMany.mockResolvedValue(many)
 
-    const result = await getNeighbourEvents("current", caenLat, caenLng, "fr")
+    const result = await getNeighbourEvents("current", caenLat, caenLng, "fr", 2027)
 
     expect(result.length).toBe(15)
   })
@@ -506,9 +507,27 @@ describe("getNeighbourEvents", () => {
     )
     prismaMock.event.findMany.mockResolvedValue(many)
 
-    const result = await getNeighbourEvents("current", caenLat, caenLng, "fr", 5)
+    const result = await getNeighbourEvents("current", caenLat, caenLng, "fr", 2027, 5)
 
     expect(result.length).toBe(5)
+  })
+
+  it("only queries events of the same edition", async () => {
+    prismaMock.event.findMany.mockResolvedValue([makeEvent("close", 49.2, -0.4)])
+
+    const [neighbour] = await getNeighbourEvents("current", caenLat, caenLng, "fr", 2027)
+
+    expect(neighbour.id).toBe("id-close")
+    expect(prismaMock.event.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          dateStart: {
+            gte: new Date("2027-01-01T00:00:00"),
+            lt: new Date("2028-01-01T00:00:00"),
+          },
+        }),
+      })
+    )
   })
 
   it("filters out events with null coordinates", async () => {
@@ -517,7 +536,7 @@ describe("getNeighbourEvents", () => {
       { ...makeEvent("nocoord", 49.2, -0.4), latitude: null, longitude: null },
     ])
 
-    const result = await getNeighbourEvents("current", caenLat, caenLng, "fr")
+    const result = await getNeighbourEvents("current", caenLat, caenLng, "fr", 2027)
 
     expect(result.map((n) => n.slug)).toEqual(["ok"])
   })
@@ -529,7 +548,7 @@ describe("getNeighbourEvents", () => {
       { ...makeEvent("burgundy", 46.485445, 4.13739) },
     ])
 
-    const result = await getNeighbourEvents("current", caenLat, caenLng, "fr")
+    const result = await getNeighbourEvents("current", caenLat, caenLng, "fr", 2027)
 
     expect(result.map((n) => n.slug)).toEqual(["ok"])
     expect(prismaMock.event.findMany).toHaveBeenCalledWith(
