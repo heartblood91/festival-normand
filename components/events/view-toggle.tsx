@@ -1,9 +1,16 @@
 "use client"
 
-import { useRouter, useSearchParams } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { Grid3X3, Map } from "lucide-react"
+import { useRouter } from "@/lib/i18n/routing"
 import { cn } from "@/lib/utils"
+import { CHIP, CHIP_SELECTED } from "@/lib/ui/classes"
+
+const VIEWS = [
+  { value: "grid", icon: Grid3X3 },
+  { value: "map", icon: Map },
+] as const
 
 const ViewToggle = () => {
   const t = useTranslations()
@@ -24,35 +31,21 @@ const ViewToggle = () => {
 
   return (
     <div className="flex gap-2">
-      <button
-        onClick={() => toggleView("grid")}
-        className={cn(
-          "flex min-h-11 min-w-11 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors",
-          view === "grid"
-            ? "border-primary/30 bg-primary/10 text-primary"
-            : "text-muted-foreground hover:text-foreground border-white/10 bg-white/5 hover:bg-white/10"
-        )}
-        aria-pressed={view === "grid"}
-        aria-label={t("filters.grid")}
-      >
-        <Grid3X3 className="size-4" />
-        <span className="hidden sm:inline">{t("filters.grid")}</span>
-      </button>
-
-      <button
-        onClick={() => toggleView("map")}
-        className={cn(
-          "flex min-h-11 min-w-11 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors",
-          view === "map"
-            ? "border-primary/30 bg-primary/10 text-primary"
-            : "text-muted-foreground hover:text-foreground border-white/10 bg-white/5 hover:bg-white/10"
-        )}
-        aria-pressed={view === "map"}
-        aria-label={t("filters.map")}
-      >
-        <Map className="size-4" />
-        <span className="hidden sm:inline">{t("filters.map")}</span>
-      </button>
+      {VIEWS.map(({ value, icon: Icon }) => {
+        const pressed = view === value
+        return (
+          <button
+            key={value}
+            type="button"
+            onClick={() => toggleView(value)}
+            className={cn(CHIP, "min-h-11 font-sans", pressed && CHIP_SELECTED)}
+            aria-pressed={pressed}
+          >
+            <Icon className="size-4" aria-hidden="true" />
+            <span className="sr-only sm:not-sr-only">{t(`filters.${value}`)}</span>
+          </button>
+        )
+      })}
     </div>
   )
 }

@@ -1,9 +1,10 @@
 "use client"
 
-import { useState, useRef, useEffect } from "react"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useState, type KeyboardEvent } from "react"
+import { useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { Search } from "lucide-react"
+import { useRouter } from "@/lib/i18n/routing"
 import { cn, removeAccents } from "@/lib/utils"
 import { FIELD } from "@/lib/ui/classes"
 
@@ -11,14 +12,17 @@ type EventsSearchBarProps = {
   cities: string[]
 }
 
+const LISTBOX_ID = "events-city-suggestions"
+
+const optionId = (index: number) => `events-city-option-${index}`
+
 const EventsSearchBar = ({ cities }: EventsSearchBarProps) => {
   const router = useRouter()
   const t = useTranslations()
   const searchParams = useSearchParams()
   const [query, setQuery] = useState(searchParams.get("search") ?? "")
-  const [showSuggestions, setShowSuggestions] = useState(false)
-  const inputRef = useRef<HTMLInputElement>(null)
-  const wrapperRef = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+  const [activeIndex, setActiveIndex] = useState(-1)
 
   const filteredCities =
     query.length >= 2
@@ -28,8 +32,14 @@ const EventsSearchBar = ({ cities }: EventsSearchBarProps) => {
           )
           .slice(0, 5)
       : []
+  const expanded = open && filteredCities.length > 0
 
-  const buildUrl = (searchQuery: string) => {
+  const close = () => {
+    setOpen(false)
+    setActiveIndex(-1)
+  }
+
+  const submit = (searchQuery: string) => {
     const params = new URLSearchParams(searchParams.toString())
     if (searchQuery.trim()) {
       params.set("search", searchQuery.trim())
@@ -38,86 +48,100 @@ const EventsSearchBar = ({ cities }: EventsSearchBarProps) => {
     }
     params.delete("page")
     const qs = params.toString()
-    return `/evenements${qs ? `?${qs}` : ""}`
+    router.push(`/evenements${qs ? `?${qs}` : ""}`)
+    close()
   }
 
-  const handleSubmit = (searchQuery?: string) => {
-    const q = searchQuery ?? query
-    router.push(buildUrl(q))
-    setShowSuggestions(false)
-  }
-
-  const handleSelectCity = (city: string) => {
+  const selectCity = (city: string) => {
     setQuery(city)
-    setShowSuggestions(false)
-    handleSubmit(city)
+    submit(city)
   }
 
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
-        setShowSuggestions(false)
-      }
+  // APG combobox: focus stays in the input, arrows move the active option.
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    const count = filteredCities.length
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      if (count === 0) return
+      event.preventDefault()
+      setOpen(true)
+      const step = event.key === "ArrowDown" ? 1 : -1
+      setActiveIndex((index) =>
+        index === -1 ? (step === 1 ? 0 : count - 1) : (index + step + count) % count
+      )
+    } else if (event.key === "Enter" && expanded && activeIndex >= 0) {
+      event.preventDefault()
+      selectCity(filteredCities[activeIndex])
+    } else if (event.key === "Escape" && expanded) {
+      event.preventDefault()
+      close()
     }
-    document.addEventListener("mousedown", handleClickOutside)
-    return () => document.removeEventListener("mousedown", handleClickOutside)
-  }, [])
+  }
 
   return (
-    <div ref={wrapperRef} className="relative flex-1">
+    <div className="relative flex-1">
       <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          handleSubmit()
+        onSubmit={(event) => {
+          event.preventDefault()
+          submit(query)
         }}
         role="search"
         aria-label={t("search.ariaLabel")}
+        className="relative"
       >
         <Search
-          className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2"
+          className="text-ed-mute pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
           aria-hidden="true"
         />
         <input
-          ref={inputRef}
           type="search"
           value={query}
-          onChange={(e) => {
-            setQuery(e.target.value)
-            setShowSuggestions(e.target.value.length >= 2)
+          onChange={(event) => {
+            setQuery(event.target.value)
+            setOpen(event.target.value.length >= 2)
+            setActiveIndex(-1)
           }}
           onFocus={() => {
-            if (query.length >= 2) setShowSuggestions(true)
+            if (query.length >= 2) setOpen(true)
           }}
-          placeholder={t("search.placeholder")}
-          className={cn(FIELD, "placeholder:text-ed-mute min-h-11 pl-10")}
+          onBlur={close}
+          onKeyDown={handleKeyDown}
+          placeholder={t("editorial.searchPlaceholder")}
+          className={cn(
+            FIELD,
+            "placeholder:text-ed-mute min-h-12 pl-10 [&::-webkit-search-cancel-button]:appearance-none"
+          )}
           aria-label={t("search.ariaLabel")}
           aria-autocomplete="list"
-          aria-expanded={showSuggestions && filteredCities.length > 0}
-          aria-controls="events-city-suggestions"
+          aria-expanded={expanded}
+          aria-controls={LISTBOX_ID}
+          aria-activedescendant={expanded && activeIndex >= 0 ? optionId(activeIndex) : undefined}
           role="combobox"
           autoComplete="off"
         />
       </form>
 
-      {showSuggestions && filteredCities.length > 0 && (
+      {expanded && (
         <ul
-          id="events-city-suggestions"
+          id={LISTBOX_ID}
           role="listbox"
-          className="bg-background/95 absolute top-full right-0 left-0 z-10 mt-2 overflow-hidden rounded-xl border border-white/10 backdrop-blur-xl"
+          aria-label={t("search.ariaLabel")}
+          className="bg-ed-bg-soft border-primary/60 absolute top-full right-0 left-0 z-10 mt-1 border"
         >
-          {filteredCities.map((city) => (
-            <li key={city} role="option" aria-selected={false}>
-              <button
-                type="button"
-                onClick={() => handleSelectCity(city)}
-                className={cn(
-                  "hover:text-primary flex w-full items-center gap-2 px-4 py-3 text-left text-sm transition-colors hover:bg-white/5",
-                  "focus-visible:text-primary focus-visible:bg-white/5"
-                )}
-              >
-                <Search className="text-muted-foreground size-3.5" aria-hidden="true" />
-                {city}
-              </button>
+          {filteredCities.map((city, index) => (
+            <li
+              key={city}
+              id={optionId(index)}
+              role="option"
+              aria-selected={index === activeIndex}
+              // Keep focus in the input so the blur handler does not close the list first.
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => selectCity(city)}
+              className={cn(
+                "text-ev-meta hover:text-primary min-h-11 cursor-pointer px-4 py-3 font-sans",
+                index === activeIndex && "bg-primary/15 text-foreground"
+              )}
+            >
+              {city}
             </li>
           ))}
         </ul>

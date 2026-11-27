@@ -15,7 +15,7 @@
     "accessibility": "Accessibilité"
   },
   "editorial": {
-    "searchPlaceholder": "Chercher une ville, un lieu…",
+    "searchPlaceholder": "Ville, lieu ou événement",
     "discoverProgramme": "Découvrir le programme",
     "viewMap": "Voir la carte",
     "viewAll": "Voir les {count} animations →",
@@ -134,9 +134,8 @@
     "ctaSecondary": "Inscrire un site"
   },
   "search": {
-    "placeholder": "Rechercher une ville...",
     "submit": "Rechercher",
-    "ariaLabel": "Rechercher un événement par ville"
+    "ariaLabel": "Rechercher un événement"
   },
   "featured": {
     "title": "Événements à la une",
@@ -155,8 +154,8 @@
     "subtitle": "Un événement soutenu par les acteurs du patrimoine normand"
   },
   "events": {
-    "title": "Événements",
-    "subtitle": "Découvrez les {count} événements du festival à travers la Normandie",
+    "title": "Programme",
+    "metaDescription": "Découvrez tous les événements du festival Pierres en Lumières en Normandie. Illuminations, expositions, animations et visites nocturnes du patrimoine normand.",
     "results": "Résultats",
     "noResults": "Aucun événement trouvé",
     "noResultsHint": "Essayez de modifier vos filtres ou votre recherche",
@@ -181,7 +180,6 @@
     "editionNav": "Édition",
     "editionCurrent": "Édition {year}",
     "editionPast": "Éditions précédentes",
-    "pastSubtitle": "Les {count} événements des éditions précédentes, pour mémoire",
     "editionFallback": "Le programme {year} n'est pas encore publié : voici les lieux des éditions précédentes.",
     "archivedEdition": "Édition {year} · archive",
     "searchPast": "Chercher dans les éditions précédentes",
@@ -218,11 +216,13 @@
   "filters": {
     "department": "Département",
     "category": "Catégorie",
+    "allDepartments": "Tous les départements",
+    "allCategories": "Toutes les catégories",
+    "nights": "Soirs du festival",
+    "toggle": "{count, plural, =0 {Filtres} other {Filtres (#)}}",
     "pmr": "Accessible PMR",
-    "filterBy": "Filtrer par {filter}",
-    "removeFilter": "Retirer le filtre {filter}",
     "clearAll": "Tout effacer",
-    "eventCount": "{count} événements",
+    "eventCount": "{count, plural, one {# événement} other {# événements}}",
     "grid": "Grille",
     "map": "Carte",
     "nearby": "Près de moi",
@@ -233,7 +233,6 @@
     "geoTimeout": "La localisation a pris trop de temps. Vérifiez votre connexion et réessayez.",
     "geoError": "Impossible de vous localiser. Réessayez dans quelques instants.",
     "dismissError": "Fermer le message d'erreur",
-    "theme": "Thématique",
     "themes": "Thématiques",
     "passPatrimoine": "Sites du Pass Patrimoine"
   },
@@ -680,5 +679,11 @@
     "bannerLabel": "Pass Patrimoine",
     "bannerCta": "Découvrir le Pass",
     "bannerClose": "Masquer le bandeau du Pass Patrimoine"
+  },
+  "pagination": {
+    "label": "Pages de résultats",
+    "previous": "Page précédente",
+    "next": "Page suivante",
+    "page": "Page {page}"
   }
 }

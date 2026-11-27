@@ -64,10 +64,10 @@ test.describe("SEO: Meta tags", () => {
 
   test("events page has meta tags", async ({ page }) => {
     await page.goto("/evenements")
-    await expect(page).toHaveTitle(/Événements/)
+    await expect(page).toHaveTitle(/Programme/)
 
     const ogTitle = page.locator('meta[property="og:title"]')
-    await expect(ogTitle).toHaveAttribute("content", /Événements/)
+    await expect(ogTitle).toHaveAttribute("content", /Programme/)
   })
 
   test("news page has meta tags", async ({ page }) => {
@@ -133,7 +133,7 @@ test.describe("Accessibility: Keyboard navigation", () => {
 
     const h1s = page.locator("h1")
     expect(await h1s.count()).toBe(1)
-    await expect(h1s.first()).toContainText("Événements")
+    await expect(h1s.first()).toContainText("Programme")
   })
 
   test("all images have alt attributes", async ({ page }) => {

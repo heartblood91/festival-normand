@@ -1,10 +1,12 @@
 "use client"
 
-import { useState, useRef, useEffect } from "react"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useState, type ReactNode } from "react"
+import { useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { ChevronDown, Accessibility, Ticket, X } from "lucide-react"
+import { ChevronDown, Accessibility, Ticket, SlidersHorizontal } from "lucide-react"
+import { useRouter } from "@/lib/i18n/routing"
 import { cn } from "@/lib/utils"
+import { BUTTON_QUIET, CHIP, CHIP_SELECTED, FIELD } from "@/lib/ui/classes"
 import type { FilterTheme } from "@/lib/queries/themes"
 
 type FilterCounts = {
@@ -34,8 +36,6 @@ const DEPARTMENT_OPTIONS = [
   { value: "seine_maritime", labelKey: "SEINE_MARITIME" },
 ]
 
-type DropdownState = "dept" | "category" | null
-
 type FilterBarProps = {
   nights: NightOption[]
   total?: number
@@ -43,13 +43,24 @@ type FilterBarProps = {
   themes?: FilterTheme[]
   /** Events with a Pass Patrimoine page; undefined while the pass is switched off. */
   passCount?: number
+  /** Controls shown at the end of the results line (near me, grid/map). */
+  actions?: ReactNode
 }
 
-const FilterBar = ({ nights, total = 0, counts, themes = [], passCount }: FilterBarProps) => {
+const LABEL_CLASS = "text-ed-bone text-ev-label font-sans font-medium"
+
+const FilterBar = ({
+  nights,
+  total = 0,
+  counts,
+  themes = [],
+  passCount,
+  actions,
+}: FilterBarProps) => {
   const router = useRouter()
   const t = useTranslations()
   const searchParams = useSearchParams()
-  const [openDropdown, setOpenDropdown] = useState<DropdownState>(null)
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [selectedDept, setSelectedDept] = useState(searchParams.get("dept") ?? "")
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get("category") ?? "")
   const [selectedDates, setSelectedDates] = useState<string[]>(
@@ -62,23 +73,6 @@ const FilterBar = ({ nights, total = 0, counts, themes = [], passCount }: Filter
   )
   // Never offer a filter that would empty the list.
   const showPassFilter = passCount !== undefined && (passCount > 0 || passOnly)
-
-  const deptRef = useRef<HTMLDivElement>(null)
-  const categoryRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (deptRef.current && !deptRef.current.contains(e.target as Node)) {
-        if (openDropdown === "dept") setOpenDropdown(null)
-      }
-      if (categoryRef.current && !categoryRef.current.contains(e.target as Node)) {
-        if (openDropdown === "category") setOpenDropdown(null)
-      }
-    }
-
-    document.addEventListener("mousedown", handleClickOutside)
-    return () => document.removeEventListener("mousedown", handleClickOutside)
-  }, [openDropdown])
 
   const updateUrl = (
     dept?: string,
@@ -125,18 +119,14 @@ const FilterBar = ({ nights, total = 0, counts, themes = [], passCount }: Filter
     router.push(`/evenements${qs ? `?${qs}` : ""}`)
   }
 
-  const handleDeptSelect = (value: string) => {
-    const newDept = selectedDept === value ? "" : value
-    setSelectedDept(newDept)
-    setOpenDropdown(null)
-    updateUrl(newDept, selectedCategory, selectedDates, pmrEnabled)
+  const handleDeptChange = (value: string) => {
+    setSelectedDept(value)
+    updateUrl(value, selectedCategory, selectedDates, pmrEnabled)
   }
 
-  const handleCategorySelect = (value: string) => {
-    const newCategory = selectedCategory === value ? "" : value
-    setSelectedCategory(newCategory)
-    setOpenDropdown(null)
-    updateUrl(selectedDept, newCategory, selectedDates, pmrEnabled)
+  const handleCategoryChange = (value: string) => {
+    setSelectedCategory(value)
+    updateUrl(selectedDept, value, selectedDates, pmrEnabled)
   }
 
   // Several nights can be combined; the URL keeps them in night order.
@@ -200,334 +190,183 @@ const FilterBar = ({ nights, total = 0, counts, themes = [], passCount }: Filter
     activeTheme ||
     passOnly
 
-  const getFilterLabel = (type: string, value: string): string => {
-    switch (type) {
-      case "dept":
-        return t(
-          `departments.${DEPARTMENT_OPTIONS.find((d) => d.value === value)?.labelKey || "CALVADOS"}`
-        )
-      case "category":
-        return t(
-          `categories.${CATEGORY_OPTIONS.find((c) => c.value === value)?.labelKey || "ILLUMINATIONS"}`
-        )
-      case "date":
-        return nights.find((night) => night.value === value)?.long ?? value
-      default:
-        return value
-    }
-  }
-
-  const activeFilters: { key: string; label: string; type: string }[] = []
-
-  if (selectedDept) {
-    activeFilters.push({
-      key: "dept",
-      label: getFilterLabel("dept", selectedDept),
-      type: "dept",
-    })
-  }
-
-  if (selectedCategory) {
-    activeFilters.push({
-      key: "category",
-      label: getFilterLabel("category", selectedCategory),
-      type: "category",
-    })
-  }
-
-  selectedDates.forEach((date) => {
-    activeFilters.push({
-      key: `date-${date}`,
-      label: getFilterLabel("date", date),
-      type: "date",
-    })
-  })
-
-  if (activeTheme) {
-    activeFilters.push({ key: "theme", label: activeTheme.name, type: "theme" })
-  }
-
-  if (pmrEnabled) {
-    activeFilters.push({
-      key: "accessible",
-      label: t("filters.pmr"),
-      type: "accessible",
-    })
-  }
-
-  if (passOnly) {
-    activeFilters.push({ key: "pass", label: t("filters.passPatrimoine"), type: "pass" })
-  }
-
-  const removeFilter = (type: string, value?: string) => {
-    if (type === "dept") {
-      handleDeptSelect(selectedDept)
-    } else if (type === "category") {
-      handleCategorySelect(selectedCategory)
-    } else if (type === "date" && value) {
-      handleDateToggle(value)
-    } else if (type === "accessible") {
-      handlePmrToggle()
-    } else if (type === "theme") {
-      handleThemeToggle(selectedTheme)
-    } else if (type === "pass") {
-      handlePassToggle()
-    }
-  }
+  // Filters folded behind the « Filtres » button below lg.
+  const panelCount =
+    [selectedDept, selectedCategory, activeTheme].filter(Boolean).length +
+    (pmrEnabled ? 1 : 0) +
+    (passOnly ? 1 : 0)
 
   return (
-    <div className="space-y-4">
-      {/* Filter controls */}
-      <div className="from-background/95 via-background/90 to-background/80 sticky top-(--header-offset) z-40 -mx-4 -mb-4 bg-gradient-to-b px-4 py-4 backdrop-blur-lg md:rounded-lg md:border md:border-white/10 md:bg-white/5 md:p-4">
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          {/* Department dropdown */}
-          <div ref={deptRef} className="relative">
-            <button
-              onClick={() => setOpenDropdown(openDropdown === "dept" ? null : "dept")}
-              className={cn(
-                "flex min-h-11 min-w-11 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors",
-                selectedDept
-                  ? "border-primary/30 bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:text-foreground border-white/10 bg-white/5 hover:bg-white/10"
-              )}
-              aria-label={t("filters.department")}
-              aria-expanded={openDropdown === "dept"}
-              aria-haspopup="listbox"
-            >
-              <span className="truncate">
-                {selectedDept
-                  ? t(
-                      `departments.${
-                        DEPARTMENT_OPTIONS.find((d) => d.value === selectedDept)?.labelKey ||
-                        "CALVADOS"
-                      }`
-                    )
-                  : t("filters.department")}
-              </span>
-              <ChevronDown
-                className={cn(
-                  "size-4 shrink-0 transition-transform",
-                  openDropdown === "dept" && "rotate-180"
-                )}
-              />
-            </button>
-
-            {openDropdown === "dept" && (
-              <div
-                className="bg-background/95 absolute top-full left-0 z-50 mt-2 w-48 origin-top-left rounded-lg border border-white/10 shadow-lg backdrop-blur-xl"
-                role="listbox"
-              >
-                {DEPARTMENT_OPTIONS.map((option) => {
-                  const count = counts?.departments[option.value.toUpperCase()] ?? 0
-                  const hasResults = count > 0
-
-                  return (
-                    <button
-                      key={option.value}
-                      onClick={() => handleDeptSelect(option.value)}
-                      role="option"
-                      aria-selected={selectedDept === option.value}
-                      className={cn(
-                        "w-full px-4 py-2.5 text-left text-sm transition-colors hover:bg-white/10 focus:bg-white/10",
-                        !hasResults && "opacity-50",
-                        selectedDept === option.value && "bg-primary/10 text-primary"
-                      )}
-                    >
-                      <span className="flex items-center justify-between gap-2">
-                        <span>{t(`departments.${option.labelKey}`)}</span>
-                        <span className="text-muted-foreground text-xs font-medium">({count})</span>
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Category dropdown */}
-          <div ref={categoryRef} className="relative">
-            <button
-              onClick={() => setOpenDropdown(openDropdown === "category" ? null : "category")}
-              className={cn(
-                "flex min-h-11 min-w-11 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors",
-                selectedCategory
-                  ? "border-primary/30 bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:text-foreground border-white/10 bg-white/5 hover:bg-white/10"
-              )}
-              aria-label={t("filters.category")}
-              aria-expanded={openDropdown === "category"}
-              aria-haspopup="listbox"
-            >
-              <span className="truncate">
-                {selectedCategory
-                  ? t(
-                      `categories.${
-                        CATEGORY_OPTIONS.find((c) => c.value === selectedCategory)?.labelKey ||
-                        "ILLUMINATIONS"
-                      }`
-                    )
-                  : t("filters.category")}
-              </span>
-              <ChevronDown
-                className={cn(
-                  "size-4 shrink-0 transition-transform",
-                  openDropdown === "category" && "rotate-180"
-                )}
-              />
-            </button>
-
-            {openDropdown === "category" && (
-              <div
-                className="bg-background/95 absolute top-full left-0 z-50 mt-2 w-48 origin-top-left rounded-lg border border-white/10 shadow-lg backdrop-blur-xl"
-                role="listbox"
-              >
-                {CATEGORY_OPTIONS.map((option) => {
-                  const count = counts?.categories[option.value.toUpperCase()] ?? 0
-                  const hasResults = count > 0
-
-                  return (
-                    <button
-                      key={option.value}
-                      onClick={() => handleCategorySelect(option.value)}
-                      role="option"
-                      aria-selected={selectedCategory === option.value}
-                      className={cn(
-                        "w-full px-4 py-2.5 text-left text-sm transition-colors hover:bg-white/10 focus:bg-white/10",
-                        !hasResults && "opacity-50",
-                        selectedCategory === option.value && "bg-primary/10 text-primary"
-                      )}
-                    >
-                      <span className="flex items-center justify-between gap-2">
-                        <span>{t(`categories.${option.labelKey}`)}</span>
-                        <span className="text-muted-foreground text-xs font-medium">({count})</span>
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Date chips */}
-          <div className="flex gap-2 sm:flex-wrap">
-            {nights.map((option) => (
-              <button
-                key={option.value}
-                onClick={() => handleDateToggle(option.value)}
-                className={cn(
-                  "min-h-11 min-w-11 rounded-full border px-3 py-2 text-xs font-medium transition-colors sm:text-sm",
-                  selectedDates.includes(option.value)
-                    ? "border-primary/30 bg-primary/10 text-primary"
-                    : "text-muted-foreground hover:text-foreground border-white/10 bg-white/5 hover:bg-white/10"
-                )}
-                aria-pressed={selectedDates.includes(option.value)}
-              >
-                {option.short}
-                <span className="sr-only">, {option.long}</span>
-              </button>
-            ))}
-          </div>
-
-          {/* PMR toggle */}
-          <button
-            onClick={handlePmrToggle}
-            className={cn(
-              "flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border px-3 py-2 transition-colors",
-              pmrEnabled
-                ? "border-primary/30 bg-primary/10 text-primary"
-                : "text-muted-foreground hover:text-foreground border-white/10 bg-white/5 hover:bg-white/10"
-            )}
-            title={t("filters.pmr")}
-            aria-pressed={pmrEnabled}
-            aria-label={t("filters.pmr")}
-          >
-            <Accessibility className="size-4" />
-            <span className="sr-only">{t("filters.pmr")}</span>
-          </button>
-
-          {showPassFilter && (
-            <button
-              onClick={handlePassToggle}
-              className={cn(
-                "flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors sm:text-sm",
-                passOnly
-                  ? "border-primary/30 bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:text-foreground border-white/10 bg-white/5 hover:bg-white/10"
-              )}
-              aria-pressed={passOnly}
-            >
-              <Ticket className="size-4" aria-hidden="true" />
-              {t("filters.passPatrimoine")}
-              <span className="text-muted-foreground text-xs">({passCount})</span>
-            </button>
-          )}
-
-          {/* Result counter */}
-          <div
-            className="text-muted-foreground ml-auto text-xs font-medium sm:text-sm"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            {t("filters.eventCount", { count: total })}
-          </div>
-        </div>
-
-        {themes.length > 0 && (
-          <div
-            role="group"
-            aria-label={t("filters.themes")}
-            className="mt-3 flex flex-wrap items-center gap-2"
-          >
-            {themes.map((theme) => {
-              const pressed = selectedTheme === theme.slug
+    <div>
+      <div className="flex flex-wrap items-end gap-3">
+        {nights.length > 0 ? (
+          <div role="group" aria-label={t("filters.nights")} className="flex flex-wrap gap-2">
+            {nights.map((option) => {
+              const pressed = selectedDates.includes(option.value)
               return (
                 <button
-                  key={theme.slug}
-                  onClick={() => handleThemeToggle(theme.slug)}
+                  key={option.value}
+                  type="button"
+                  onClick={() => handleDateToggle(option.value)}
+                  className={cn(CHIP, "font-sans", pressed && CHIP_SELECTED)}
                   aria-pressed={pressed}
-                  className={cn(
-                    "flex min-h-11 items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium transition-colors sm:text-sm",
-                    pressed
-                      ? "border-primary/30 bg-primary/10 text-primary"
-                      : "text-muted-foreground hover:text-foreground border-white/10 bg-white/5 hover:bg-white/10"
-                  )}
                 >
-                  <span
-                    className="size-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: theme.color }}
-                    aria-hidden="true"
-                  />
-                  {theme.name}
-                  <span className="text-muted-foreground text-xs">({theme.count})</span>
+                  {option.short}
+                  <span className="sr-only">, {option.long}</span>
                 </button>
               )
             })}
           </div>
-        )}
+        ) : null}
 
-        {/* Active filters chips */}
-        {hasActiveFilters && (
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            {activeFilters.map((filter) => (
-              <button
-                key={filter.key}
-                onClick={() => removeFilter(filter.type, filter.key.split("-")[1])}
-                className="border-primary/20 bg-primary/10 text-primary hover:bg-primary/20 flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm"
-                aria-label={t("filters.removeFilter", { filter: filter.label })}
+        <button
+          type="button"
+          aria-expanded={filtersOpen}
+          aria-controls="programme-filters"
+          onClick={() => setFiltersOpen((open) => !open)}
+          className={cn(CHIP, "font-sans lg:hidden")}
+        >
+          <SlidersHorizontal className="size-4" aria-hidden="true" />
+          {t("filters.toggle", { count: panelCount })}
+        </button>
+
+        <div
+          id="programme-filters"
+          className={cn(
+            "flex basis-full flex-wrap items-end gap-3 lg:basis-auto",
+            !filtersOpen && "max-lg:hidden"
+          )}
+        >
+          <div className="flex flex-col gap-1">
+            <label htmlFor="filter-dept" className={LABEL_CLASS}>
+              {t("filters.department")}
+            </label>
+            <div className="relative">
+              <select
+                id="filter-dept"
+                value={selectedDept}
+                onChange={(event) => handleDeptChange(event.target.value)}
+                className={cn(FIELD, "min-h-11 appearance-none pr-10")}
               >
-                {filter.label}
-                <X className="size-3" aria-hidden="true" />
-              </button>
-            ))}
+                <option value="">{t("filters.allDepartments")}</option>
+                {DEPARTMENT_OPTIONS.map((option) => {
+                  const count = counts?.departments[option.value.toUpperCase()] ?? 0
+                  return (
+                    <option
+                      key={option.value}
+                      value={option.value}
+                      disabled={count === 0 && selectedDept !== option.value}
+                    >
+                      {t(`departments.${option.labelKey}`)} ({count})
+                    </option>
+                  )
+                })}
+              </select>
+              <ChevronDown
+                className="text-primary pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2"
+                aria-hidden="true"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label htmlFor="filter-category" className={LABEL_CLASS}>
+              {t("filters.category")}
+            </label>
+            <div className="relative">
+              <select
+                id="filter-category"
+                value={selectedCategory}
+                onChange={(event) => handleCategoryChange(event.target.value)}
+                className={cn(FIELD, "min-h-11 appearance-none pr-10")}
+              >
+                <option value="">{t("filters.allCategories")}</option>
+                {CATEGORY_OPTIONS.map((option) => {
+                  const count = counts?.categories[option.value.toUpperCase()] ?? 0
+                  return (
+                    <option
+                      key={option.value}
+                      value={option.value}
+                      disabled={count === 0 && selectedCategory !== option.value}
+                    >
+                      {t(`categories.${option.labelKey}`)} ({count})
+                    </option>
+                  )
+                })}
+              </select>
+              <ChevronDown
+                className="text-primary pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2"
+                aria-hidden="true"
+              />
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handlePmrToggle}
+            className={cn(CHIP, "min-h-11 font-sans", pmrEnabled && CHIP_SELECTED)}
+            aria-pressed={pmrEnabled}
+          >
+            <Accessibility className="size-4" aria-hidden="true" />
+            {t("filters.pmr")}
+          </button>
+
+          {showPassFilter && (
             <button
-              onClick={clearAll}
-              className="text-muted-foreground hover:text-foreground min-h-11 rounded-sm text-xs underline-offset-2 hover:underline sm:text-sm"
-              aria-label={t("filters.clearAll")}
+              type="button"
+              onClick={handlePassToggle}
+              className={cn(CHIP, "min-h-11 font-sans", passOnly && CHIP_SELECTED)}
+              aria-pressed={passOnly}
             >
+              <Ticket className="size-4" aria-hidden="true" />
+              {t("filters.passPatrimoine")}
+              <span className="tabular-nums">({passCount})</span>
+            </button>
+          )}
+
+          {themes.length > 0 && (
+            <div
+              role="group"
+              aria-label={t("filters.themes")}
+              className="flex flex-wrap items-center gap-2"
+            >
+              {themes.map((theme) => {
+                const pressed = selectedTheme === theme.slug
+                return (
+                  <button
+                    key={theme.slug}
+                    type="button"
+                    onClick={() => handleThemeToggle(theme.slug)}
+                    aria-pressed={pressed}
+                    className={cn(CHIP, "min-h-11 font-sans", pressed && CHIP_SELECTED)}
+                  >
+                    <span
+                      className="size-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: theme.color }}
+                      aria-hidden="true"
+                    />
+                    {theme.name}
+                    <span className="tabular-nums">({theme.count})</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="border-primary/15 mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b pb-3">
+        <div className="flex items-center gap-x-6">
+          <p aria-live="polite" aria-atomic="true" className="text-ev-meta text-ed-bone font-sans">
+            {t("filters.eventCount", { count: total })}
+          </p>
+          {hasActiveFilters ? (
+            <button type="button" onClick={clearAll} className={BUTTON_QUIET}>
               {t("filters.clearAll")}
             </button>
-          </div>
-        )}
+          ) : null}
+        </div>
+        {actions ? <div className="flex items-center gap-3">{actions}</div> : null}
       </div>
     </div>
   )
