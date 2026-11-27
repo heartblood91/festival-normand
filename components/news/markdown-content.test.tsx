@@ -35,7 +35,7 @@ describe("MarkdownContent editor blocks", () => {
     expect(html).toMatch(
       /<a href="https:\/\/forms\.test\/inscription" data-block="cta-link"[^>]*target="_blank"/
     )
-    expect(html).toContain("min-h-11")
+    expect(html).toContain("min-h-12")
     expect(html).toContain("(nouvel onglet)")
     expect(html).not.toMatch(/<p[^>]*><a[^>]*cta-link/)
   })
@@ -59,5 +59,28 @@ describe("MarkdownContent editor blocks", () => {
     const html = render("<div><p>Texte</p></div>")
     expect(html).not.toContain('role="note"')
     expect(html).toContain("Texte")
+  })
+})
+
+describe("MarkdownContent reading rules", () => {
+  it("captions an image with its Markdown title, not its alt", () => {
+    const html = render('![Façade](/x.jpg "Le château la nuit")')
+    expect(html).toContain("<figcaption")
+    expect(html).toContain("Le château la nuit")
+    expect(html).toContain('alt="Façade"')
+  })
+
+  it("adds no caption to an image without a title", () => {
+    expect(render("![Façade](/x.jpg)")).not.toContain("<figcaption")
+  })
+
+  it("names an untitled embed in the page language", () => {
+    const html = render('<iframe src="https://maps.test/embed"></iframe>', "en")
+    expect(html).toContain('title="Embedded content"')
+  })
+
+  it("keeps body text in Inter, without light weight or capitals", () => {
+    const html = render("# Titre\n\nTexte.\n\n> Citation")
+    expect(html).not.toMatch(/font-serif|font-light|uppercase|italic/)
   })
 })

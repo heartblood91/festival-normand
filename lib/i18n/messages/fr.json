@@ -96,7 +96,8 @@
     "calloutInfo": "À noter",
     "calloutImportant": "Important",
     "pauseVideo": "Mettre la vidéo en pause",
-    "playVideo": "Lire la vidéo"
+    "playVideo": "Lire la vidéo",
+    "embeddedContent": "Contenu intégré"
   },
   "hero": {
     "badge": "Festival du Patrimoine Normand",
@@ -250,8 +251,8 @@
     "noResults": "Aucune actualité pour le moment",
     "noResultsHint": "Revenez bientôt pour découvrir les dernières nouvelles du festival.",
     "backToNews": "Retour aux actualités",
-    "breadcrumbHome": "Accueil",
-    "breadcrumbNews": "Actualités"
+    "breadcrumbNews": "Actualités",
+    "featured": "À la une"
   },
   "contact": {
     "title": "Contactez-nous",

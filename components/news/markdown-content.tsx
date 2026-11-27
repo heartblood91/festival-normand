@@ -9,16 +9,16 @@ import { useTranslations } from "next-intl"
 import { extractYouTubeId, YouTubeEmbed } from "@/components/news/youtube-embed"
 import { parseCalloutVariant, type CalloutVariant } from "@/lib/admin/editor-blocks"
 import { cn } from "@/lib/utils"
-import { BUTTON_PRIMARY, HEADING_3 } from "@/lib/ui/classes"
+import { BUTTON_PRIMARY, HEADING_2, HEADING_3 } from "@/lib/ui/classes"
 
 type HastNode = { properties?: Record<string, unknown> }
 
 // Blocks inserted by the page editor carry a data-block attribute.
 const blockOf = (node: HastNode | undefined) => node?.properties?.dataBlock
 
-type CalloutProps = { variant: CalloutVariant; reading?: boolean; children: ReactNode }
+type CalloutProps = { variant: CalloutVariant; children: ReactNode }
 
-const Callout = ({ variant, reading = false, children }: CalloutProps) => {
+const Callout = ({ variant, children }: CalloutProps) => {
   const t = useTranslations("a11y")
   const label = variant === "important" ? t("calloutImportant") : t("calloutInfo")
   return (
@@ -33,14 +33,7 @@ const Callout = ({ variant, reading = false, children }: CalloutProps) => {
           : "border-primary/60 bg-ed-bg-soft my-8 border-l-2 px-6 pt-5 pb-1"
       }
     >
-      <p
-        aria-hidden="true"
-        className={
-          reading
-            ? "text-primary text-ev-label mb-3 font-medium"
-            : "text-primary mb-3 font-mono text-xs tracking-[0.16em] uppercase"
-        }
-      >
+      <p aria-hidden="true" className="text-primary text-ev-label mb-3 font-medium">
         {label}
       </p>
       {children}
@@ -48,25 +41,35 @@ const Callout = ({ variant, reading = false, children }: CalloutProps) => {
   )
 }
 
-type CtaLinkProps = { href?: string; reading?: boolean; children: ReactNode }
+type CtaLinkProps = { href?: string; children: ReactNode }
 
-const CtaLink = ({ href, reading = false, children }: CtaLinkProps) => {
+const CtaLink = ({ href, children }: CtaLinkProps) => {
   const t = useTranslations("a11y")
   const external = !!href?.startsWith("http")
   return (
     <a
       href={href}
       data-block="cta-link"
-      className={
-        reading
-          ? cn(BUTTON_PRIMARY, "no-underline")
-          : "bg-primary text-primary-foreground hover:bg-ed-amber-deep inline-flex min-h-11 items-center justify-center px-8 py-4 font-sans text-xs font-semibold tracking-[0.14em] uppercase no-underline transition-colors"
-      }
+      className={cn(BUTTON_PRIMARY, "no-underline")}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
     >
       {children}
       {external && <span className="sr-only"> {t("newTab")}</span>}
     </a>
+  )
+}
+
+const EmbeddedFrame = ({ src, title }: { src?: string; title?: string }) => {
+  const t = useTranslations("a11y")
+  return (
+    <div className="my-7 aspect-video w-full overflow-hidden">
+      <iframe
+        src={src}
+        title={title || t("embeddedContent")}
+        className="h-full w-full"
+        loading="lazy"
+      />
+    </div>
   )
 }
 
@@ -89,23 +92,13 @@ const renderParagraph =
     return <Tag className={className}>{children}</Tag>
   }
 
+const BODY = "text-ed-bone text-ev-body font-sans md:text-lg/[1.7]"
+
 const components: Components = {
   // Page already has an h1, so markdown headings start at h2.
-  h1: ({ children }) => (
-    <h2 className="text-foreground font-display mt-10 mb-5 text-3xl font-normal tracking-tight italic md:text-4xl">
-      {children}
-    </h2>
-  ),
-  h2: ({ children }) => (
-    <h2 className="text-primary font-display mt-10 mb-4 text-2xl font-normal tracking-tight italic md:text-3xl">
-      {children}
-    </h2>
-  ),
-  h3: ({ children }) => (
-    <h3 className="text-foreground font-display mt-8 mb-3 text-xl font-normal italic md:text-2xl">
-      {children}
-    </h3>
-  ),
+  h1: ({ children }) => <h2 className={cn(HEADING_2, "mt-12 mb-4")}>{children}</h2>,
+  h2: ({ children }) => <h2 className={cn(HEADING_2, "mt-12 mb-4")}>{children}</h2>,
+  h3: ({ children }) => <h3 className={cn(HEADING_3, "mt-8 mb-3")}>{children}</h3>,
   div: ({ children, node, ...props }) =>
     blockOf(node) === "callout" ? (
       <Callout variant={parseCalloutVariant(String(node?.properties?.dataVariant ?? ""))}>
@@ -114,24 +107,18 @@ const components: Components = {
     ) : (
       <div {...props}>{children}</div>
     ),
-  p: renderParagraph("text-ed-bone mb-5 font-serif text-lg leading-relaxed font-light md:text-xl"),
+  p: renderParagraph(cn(BODY, "mb-5 text-pretty")),
   ul: ({ children }) => (
-    <ul className="text-ed-bone marker:text-primary mb-5 ml-6 list-disc space-y-2 font-serif text-lg font-light">
-      {children}
-    </ul>
+    <ul className={cn(BODY, "marker:text-primary mb-5 ml-6 list-disc space-y-2")}>{children}</ul>
   ),
   ol: ({ children }) => (
-    <ol className="text-ed-bone marker:text-primary mb-5 ml-6 list-decimal space-y-2 font-serif text-lg font-light">
+    <ol className={cn(BODY, "marker:text-primary mb-5 ml-6 list-decimal space-y-2")}>
       {children}
     </ol>
   ),
   // Links in a list item sit in a sentence: inline links, exempt from target size (WCAG 2.5.8).
-  li: ({ children }) => (
-    <li data-inline-links className="leading-relaxed">
-      {children}
-    </li>
-  ),
-  strong: ({ children }) => <strong className="text-foreground font-medium">{children}</strong>,
+  li: ({ children }) => <li data-inline-links>{children}</li>,
+  strong: ({ children }) => <strong className="text-foreground font-semibold">{children}</strong>,
   em: ({ children }) => <em className="italic">{children}</em>,
   a: ({ href, children, node }) => {
     if (blockOf(node) === "cta-link") return <CtaLink href={href}>{children}</CtaLink>
@@ -159,40 +146,28 @@ const components: Components = {
   iframe: ({ src, title }) => {
     const youtubeId = typeof src === "string" ? extractYouTubeId(src) : null
     if (youtubeId) return <YouTubeEmbed videoId={youtubeId} title={title} />
-    return (
-      <div className="border-primary/20 my-7 aspect-video w-full overflow-hidden border">
-        <iframe
-          src={src}
-          title={title || "Contenu intégré"}
-          className="h-full w-full"
-          loading="lazy"
-        />
-      </div>
-    )
+    return <EmbeddedFrame src={typeof src === "string" ? src : undefined} title={title} />
   },
-  img: ({ src, alt }) => (
+  // The caption comes from the Markdown title (![alt](src "Caption")), never from the alt.
+  img: ({ src, alt, title }) => (
     <figure className="my-7">
       {/* CMS markdown images have unpredictable dimensions — keep native <img> to avoid layout issues */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={alt ?? ""} className="border-primary/20 w-full border" loading="lazy" />
-      {alt ? (
-        <figcaption className="text-ed-mute mt-2.5 text-center font-mono text-xs tracking-[0.14em] uppercase">
-          {alt}
-        </figcaption>
+      <img src={src} alt={alt ?? ""} className="w-full" loading="lazy" />
+      {title ? (
+        <figcaption className="text-ed-mute text-ev-label mt-2.5 text-center">{title}</figcaption>
       ) : null}
     </figure>
   ),
   blockquote: ({ children }) => (
-    <blockquote className="border-primary text-foreground font-display my-7 border-l-2 pl-6 text-xl font-light italic">
+    <blockquote className={cn(BODY, "border-primary text-foreground my-7 border-l-2 pl-6")}>
       {children}
     </blockquote>
   ),
   hr: () => <hr className="border-primary/20 my-10" aria-hidden="true" />,
 }
 
-// Event page "Au programme": Inter body, and headings below the section h2.
-const READING_BODY = "text-ed-bone text-ev-body font-sans md:text-lg/[1.7]"
-
+// Event page "Au programme": headings sit below the section h2.
 const readingComponents: Components = {
   ...components,
   h1: ({ children }) => <h3 className={cn(HEADING_3, "mt-10 mb-4")}>{children}</h3>,
@@ -200,52 +175,11 @@ const readingComponents: Components = {
   h3: ({ children }) => (
     <h4 className="text-foreground text-ev-data mt-8 mb-3 font-sans font-semibold">{children}</h4>
   ),
-  div: ({ children, node, ...props }) =>
-    blockOf(node) === "callout" ? (
-      <Callout variant={parseCalloutVariant(String(node?.properties?.dataVariant ?? ""))} reading>
-        {children}
-      </Callout>
-    ) : (
-      <div {...props}>{children}</div>
-    ),
-  p: renderParagraph(cn(READING_BODY, "mb-5 text-pretty")),
-  ul: ({ children }) => (
-    <ul className={cn(READING_BODY, "marker:text-primary mb-5 ml-6 list-disc space-y-2")}>
-      {children}
-    </ul>
-  ),
-  ol: ({ children }) => (
-    <ol className={cn(READING_BODY, "marker:text-primary mb-5 ml-6 list-decimal space-y-2")}>
-      {children}
-    </ol>
-  ),
-  a: (props) =>
-    blockOf(props.node) === "cta-link" ? (
-      <CtaLink href={props.href} reading>
-        {props.children}
-      </CtaLink>
-    ) : (
-      (components.a as (p: typeof props) => ReactNode)(props)
-    ),
-  img: ({ src, alt }) => (
-    <figure className="my-7">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={alt ?? ""} className="border-primary/20 w-full border" loading="lazy" />
-      {alt ? (
-        <figcaption className="text-ed-mute text-ev-label mt-2.5 text-center">{alt}</figcaption>
-      ) : null}
-    </figure>
-  ),
-  blockquote: ({ children }) => (
-    <blockquote className={cn(READING_BODY, "border-primary text-foreground my-7 border-l-2 pl-6")}>
-      {children}
-    </blockquote>
-  ),
 }
 
 type MarkdownContentProps = {
   content: string
-  /** "reading" is the event page body; news and pages keep the default. */
+  /** "reading" is the event page body, whose headings sit under a section h2. */
   variant?: "default" | "reading"
 }
 

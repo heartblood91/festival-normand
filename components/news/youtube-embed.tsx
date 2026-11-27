@@ -20,7 +20,7 @@ export const YouTubeEmbed = ({ videoId, title }: { videoId: string; title?: stri
   const name = title && !/^https?:\/\//.test(title) ? title : t("fallbackTitle")
 
   return (
-    <div className="border-primary/20 my-7 aspect-video w-full overflow-hidden border">
+    <div className="bg-ed-bg-deep my-7 aspect-video w-full overflow-hidden">
       {playing ? (
         <iframe
           src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1`}
@@ -40,10 +40,10 @@ export const YouTubeEmbed = ({ videoId, title }: { videoId: string; title?: stri
           <span className="bg-primary text-primary-foreground flex size-16 items-center justify-center rounded-full">
             <Play className="size-7 translate-x-0.5" aria-hidden="true" />
           </span>
-          <span className="text-foreground font-display text-lg italic">
+          <span className="text-foreground text-ev-data font-sans font-medium">
             {t("play", { title: name })}
           </span>{" "}
-          <span className="text-muted-foreground text-xs">{t("thirdParty")}</span>
+          <span className="text-ed-mute text-ev-label">{t("thirdParty")}</span>
         </button>
       )}
     </div>

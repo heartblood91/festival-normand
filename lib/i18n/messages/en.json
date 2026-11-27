@@ -96,7 +96,8 @@
     "calloutInfo": "Note",
     "calloutImportant": "Important",
     "pauseVideo": "Pause the video",
-    "playVideo": "Play the video"
+    "playVideo": "Play the video",
+    "embeddedContent": "Embedded content"
   },
   "hero": {
     "badge": "Normandy Heritage Festival",
@@ -250,8 +251,8 @@
     "noResults": "No news at the moment",
     "noResultsHint": "Come back soon to discover the latest festival news.",
     "backToNews": "Back to news",
-    "breadcrumbHome": "Home",
-    "breadcrumbNews": "News"
+    "breadcrumbNews": "News",
+    "featured": "Featured"
   },
   "contact": {
     "title": "Contact us",
