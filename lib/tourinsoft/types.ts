@@ -28,6 +28,9 @@ export type TourinsoftTarif = {
   MinimumEuro?: number | null
   MaximumEuro?: number | null
   Complementtarif?: string | null
+  /** Age limit of a reduced or free tariff, e.g. 12 for "under 12". */
+  Agemaxipourreduction?: number | string | null
+  /** ThesCode: TAREN (child), REDUI (reduced), GRAT (free)… */
   Intituletarifs?: TourinsoftThesaurusItem | null
 }
 

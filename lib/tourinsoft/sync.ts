@@ -2,6 +2,7 @@ import type { SyncStatus } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { fetchSyndication } from "@/lib/tourinsoft/client"
 import { mapOffer, type MappedOffer, type MappedPhoto } from "@/lib/tourinsoft/map"
+import type { AudiencePricing } from "@/lib/events/pricing"
 import type { TourinsoftOffer } from "@/lib/tourinsoft/types"
 import { uploadImageFromUrl } from "@/lib/storage"
 import { isAiConfigured, translateText } from "@/lib/ai/openrouter"
@@ -212,12 +213,34 @@ export const createEventFromOffer = async (
 // Known offer that changed upstream → overwrite Tourinsoft-owned fields. The slug
 // is frozen (stable URLs) and `published` is never touched: editors unpublish,
 // the sync never deletes nor unpublishes.
+type PricingLocks = { pricingTypeSetByEditor: boolean; childrenPricingTypeSetByEditor: boolean }
+
+// An editor's explicit choice wins over the feed, for each audience separately. The
+// child amounts always follow the feed: they are shown only while the type is PAID.
+export const pricingPatch = (pricing: AudiencePricing, locks: PricingLocks) => ({
+  ...(locks.pricingTypeSetByEditor ? {} : { pricingType: pricing.pricingType }),
+  ...(locks.childrenPricingTypeSetByEditor
+    ? {}
+    : { childrenPricingType: pricing.childrenPricingType }),
+  childrenPriceMin: pricing.childrenPriceMin,
+  childrenPriceMax: pricing.childrenPriceMax,
+})
+
 const updateEvent = async (mapped: MappedOffer, eventId: string): Promise<void> => {
-  const { photos: rawPhotos, slug: _frozenSlug, pricingType, ...data } = mapped
+  const {
+    photos: rawPhotos,
+    slug: _frozenSlug,
+    pricingType,
+    childrenPricingType,
+    childrenPriceMin,
+    childrenPriceMax,
+    ...data
+  } = mapped
   const current = await prisma.event.findUniqueOrThrow({
     where: { id: eventId },
     select: {
       pricingTypeSetByEditor: true,
+      childrenPricingTypeSetByEditor: true,
       titleFr: true,
       titleEn: true,
       descriptionFr: true,
@@ -244,8 +267,10 @@ const updateEvent = async (mapped: MappedOffer, eventId: string): Promise<void> 
       where: { id: eventId },
       data: {
         ...data,
-        // An editor's explicit free/paid/unknown choice wins over the feed.
-        ...(current.pricingTypeSetByEditor ? {} : { pricingType }),
+        ...pricingPatch(
+          { pricingType, childrenPricingType, childrenPriceMin, childrenPriceMax },
+          current
+        ),
         ...texts,
         ...en,
         coverImage: photos[0]?.url ?? null,
@@ -253,6 +278,18 @@ const updateEvent = async (mapped: MappedOffer, eventId: string): Promise<void> 
       },
     }),
   ])
+}
+
+type StoredPricing = AudiencePricing & PricingLocks & { id: string }
+
+// Unchanged offers still get their prices recomputed: the derivation from the
+// tariffs can improve without Tourinsoft touching the offer. Writes only on change.
+const refreshPricing = async (mapped: MappedOffer, current: StoredPricing): Promise<void> => {
+  const patch = pricingPatch(mapped, current)
+  const changed = (Object.keys(patch) as (keyof typeof patch)[]).some(
+    (key) => patch[key] !== current[key]
+  )
+  if (changed) await prisma.event.update({ where: { id: current.id }, data: patch })
 }
 
 // Reconcile the feed with our DB by `tourinsoftId`:
@@ -265,7 +302,17 @@ export const reconcileOffers = async (
 ): Promise<SyncStats> => {
   const existing = await prisma.event.findMany({
     where: { tourinsoftId: { not: null } },
-    select: { id: true, tourinsoftId: true, tourinsoftUpdatedAt: true },
+    select: {
+      id: true,
+      tourinsoftId: true,
+      tourinsoftUpdatedAt: true,
+      pricingType: true,
+      pricingTypeSetByEditor: true,
+      childrenPricingType: true,
+      childrenPricingTypeSetByEditor: true,
+      childrenPriceMin: true,
+      childrenPriceMax: true,
+    },
   })
   const byTourinsoftId = new Map(existing.map((event) => [event.tourinsoftId, event]))
 
@@ -284,6 +331,7 @@ export const reconcileOffers = async (
         mapped.tourinsoftUpdatedAt &&
         mapped.tourinsoftUpdatedAt <= current.tourinsoftUpdatedAt
       ) {
+        await refreshPricing(mapped, current)
         stats.skipped++
       } else {
         await updateEvent(mapped, current.id)

@@ -111,12 +111,20 @@ describe("tourinsoft sync", () => {
     )
   })
 
-  const syncChangedOffer = async (pricingTypeSetByEditor: boolean) => {
+  type Locks = { pricingTypeSetByEditor?: boolean; childrenPricingTypeSetByEditor?: boolean }
+
+  const syncChangedOffer = async (
+    { pricingTypeSetByEditor = false, childrenPricingTypeSetByEditor = false }: Locks = {},
+    Tarifs: TourinsoftOffer["Tarifs"] = [
+      { Intituletarifs: { ThesCode: "GRAT", ThesLibelle: "Gratuit" } },
+    ]
+  ) => {
     mockPrisma.event.findMany.mockResolvedValueOnce([
       { id: "e1", tourinsoftId: "FMA1", tourinsoftUpdatedAt: new Date("2026-10-01T00:00:00") },
     ])
     mockPrisma.event.findUniqueOrThrow.mockResolvedValue({
       pricingTypeSetByEditor,
+      childrenPricingTypeSetByEditor,
       titleFr: "Canon",
       titleEn: null,
       descriptionFr: "Description de Canon",
@@ -128,27 +136,61 @@ describe("tourinsoft sync", () => {
       textsCorrectedAt: null,
     })
     mockPrisma.$transaction.mockResolvedValue([])
-    const freeOffer = {
-      ...offer("FMA1", "Canon"),
-      Tarifs: [{ Intituletarifs: { ThesCode: "GRAT", ThesLibelle: "Gratuit" } }],
-    }
-    await runTourinsoftSync({ trigger: "cron", fetchOffers: async () => [freeOffer] })
+    await runTourinsoftSync({
+      trigger: "cron",
+      fetchOffers: async () => [{ ...offer("FMA1", "Canon"), Tarifs }],
+    })
     return mockPrisma.event.update.mock.calls[0][0].data
   }
 
-  it("updates the pricing type from the feed", async () => {
-    expect(await syncChangedOffer(false)).toMatchObject({ pricingType: "FREE" })
+  const childFiveEuros = [
+    {
+      MinimumEuro: 5,
+      MaximumEuro: 5,
+      Intituletarifs: { ThesCode: "TAREN", ThesLibelle: "Tarif enfant" },
+    },
+  ]
+
+  it("updates both pricing types from the feed", async () => {
+    expect(await syncChangedOffer()).toMatchObject({
+      pricingType: "FREE",
+      childrenPricingType: "FREE",
+    })
   })
 
   it("keeps a pricing type chosen by an editor", async () => {
-    const data = await syncChangedOffer(true)
+    const data = await syncChangedOffer({ pricingTypeSetByEditor: true })
     expect(data).not.toHaveProperty("pricingType")
-    expect(data).toMatchObject({ pricingFr: "Gratuit" })
+    expect(data).toMatchObject({ pricingFr: "Gratuit", childrenPricingType: "FREE" })
   })
+
+  it("keeps a children's pricing type chosen by an editor, but follows the amounts", async () => {
+    const data = await syncChangedOffer({ childrenPricingTypeSetByEditor: true }, childFiveEuros)
+    expect(data).not.toHaveProperty("childrenPricingType")
+    expect(data).toMatchObject({
+      pricingType: "UNKNOWN",
+      childrenPriceMin: 5,
+      childrenPriceMax: 5,
+    })
+  })
+
+  const unknownPricing = {
+    pricingType: "UNKNOWN",
+    pricingTypeSetByEditor: false,
+    childrenPricingType: "UNKNOWN",
+    childrenPricingTypeSetByEditor: false,
+    childrenPriceMin: null,
+    childrenPriceMax: null,
+  }
 
   it("skips unchanged offers and never deletes or unpublishes events", async () => {
     mockPrisma.event.findMany.mockResolvedValue([
-      { id: "e1", tourinsoftId: "FMA1", tourinsoftUpdatedAt: new Date("2026-11-02T00:00:00") },
+      {
+        id: "e1",
+        tourinsoftId: "FMA1",
+        tourinsoftUpdatedAt: new Date("2026-11-02T00:00:00"),
+        ...unknownPricing,
+      },
     ])
     const result = await runTourinsoftSync({
       trigger: "cron",
@@ -157,6 +199,28 @@ describe("tourinsoft sync", () => {
     expect(result).toMatchObject({ stats: { skipped: 1, created: 0, updated: 0 } })
     expect(mockPrisma.event.update).not.toHaveBeenCalled()
     expect(expireNowMock).not.toHaveBeenCalled()
+  })
+
+  it("refreshes the prices of an unchanged offer, respecting editor choices", async () => {
+    mockPrisma.event.findMany.mockResolvedValue([
+      {
+        id: "e1",
+        tourinsoftId: "FMA1",
+        tourinsoftUpdatedAt: new Date("2026-11-02T00:00:00"),
+        ...unknownPricing,
+        pricingType: "PAID",
+        pricingTypeSetByEditor: true,
+      },
+    ])
+    const result = await runTourinsoftSync({
+      trigger: "cron",
+      fetchOffers: async () => [{ ...offer("FMA1", "Canon"), Tarifs: childFiveEuros }],
+    })
+    expect(result).toMatchObject({ stats: { skipped: 1, updated: 0 } })
+    expect(mockPrisma.event.update).toHaveBeenCalledWith({
+      where: { id: "e1" },
+      data: { childrenPricingType: "PAID", childrenPriceMin: 5, childrenPriceMax: 5 },
+    })
   })
 })
 

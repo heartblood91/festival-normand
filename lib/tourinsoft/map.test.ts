@@ -126,27 +126,53 @@ describe("mapOffer", () => {
     )
   })
 
-  it("maps the pricing type without reading an empty price as free", () => {
-    expect(mapOffer(baseOffer).pricingType).toBe("PAID")
-    expect(mapOffer({ ...baseOffer, Tarifs: [] }).pricingType).toBe("UNKNOWN")
-    expect(
-      mapOffer({
+  it("maps the general and children's prices without reading an empty price as free", () => {
+    const pricing = (Tarifs: TourinsoftOffer["Tarifs"]) => {
+      const { pricingType, childrenPricingType, childrenPriceMin, childrenPriceMax } = mapOffer({
         ...baseOffer,
-        Tarifs: [{ Intituletarifs: { ThesCode: "GRAT", ThesLibelle: "Gratuit" } }],
-      }).pricingType
-    ).toBe("FREE")
+        Tarifs,
+      })
+      return { pricingType, childrenPricingType, childrenPriceMin, childrenPriceMax }
+    }
+    const tarif = (ThesCode: string, euros: number | null, extra = {}) => ({
+      MinimumEuro: euros,
+      MaximumEuro: euros,
+      Intituletarifs: { ThesCode, ThesLibelle: ThesCode },
+      ...extra,
+    })
+
+    // Reduced 5 € + GRAT "moins de 10 ans": adults pay, children are free.
+    expect(pricing(baseOffer.Tarifs)).toMatchObject({
+      pricingType: "PAID",
+      childrenPricingType: "FREE",
+    })
+    expect(pricing([])).toMatchObject({ pricingType: "UNKNOWN", childrenPricingType: "UNKNOWN" })
+    expect(pricing(null)).toMatchObject({ pricingType: "UNKNOWN", childrenPricingType: "UNKNOWN" })
+    // Colombières: a lone free child tariff never makes the event free.
+    expect(pricing([tarif("TAREN", 0)])).toMatchObject({
+      pricingType: "UNKNOWN",
+      childrenPricingType: "FREE",
+    })
+    // A concert with only a 5 € child tariff.
+    expect(pricing([tarif("TAREN", 5)])).toEqual({
+      pricingType: "UNKNOWN",
+      childrenPricingType: "PAID",
+      childrenPriceMin: 5,
+      childrenPriceMax: 5,
+    })
+    // Maison Bleue: free for everyone.
+    expect(pricing([tarif("GRAT", null), tarif("TAREN", 0), tarif("REDUI", 0)])).toMatchObject({
+      pricingType: "FREE",
+      childrenPricingType: "FREE",
+    })
+    // A GRAT with an age limit is a children's tariff.
     expect(
-      mapOffer({
-        ...baseOffer,
-        Tarifs: [
-          {
-            MinimumEuro: 0,
-            MaximumEuro: 0,
-            Intituletarifs: { ThesCode: "ENF", ThesLibelle: "Tarif enfant" },
-          },
-        ],
-      }).pricingType
-    ).toBe("PAID")
+      pricing([tarif("GRAT", null, { Agemaxipourreduction: "12" }), tarif("TAREN", 0)])
+    ).toMatchObject({ pricingType: "UNKNOWN", childrenPricingType: "FREE" })
+    // Without a code, the label tells the audience.
+    expect(
+      pricing([{ MinimumEuro: 0, MaximumEuro: 0, Intituletarifs: { ThesLibelle: "Tarif enfant" } }])
+    ).toMatchObject({ pricingType: "UNKNOWN", childrenPricingType: "FREE" })
   })
 
   it("prefers Gmap coordinates and parses comma decimals", () => {
