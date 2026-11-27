@@ -74,6 +74,39 @@ test.describe("Event page v2", () => {
     }
   })
 
+  test("the price tells adults and children apart", async ({ page }) => {
+    // Colombières: only a free child tariff (TAREN 0 €).
+    const childrenFree = await create({
+      startInDays: 20,
+      pricingType: "UNKNOWN",
+      childrenPricingType: "FREE",
+    })
+    // A concert with only a 5 € child tariff.
+    const childrenFive = await create({
+      startInDays: 20,
+      pricingType: "UNKNOWN",
+      childrenPricingType: "PAID",
+      childrenPrice: 5,
+    })
+    // Maison Bleue: GRAT + TAREN 0 € + REDUI 0 €.
+    const freeForAll = await create({
+      startInDays: 20,
+      pricingType: "FREE",
+      childrenPricingType: "FREE",
+    })
+    const noTariff = await create({ startInDays: 20, pricingType: "UNKNOWN" })
+
+    for (const [event, tags] of [
+      [childrenFree, ["Adultes : non communiqué", "Enfants : gratuit"]],
+      [childrenFive, ["Adultes : non communiqué", /^Enfants : 5\s€$/]],
+      [freeForAll, ["Gratuit pour tous"]],
+      [noTariff, ["Non communiqué"]],
+    ] as const) {
+      await page.goto(event.url)
+      await expect(essential(page, "Tarif").getByTestId("pricing-tag")).toHaveText([...tags])
+    }
+  })
+
   test("the lightbox moves with the arrows, closes on Escape and gives the focus back", async ({
     page,
   }) => {
