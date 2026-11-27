@@ -290,11 +290,12 @@
     "navigation": "Navigation",
     "contact": "Contact",
     "contactQuestion": "Une question sur le festival ?",
-    "contactCta": "Nous contacter →",
+    "contactCta": "Nous contacter",
     "manageCookies": "Gérer les cookies",
     "copyright": "© {year} Pierres en Lumières. Tous droits réservés.",
     "creditPrefix": "Site développé par",
-    "creditRole": "lead dev bénévole — Délégation Normandie"
+    "creditRole": "lead dev bénévole — Délégation Normandie",
+    "organizers": "Départements de Normandie et Fondation du Patrimoine"
   },
   "cookies": {
     "bannerAriaLabel": "Consentement aux statistiques de visite",
@@ -546,7 +547,6 @@
     "requiredHint": "Les questions marquées d’un astérisque sont obligatoires. Vos réponses sont anonymes.",
     "ratingLegend": "Note de 1 (pas du tout satisfait) à 5 (très satisfait)",
     "ratingValue": "{value} sur 5",
-    "textPlaceholder": "Votre réponse",
     "send": "Envoyer mes réponses",
     "sending": "Envoi…",
     "sentTitle": "Merci pour vos réponses !",

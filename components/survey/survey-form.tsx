@@ -9,16 +9,18 @@ import { RATING_VALUES, MAX_TEXT_ANSWER } from "@/lib/schemas/survey"
 import type { PublicSurvey, PublicSurveyQuestion } from "@/lib/queries/surveys"
 import { TURNSTILE_ACTIVE, TurnstileWidget } from "@/components/forms/turnstile-widget"
 import { cn } from "@/lib/utils"
-import { FIELD } from "@/lib/ui/classes"
+import { BUTTON_PRIMARY, BUTTON_QUIET, FIELD, HEADING_2, HEADING_3 } from "@/lib/ui/classes"
 
 type SurveyFormProps = {
   survey: PublicSurvey
   locale: string
 }
 
-const legendClass = "text-foreground font-display text-xl leading-snug font-normal italic"
-const choiceClass =
-  "border-primary/60 bg-ed-bg-soft has-[:checked]:border-primary has-[:checked]:bg-primary/15 has-[:focus-visible]:outline-primary flex min-h-11 cursor-pointer items-center gap-3 border px-4 py-2.5 font-serif text-base transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
+const legendClass = cn(HEADING_3, "leading-snug")
+const RATING_CLASS =
+  "border-primary/60 bg-ed-bg-soft text-foreground has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:outline-primary flex min-h-11 min-w-12 cursor-pointer items-center justify-center border px-4 font-mono text-ev-data transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
+const OPTION_CLASS =
+  "border-primary/60 bg-ed-bg-soft text-foreground has-[:checked]:border-primary has-[:checked]:bg-primary/15 has-[:focus-visible]:outline-primary flex min-h-11 cursor-pointer items-center gap-3 border px-4 py-2.5 font-sans text-ev-meta transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
 
 const fieldName = (question: PublicSurveyQuestion) => `q_${question.id}`
 
@@ -46,15 +48,12 @@ export const SurveyForm = ({ survey, locale }: SurveyFormProps) => {
 
   if (state.status === "sent") {
     return (
-      <div className="border-primary/40 bg-primary/5 border p-8 text-center">
-        <h2 ref={thanksRef} tabIndex={-1} className={cn(legendClass, "text-3xl outline-none")}>
+      <div className="border-primary/15 mt-10 border-t pt-8">
+        <h2 ref={thanksRef} tabIndex={-1} className={HEADING_2}>
           {t("sentTitle")}
         </h2>
-        <p className="text-ed-bone mt-4 font-serif text-lg">{t("sentBody")}</p>
-        <Link
-          href="/"
-          className="text-primary hover:text-ed-amber-soft mt-6 inline-flex min-h-11 items-center font-sans font-semibold underline underline-offset-4"
-        >
+        <p className="text-ed-bone text-ev-body mt-4">{t("sentBody")}</p>
+        <Link href="/" className={cn(BUTTON_QUIET, "mt-6")}>
           {t("backHome")}
         </Link>
       </div>
@@ -89,14 +88,14 @@ export const SurveyForm = ({ survey, locale }: SurveyFormProps) => {
         <input type="text" id="survey-website" name="website" tabIndex={-1} autoComplete="off" />
       </div>
 
-      <p className="text-ed-bone font-serif text-base">{t("requiredHint")}</p>
+      <p className="text-ed-bone text-ev-meta font-sans">{t("requiredHint")}</p>
 
       {feedback && (
         <div
           ref={feedbackRef}
           tabIndex={-1}
           role="alert"
-          className="border border-red-400/60 bg-red-500/10 p-4 font-serif text-base text-red-200 outline-none"
+          className="text-ev-meta border-l-2 border-red-400 bg-red-500/10 px-4 py-3 font-sans text-red-200"
         >
           {feedback}
         </div>
@@ -107,7 +106,9 @@ export const SurveyForm = ({ survey, locale }: SurveyFormProps) => {
         const errorId = `${question.id}-error`
         const label = (
           <>
-            <span className="text-primary mr-2 font-mono text-sm not-italic">{index + 1}.</span>
+            <span className="text-primary mr-2 font-mono text-[0.8125rem] tabular-nums">
+              {index + 1}.
+            </span>
             {question.label}
             {question.required && (
               <>
@@ -121,7 +122,7 @@ export const SurveyForm = ({ survey, locale }: SurveyFormProps) => {
           </>
         )
         const errorNode = error && (
-          <p id={errorId} className="mt-2 font-sans text-sm text-red-400">
+          <p id={errorId} className="text-ev-meta mt-2 font-sans text-red-300">
             {error}
           </p>
         )
@@ -137,10 +138,9 @@ export const SurveyForm = ({ survey, locale }: SurveyFormProps) => {
                 name={fieldName(question)}
                 rows={4}
                 maxLength={MAX_TEXT_ANSWER}
-                placeholder={t("textPlaceholder")}
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? errorId : undefined}
-                className={cn(FIELD, "placeholder:text-ed-mute resize-y")}
+                className={cn(FIELD, "min-h-32 resize-y")}
               />
               {errorNode}
             </div>
@@ -161,28 +161,29 @@ export const SurveyForm = ({ survey, locale }: SurveyFormProps) => {
           >
             <legend className={cn(legendClass, "mb-4")}>{label}</legend>
             {(isRating || isMultiple) && (
-              <p id={`${question.id}-scale`} className="text-ed-bone -mt-2 mb-3 font-sans text-sm">
+              <p
+                id={`${question.id}-scale`}
+                className="text-ed-bone text-ev-meta -mt-2 mb-3 font-sans"
+              >
                 {isRating ? t("ratingLegend") : t("printMultiple")}
               </p>
             )}
             <div className={isRating ? "flex flex-wrap gap-2" : "grid gap-2 md:grid-cols-2"}>
               {isRating
                 ? RATING_VALUES.map((value) => (
-                    <label key={value} className={cn(choiceClass, "min-w-14 justify-center")}>
+                    <label key={value} className={RATING_CLASS}>
                       <input
                         type="radio"
                         name={fieldName(question)}
                         value={value}
                         className="sr-only"
                       />
-                      <span aria-hidden="true" className="text-lg">
-                        {value}
-                      </span>
+                      <span aria-hidden="true">{value}</span>
                       <span className="sr-only">{t("ratingValue", { value })}</span>
                     </label>
                   ))
                 : question.options.map((option) => (
-                    <label key={option.id} className={choiceClass}>
+                    <label key={option.id} className={OPTION_CLASS}>
                       <input
                         type={isMultiple ? "checkbox" : "radio"}
                         name={fieldName(question)}
@@ -207,7 +208,7 @@ export const SurveyForm = ({ survey, locale }: SurveyFormProps) => {
       <button
         type="submit"
         disabled={isPending || !verified}
-        className="bg-primary text-primary-foreground hover:bg-ed-amber-deep inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 px-6 py-4 font-sans text-xs font-semibold tracking-[0.16em] uppercase transition-colors disabled:opacity-50 md:w-auto"
+        className={cn(BUTTON_PRIMARY, "w-full cursor-pointer md:w-auto")}
       >
         {isPending ? (
           t("sending")

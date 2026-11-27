@@ -290,11 +290,12 @@
     "navigation": "Navigation",
     "contact": "Contact",
     "contactQuestion": "Have a question about the festival?",
-    "contactCta": "Contact us →",
+    "contactCta": "Contact us",
     "manageCookies": "Manage cookies",
     "copyright": "© {year} Pierres en Lumières. All rights reserved.",
     "creditPrefix": "Site built by",
-    "creditRole": "volunteer lead developer — Normandy delegation"
+    "creditRole": "volunteer lead developer — Normandy delegation",
+    "organizers": "Normandy departments and Fondation du Patrimoine"
   },
   "cookies": {
     "bannerAriaLabel": "Visit analytics consent",
@@ -546,7 +547,6 @@
     "requiredHint": "Questions marked with an asterisk are required. Your answers are anonymous.",
     "ratingLegend": "Rate from 1 (not satisfied at all) to 5 (very satisfied)",
     "ratingValue": "{value} out of 5",
-    "textPlaceholder": "Your answer",
     "send": "Send my answers",
     "sending": "Sending…",
     "sentTitle": "Thank you for your answers!",

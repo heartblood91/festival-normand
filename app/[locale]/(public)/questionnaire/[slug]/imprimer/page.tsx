@@ -55,12 +55,12 @@ const SurveyPrintPage = async ({ params }: PrintPageProps) => {
 
         <header className="flex items-start justify-between gap-6 border-b-2 border-black pb-5">
           <div>
-            <p className="font-mono text-xs tracking-[0.2em] uppercase">
+            <p className="font-sans text-sm font-medium">
               Pierres en Lumières · {t("printTitle")}
             </p>
-            <h1 className="font-display mt-2 text-3xl leading-tight italic">{survey.title}</h1>
+            <h1 className="font-display mt-2 text-3xl leading-tight font-medium">{survey.title}</h1>
             {survey.intro && (
-              <p className="mt-3 font-serif text-base whitespace-pre-line">{survey.intro}</p>
+              <p className="mt-3 font-sans text-base whitespace-pre-line">{survey.intro}</p>
             )}
           </div>
           <figure className="w-28 shrink-0 text-center">
@@ -81,7 +81,7 @@ const SurveyPrintPage = async ({ params }: PrintPageProps) => {
         <ol className="mt-6 space-y-7">
           {survey.questions.map((question, index) => (
             <li key={question.id} className="break-inside-avoid">
-              <p className="font-serif text-lg font-semibold">
+              <p className="font-sans text-lg font-semibold">
                 {index + 1}. {question.label}
                 {question.required && " *"}
                 {question.type === "multiple" && (
@@ -97,7 +97,7 @@ const SurveyPrintPage = async ({ params }: PrintPageProps) => {
               )}
               {question.type === "rating" && (
                 <div className="mt-3">
-                  <p className="font-sans text-xs">{t("ratingLegend")}</p>
+                  <p className="font-sans text-sm">{t("ratingLegend")}</p>
                   <ul className="mt-2 flex gap-6">
                     {RATING_VALUES.map((value) => (
                       <li key={value} className="flex items-center gap-2 font-sans text-base">
@@ -111,7 +111,7 @@ const SurveyPrintPage = async ({ params }: PrintPageProps) => {
               {(question.type === "single" || question.type === "multiple") && (
                 <ul className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2">
                   {question.options.map((option) => (
-                    <li key={option.id} className="flex items-center gap-2 font-serif text-base">
+                    <li key={option.id} className="flex items-center gap-2 font-sans text-base">
                       <Box round={question.type === "single"} />
                       {option.label}
                     </li>
@@ -122,7 +122,7 @@ const SurveyPrintPage = async ({ params }: PrintPageProps) => {
           ))}
         </ol>
 
-        <p className="mt-10 border-t border-black pt-4 text-center font-serif text-base italic">
+        <p className="mt-10 border-t border-black pt-4 text-center font-sans text-base">
           {t("printThanks")}
         </p>
       </div>
