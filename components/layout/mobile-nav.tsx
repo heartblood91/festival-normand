@@ -26,6 +26,7 @@ const MobileNav = ({ open, onOpenChange, pathname }: MobileNavProps) => {
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
+        closeLabel={t("a11y.closeMenu")}
         className="bg-background/95 w-full border-white/10 backdrop-blur-xl sm:max-w-sm"
         id="mobile-nav"
       >

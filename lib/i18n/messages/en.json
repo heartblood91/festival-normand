@@ -99,6 +99,7 @@
     }
   },
   "a11y": {
+    "close": "Close",
     "skipToContent": "Skip to main content",
     "skipToFooter": "Skip to footer navigation",
     "backToHome": "Back to home",

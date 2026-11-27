@@ -26,6 +26,7 @@ const PublicLayout = async ({ children, params }: PublicLayoutProps) => {
     <div
       className="editorial bg-background text-foreground flex min-h-dvh flex-col font-serif"
       data-skin={skin?.key}
+      data-public-layout
     >
       <SkipNav />
       <SkinSlot skin={skin} slot="beforeHeader" locale={locale} />

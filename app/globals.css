@@ -67,7 +67,9 @@ body {
   --font-serif: var(--font-cormorant), "EB Garamond", Georgia, serif;
 }
 
-html:not(.high-contrast) .editorial {
+html:not(.high-contrast) .editorial,
+html:not(.high-contrast):has([data-public-layout]) {
+  color-scheme: dark;
   --background: #0a1020;
   --foreground: #f4ebd9;
   --card: #121a30;
@@ -87,7 +89,9 @@ html:not(.high-contrast) .editorial {
   --ring: #f0904a;
 }
 
-.high-contrast .editorial {
+.high-contrast .editorial,
+html.high-contrast:has([data-public-layout]) {
+  color-scheme: dark;
   --ed-bg-deep: #000000;
   --ed-bg-soft: #1a1a1a;
   --ed-bg-paper: #1a1a1a;

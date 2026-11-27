@@ -6,6 +6,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 const Dialog = ({ ...props }: DialogPrimitive.Root.Props) => {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
@@ -40,10 +41,13 @@ const DialogContent = ({
   className,
   children,
   showCloseButton = true,
+  closeLabel,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
+  closeLabel?: string
 }) => {
+  const t = useTranslations("a11y")
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -62,7 +66,7 @@ const DialogContent = ({
             render={<Button variant="ghost" className="absolute top-2 right-2" size="icon-sm" />}
           >
             <XIcon />
-            <span className="sr-only">Fermer</span>
+            <span className="sr-only">{closeLabel ?? t("close")}</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Popup>
@@ -79,11 +83,14 @@ const DialogHeader = ({ className, ...props }: React.ComponentProps<"div">) => {
 const DialogFooter = ({
   className,
   showCloseButton = false,
+  closeLabel,
   children,
   ...props
 }: React.ComponentProps<"div"> & {
   showCloseButton?: boolean
+  closeLabel?: string
 }) => {
+  const t = useTranslations("a11y")
   return (
     <div
       data-slot="dialog-footer"
@@ -95,7 +102,9 @@ const DialogFooter = ({
     >
       {children}
       {showCloseButton && (
-        <DialogPrimitive.Close render={<Button variant="outline" />}>Close</DialogPrimitive.Close>
+        <DialogPrimitive.Close render={<Button variant="outline" />}>
+          {closeLabel ?? t("close")}
+        </DialogPrimitive.Close>
       )}
     </div>
   )
