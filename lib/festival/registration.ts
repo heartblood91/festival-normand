@@ -16,6 +16,24 @@ const isHttpUrl = (value: string) => {
   }
 }
 
+/** The five departments in code order (14, 27, 50, 61, 76). */
+export const DEPARTMENTS_BY_CODE = [...DEPARTMENTS].sort((a, b) => a.code.localeCompare(b.code))
+
+export type AdminRegistrationLink = {
+  department: DepartmentMeta["enum"]
+  /** Stored URL as typed in the admin; empty when the department has no row yet. */
+  url: string
+}
+
+/** Every department for the admin form, including those not saved yet. */
+export const adminRegistrationLinks = (
+  links: { department: string; url: string }[]
+): AdminRegistrationLink[] =>
+  DEPARTMENTS_BY_CODE.map((dept) => ({
+    department: dept.enum,
+    url: links.find((link) => link.department === dept.enum)?.url ?? "",
+  }))
+
 /**
  * One entry per Norman department, in department-code order, so visitors
  * always find theirs. URLs come from the admin; anything that is not a plain
@@ -24,9 +42,7 @@ const isHttpUrl = (value: string) => {
 export const departmentRegistrations = (
   links: { department: string; url: string }[]
 ): DepartmentRegistration[] =>
-  [...DEPARTMENTS]
-    .sort((a, b) => a.code.localeCompare(b.code))
-    .map((dept) => {
-      const url = links.find((link) => link.department === dept.enum)?.url.trim() ?? ""
-      return { department: dept.enum, code: dept.code, url: isHttpUrl(url) ? url : null }
-    })
+  DEPARTMENTS_BY_CODE.map((dept) => {
+    const url = links.find((link) => link.department === dept.enum)?.url.trim() ?? ""
+    return { department: dept.enum, code: dept.code, url: isHttpUrl(url) ? url : null }
+  })

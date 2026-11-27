@@ -652,7 +652,7 @@ const seedRegistrationLinks = async () => {
     },
     {
       department: Department.SEINE_MARITIME,
-      url: "https://cdt76.tourinsoft.com/questionnaire-web/5a3bd788-7a26-4c5d-a43b-84aa0601d079/dc7d0f12-6c3d-40f5-a3ea-99ba805917e0/add.aspx",
+      url: "https://cdt76.tourinsoft.com/questionnaire-web/5a3bd788-7a26-4c5d-a43b-84aa0601d079/bee7ea8f-7919-44a0-8e18-0587dd501e1a/add.aspx",
       order: 2,
     },
     {
@@ -662,7 +662,7 @@ const seedRegistrationLinks = async () => {
     },
     {
       department: Department.ORNE,
-      url: "https://cdt61.tourinsoft.com/questionnaire-web/5f158b44-ccd9-47a4-8417-69b46f0c9ee4/619e59cb-85a0-4a35-8736-f09a9f7bbc5e/add.aspx",
+      url: "https://cdt61.tourinsoft.com/questionnaire-web/5f158b44-ccd9-47a4-8417-69b46f0c9ee4/9c7ace09-7dee-4bc2-b872-4590a6e46213/add.aspx",
       order: 4,
     },
   ]
