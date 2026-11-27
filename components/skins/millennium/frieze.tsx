@@ -21,7 +21,7 @@ export const MillenniumFrieze = ({ slot }: SkinSlotProps) => {
     <div
       aria-hidden="true"
       data-millennium-frieze={slot}
-      className="bg-ed-bg-deep border-primary/40 relative h-11 overflow-hidden border-y after:pointer-events-none after:absolute after:inset-0 after:shadow-[inset_0_0_12px_rgba(6,9,26,0.6)] md:h-14 print:hidden"
+      className="bg-ed-bg-deep border-primary/40 relative h-11 overflow-hidden border-y after:pointer-events-none after:absolute after:inset-0 after:shadow-[inset_0_0_12px_rgba(6,9,26,0.6)] print:hidden"
     >
       <picture>
         <source type="image/avif" srcSet={`${band}.avif`} />

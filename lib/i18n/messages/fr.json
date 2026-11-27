@@ -8,7 +8,7 @@
     "home": "Accueil",
     "events": "Programme",
     "news": "Actualités",
-    "festival": "Le Festival",
+    "festival": "Le festival",
     "contact": "Contact",
     "register": "Inscrire un événement",
     "legalNotice": "Mentions légales",
@@ -469,8 +469,7 @@
   },
   "locale": {
     "fr": "Français",
-    "en": "English",
-    "switchTo": "Switch to English"
+    "en": "English"
   },
   "travelBook": {
     "nav": "{count, plural, =0 {Mon parcours} one {Mon parcours, # étape} other {Mon parcours, # étapes}}",

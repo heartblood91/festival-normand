@@ -15,14 +15,23 @@ test.describe("Global layout", () => {
     await expect(nav.getByText("Accueil")).toBeVisible()
     await expect(nav.getByText("Programme")).toBeVisible()
     await expect(nav.getByText("Actualités")).toBeVisible()
-    await expect(nav.getByText("Le Festival")).toBeVisible()
+    await expect(nav.getByText("Le festival")).toBeVisible()
     await expect(nav.getByText("Contact")).toBeVisible()
   })
 
-  test("header has social links", async ({ page }) => {
-    const header = page.locator("header")
-    await expect(header.getByLabel("Facebook")).toBeVisible()
-    await expect(header.getByLabel("Instagram")).toBeVisible()
+  test("the language link keeps the page's filters", async ({ page }) => {
+    await page.goto("/fr/evenements?dept=calvados")
+    const english = page.locator("[data-header-utility]").getByRole("link", { name: "English" })
+    await expect(english).toHaveAttribute("hreflang", "en")
+    await english.click()
+    await page.waitForURL(/\/en\/evenements\?dept=calvados$/)
+  })
+
+  test("one search field on the programme", async ({ page }) => {
+    await page.goto("/fr/evenements")
+    await expect(page.getByRole("search")).toHaveCount(1)
+    await page.goto("/fr/actualites")
+    await expect(page.locator("header").getByRole("search")).toBeVisible()
   })
 
   test("header has CTA button", async ({ page }) => {
@@ -95,7 +104,7 @@ test.describe("Global layout", () => {
     await expect(nav.getByText("Accueil")).toHaveAttribute("href", /^\/fr\/?$/)
     await expect(nav.getByText("Programme")).toHaveAttribute("href", /\/evenements$/)
     await expect(nav.getByText("Actualités")).toHaveAttribute("href", /\/actualites$/)
-    await expect(nav.getByText("Le Festival")).toHaveAttribute("href", /\/festival$/)
+    await expect(nav.getByText("Le festival")).toHaveAttribute("href", /\/festival$/)
     await expect(nav.getByText("Contact")).toHaveAttribute("href", /\/contact$/)
   })
 

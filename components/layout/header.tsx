@@ -4,9 +4,10 @@ import { useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { useTranslations, useLocale } from "next-intl"
 import { Link } from "@/lib/i18n/routing"
-import { Facebook, Instagram, Menu, Search } from "lucide-react"
+import { Menu, Search } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { NAV_ITEMS, CTA_HREF, SOCIAL_LINKS } from "@/lib/navigation"
+import { NAV_ITEMS, CTA_HREF } from "@/lib/navigation"
+import { BUTTON_SECONDARY, CONTAINER } from "@/lib/ui/classes"
 import { isNavActive } from "@/lib/utils/nav"
 import { MobileNav } from "@/components/layout/mobile-nav"
 import { ContrastToggle } from "@/components/layout/contrast-toggle"
@@ -30,17 +31,24 @@ const HeaderSearch = () => {
     <form
       onSubmit={submit}
       role="search"
-      className="border-primary/60 has-[:focus-visible]:outline-primary flex items-center gap-2 border px-3 py-1.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
+      aria-label={t("search.ariaLabel")}
+      className="border-primary/60 has-[input:focus-visible]:outline-primary flex items-center border has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2"
     >
-      <Search className="text-ed-bone size-3" aria-hidden="true" />
       <input
         type="search"
         value={value}
         onChange={(e) => setValue(e.target.value)}
         placeholder={t("editorial.searchPlaceholder")}
         aria-label={t("search.ariaLabel")}
-        className="text-ed-bone placeholder:text-ed-mute w-44 bg-transparent font-serif text-sm italic outline-none xl:w-56"
+        className="text-foreground placeholder:text-ed-mute text-ev-meta w-44 min-w-0 bg-transparent py-1.5 pl-3 font-sans outline-none xl:w-56 [&::-webkit-search-cancel-button]:appearance-none"
       />
+      <button
+        type="submit"
+        className="text-ed-bone hover:text-primary inline-flex size-9 items-center justify-center"
+      >
+        <Search className="size-4" aria-hidden="true" />
+        <span className="sr-only">{t("search.submit")}</span>
+      </button>
     </form>
   )
 }
@@ -55,71 +63,51 @@ const Header = ({ kicker }: HeaderProps) => {
   const t = useTranslations()
   const [mobileOpen, setMobileOpen] = useState(false)
   const localePrefix = pathname.split("/")[1]
+  const isHome = /^\/[a-z]{2}\/?$/.test(pathname)
+  const isProgramme = /^\/[a-z]{2}\/evenements\/?$/.test(pathname)
 
   return (
     <header
       data-site-header
       className="border-primary/25 bg-ed-bg-deep/85 sticky z-50 w-full border-b backdrop-blur-xl print:hidden"
     >
-      {/* Utility strip — contrast, language, city search, social */}
-      <div data-header-utility className="border-primary/15 hidden border-b md:block md:h-13">
-        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-6">
-          <div className="flex items-center gap-3">
+      {/* Utility strip: contrast, language, search */}
+      <div data-header-utility className="border-primary/15 hidden border-b md:block md:h-11">
+        <div className={cn(CONTAINER, "flex h-full items-center justify-between gap-4")}>
+          <div className="flex items-center gap-6">
             <ContrastToggle />
             <LocaleSwitcher />
           </div>
-          <div className="flex items-center gap-4">
-            <HeaderSearch />
-            <span className="bg-primary/30 h-4 w-px" aria-hidden="true" />
-            <div className="flex items-center gap-1">
-              <a
-                href={SOCIAL_LINKS.facebook}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-ed-bone hover:text-primary inline-flex size-8 items-center justify-center rounded-sm transition-colors"
-                aria-label={`Facebook ${t("a11y.newTab")}`}
-              >
-                <Facebook className="size-4" />
-              </a>
-              <a
-                href={SOCIAL_LINKS.instagram}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-ed-bone hover:text-primary inline-flex size-8 items-center justify-center rounded-sm transition-colors"
-                aria-label={`Instagram ${t("a11y.newTab")}`}
-              >
-                <Instagram className="size-4" />
-              </a>
-            </div>
-          </div>
+          {/* The programme has its own search field. */}
+          {isProgramme ? null : <HeaderSearch />}
         </div>
       </div>
 
       {/* Main bar — logo, nav, CTA */}
       <div
         data-header-bar
-        className="mx-auto flex h-15 max-w-7xl items-center justify-between gap-4 px-4 md:h-16 md:px-6"
+        className={cn(CONTAINER, "flex h-15 items-center justify-between gap-4 md:h-16")}
       >
-        <Link
-          href="/"
-          className="group flex items-center gap-3 rounded-sm"
-        >
+        <Link href="/" className="group flex items-center gap-3">
           <LanternLogo className="size-7 shrink-0" />
           <span className="flex flex-col leading-none">
             <span className="text-foreground font-display group-hover:text-primary text-lg font-medium transition-colors md:text-xl">
               {t("meta.festivalName")}
               <span className="sr-only"> — {t("a11y.backToHome")}</span>
             </span>
-            <span
-              className="text-primary mt-1 hidden font-mono text-xs tracking-[0.2em] uppercase sm:block"
-              aria-hidden="true"
-            >
-              {kicker}
-            </span>
+            {/* The home hero already gives the edition and its dates. */}
+            {isHome ? null : (
+              <span
+                className="text-ed-mute text-ev-label mt-1 hidden font-sans sm:block"
+                aria-hidden="true"
+              >
+                {kicker}
+              </span>
+            )}
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-7 xl:flex" aria-label={t("a11y.mainNav")}>
+        <nav className="hidden items-center gap-6 xl:flex" aria-label={t("a11y.mainNav")}>
           {NAV_ITEMS.map((item) => {
             const pathWithoutLocale = pathname.replace(`/${localePrefix}`, "") || "/"
             const isActive = isNavActive(item.href, pathWithoutLocale)
@@ -128,8 +116,10 @@ const Header = ({ kicker }: HeaderProps) => {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "hover:text-primary rounded-sm border-b py-1 font-sans text-xs font-medium tracking-[0.16em] uppercase transition-colors",
-                  isActive ? "text-primary border-primary" : "text-foreground border-transparent"
+                  "hover:text-primary text-ev-button inline-flex min-h-11 items-center font-sans font-medium transition-colors",
+                  isActive
+                    ? "text-foreground decoration-primary underline decoration-2 underline-offset-8"
+                    : "text-ed-bone"
                 )}
                 aria-current={isActive ? "page" : undefined}
               >
@@ -143,20 +133,20 @@ const Header = ({ kicker }: HeaderProps) => {
           <TravelBookLink active={/^\/[a-z]{2}\/parcours(\/|$)/.test(pathname)} />
           <Link
             href={CTA_HREF}
-            className="bg-primary text-primary-foreground hover:bg-ed-amber-deep hidden items-center px-5 py-3 font-sans text-xs font-semibold tracking-[0.14em] uppercase transition-colors xl:inline-flex"
+            className={cn(BUTTON_SECONDARY, "hidden xl:inline-flex")}
           >
             {t("nav.register")}
           </Link>
 
           <button
             type="button"
-            className="text-foreground hover:text-primary inline-flex size-11 items-center justify-center rounded-sm transition-colors xl:hidden"
+            className="text-foreground hover:text-primary inline-flex size-11 items-center justify-center transition-colors xl:hidden"
             onClick={() => setMobileOpen(true)}
             aria-label={t("a11y.openMenu")}
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav"
           >
-            <Menu className="size-5" />
+            <Menu className="size-5" aria-hidden="true" />
           </button>
         </div>
       </div>

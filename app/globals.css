@@ -239,7 +239,7 @@ html.high-contrast:has([data-public-layout]) {
 }
 
 /* Sticky header (components/layout/header.tsx): only the main bar stays on screen. On md+ the
-   utility strip (52px) scrolls away, unless focus is inside it. */
+   utility strip (44px) scrolls away, unless focus is inside it. */
 :root {
   --header-offset: calc(3.75rem + 1px);
 }
@@ -256,7 +256,7 @@ html {
 }
 @media (min-width: 48rem) {
   [data-site-header] {
-    top: -3.25rem;
+    top: -2.75rem;
   }
   [data-site-header]:has([data-header-utility]:focus-within) {
     top: 0;

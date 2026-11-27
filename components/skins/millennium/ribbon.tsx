@@ -13,30 +13,29 @@ export const MillenniumRibbon = ({ locale, themeSlug, logo, texts }: SkinSlotPro
       aria-label={copy.title}
       className="border-b border-[#f59e0b]/60 bg-[#7f1d1d] text-[#f4ebd9] print:hidden"
     >
-      {/* One line on phones: the title truncates and the link keeps only its arrow. */}
-      <div className="mx-auto flex max-w-7xl flex-nowrap items-center justify-between gap-2 px-4 py-1 sm:gap-4 sm:py-2 md:px-6">
-        <p className="flex min-w-0 items-center gap-2 font-serif text-sm sm:gap-3 md:text-base">
+      {/* Below md the ribbon is a single link named after the celebration. */}
+      <div className="mx-auto flex max-w-7xl flex-nowrap items-center justify-between gap-4 px-4 md:px-6">
+        <p className="hidden min-w-0 items-center gap-3 font-serif text-base md:flex">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={logo || EXAMPLE_LOGO}
             alt=""
             width={32}
             height={32}
-            className="size-6 shrink-0 object-contain sm:size-8"
+            className="size-8 shrink-0 object-contain"
           />
           <span className="min-w-0 truncate">
             <span className="font-semibold">{copy.title}</span>
-            <span className="hidden sm:inline">
-              <span aria-hidden="true"> · </span>
-              <span className="whitespace-nowrap tabular-nums">{copy.dates}</span>
-            </span>
+            <span aria-hidden="true"> · </span>
+            <span className="whitespace-nowrap tabular-nums">{copy.dates}</span>
           </span>
         </p>
         <Link
           href={`/thematique/${encodeURIComponent(themeSlug)}`}
-          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 text-sm font-medium underline decoration-[#f59e0b] underline-offset-4 hover:decoration-2 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4ebd9]"
+          className="inline-flex min-h-11 min-w-0 items-center gap-2 text-sm font-medium underline decoration-[#f59e0b] underline-offset-4 hover:decoration-2 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4ebd9]"
         >
-          <span className="sr-only sm:not-sr-only">{copy.cta}</span>
+          <span className="truncate md:hidden">{copy.title}</span>
+          <span className="hidden md:inline">{copy.cta}</span>
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
       </div>

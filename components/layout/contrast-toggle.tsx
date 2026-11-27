@@ -31,14 +31,12 @@ const ContrastToggle = () => {
       type="button"
       onClick={toggle}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors",
-        highContrast
-          ? "bg-primary text-primary-foreground"
-          : "text-muted-foreground hover:text-foreground border border-white/10 hover:bg-white/5"
+        "hover:text-primary text-ev-label inline-flex min-h-10 items-center gap-2 font-sans font-medium transition-colors",
+        highContrast ? "text-primary" : "text-ed-bone"
       )}
       aria-pressed={highContrast}
     >
-      <Eye className="size-3.5" aria-hidden="true" />
+      <Eye className="size-4" aria-hidden="true" />
       <span>{t("contrast")}</span>
     </button>
   )
