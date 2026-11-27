@@ -3,20 +3,21 @@
 import { useActionState } from "react"
 import { useEffect, useRef, useState } from "react"
 import { useLocale, useTranslations } from "next-intl"
-import { toast } from "sonner"
 import { Send } from "lucide-react"
 import { DEPARTMENT_OPTIONS } from "@/lib/contact-schema"
 import { TURNSTILE_ACTIVE, TurnstileWidget } from "@/components/forms/turnstile-widget"
 import { sendContactEmail, type ContactActionResult } from "@/lib/actions/contact"
-import { FIELD } from "@/lib/ui/classes"
+import { cn } from "@/lib/utils"
+import { BUTTON_PRIMARY, FIELD } from "@/lib/ui/classes"
+import { Notice } from "@/components/editorial/notice"
 
 const initialState: ContactActionResult = {
   success: false,
   message: "",
 }
 
-const labelClass = "text-primary mb-2 block font-mono text-xs tracking-[0.18em] uppercase"
-const fieldClass = `${FIELD} placeholder:text-ed-mute`
+const labelClass = "text-foreground text-ev-meta mb-2 block font-sans font-semibold"
+const errorClass = "text-ev-meta mt-2 font-sans text-red-300"
 
 const ContactForm = () => {
   const t = useTranslations()
@@ -26,17 +27,26 @@ const ContactForm = () => {
   const formRef = useRef<HTMLFormElement>(null)
 
   useEffect(() => {
-    if (!state.message) return
-    if (state.success) {
-      toast.success(state.message)
-      formRef.current?.reset()
-    } else if (!state.errors && !state.fallback) {
-      toast.error(state.message)
-    }
+    if (state.success) formRef.current?.reset()
   }, [state])
+
+  // Field errors and the mail fallback speak for themselves; other outcomes stay until the next send.
+  const showOutcome = !!state.message && !state.errors && !state.fallback
+
+  const required = (
+    <>
+      {" "}
+      <span className="text-primary" aria-hidden="true">
+        *
+      </span>
+      <span className="sr-only"> ({t("contact.required")})</span>
+    </>
+  )
 
   return (
     <form ref={formRef} action={formAction} className="space-y-6" noValidate>
+      <p className="text-ed-bone text-ev-meta">{t("contact.requiredHint")}</p>
+
       {/* Honeypot - hidden from real users */}
       <div className="absolute -left-[9999px]" aria-hidden="true">
         <label htmlFor="honeypot">Ne pas remplir</label>
@@ -45,7 +55,8 @@ const ContactForm = () => {
 
       <div>
         <label htmlFor="name" className={labelClass}>
-          {t("contact.name")} <span className="text-primary">*</span>
+          {t("contact.name")}
+          {required}
         </label>
         <input
           type="text"
@@ -54,14 +65,13 @@ const ContactForm = () => {
           required
           minLength={2}
           maxLength={100}
-          className={fieldClass}
+          className={FIELD}
           defaultValue={state.values?.name}
-          placeholder={t("contact.name")}
           aria-describedby={state.errors?.name ? "name-error" : undefined}
           aria-invalid={state.errors?.name ? true : undefined}
         />
         {state.errors?.name && (
-          <p id="name-error" className="mt-1.5 font-sans text-sm text-red-400" role="alert">
+          <p id="name-error" className={errorClass} role="alert">
             {state.errors.name[0]}
           </p>
         )}
@@ -69,21 +79,21 @@ const ContactForm = () => {
 
       <div>
         <label htmlFor="email" className={labelClass}>
-          {t("contact.email")} <span className="text-primary">*</span>
+          {t("contact.email")}
+          {required}
         </label>
         <input
           type="email"
           id="email"
           name="email"
           required
-          className={fieldClass}
+          className={FIELD}
           defaultValue={state.values?.email}
-          placeholder={t("contact.email")}
           aria-describedby={state.errors?.email ? "email-error" : undefined}
           aria-invalid={state.errors?.email ? true : undefined}
         />
         {state.errors?.email && (
-          <p id="email-error" className="mt-1.5 font-sans text-sm text-red-400" role="alert">
+          <p id="email-error" className={errorClass} role="alert">
             {state.errors.email[0]}
           </p>
         )}
@@ -91,7 +101,8 @@ const ContactForm = () => {
 
       <div>
         <label htmlFor="department" className={labelClass}>
-          {t("contact.departmentLabel")} <span className="text-primary">*</span>
+          {t("contact.departmentLabel")}
+          {required}
         </label>
         {/* The key remounts the select: React's post-action form reset ignores a changed defaultValue on selects. */}
         <select
@@ -99,22 +110,22 @@ const ContactForm = () => {
           id="department"
           name="department"
           required
-          className={fieldClass}
+          className={FIELD}
           defaultValue={state.values?.department ?? ""}
           aria-describedby={state.errors?.department ? "department-error" : undefined}
           aria-invalid={state.errors?.department ? true : undefined}
         >
-          <option value="" disabled className="bg-slate-900">
+          <option value="" disabled className="bg-ed-bg-soft">
             {t("contact.departmentPlaceholder")}
           </option>
           {DEPARTMENT_OPTIONS.map((dept) => (
-            <option key={dept.value} value={dept.value} className="bg-slate-900">
+            <option key={dept.value} value={dept.value} className="bg-ed-bg-soft">
               {dept.label}
             </option>
           ))}
         </select>
         {state.errors?.department && (
-          <p id="department-error" className="mt-1.5 font-sans text-sm text-red-400" role="alert">
+          <p id="department-error" className={errorClass} role="alert">
             {state.errors.department[0]}
           </p>
         )}
@@ -122,7 +133,8 @@ const ContactForm = () => {
 
       <div>
         <label htmlFor="message" className={labelClass}>
-          {t("contact.message")} <span className="text-primary">*</span>
+          {t("contact.message")}
+          {required}
         </label>
         <textarea
           id="message"
@@ -131,32 +143,29 @@ const ContactForm = () => {
           minLength={10}
           maxLength={5000}
           rows={6}
-          className={`${fieldClass} resize-y`}
+          className={cn(FIELD, "resize-y")}
           defaultValue={state.values?.message}
-          placeholder={t("contact.message")}
           aria-describedby={state.errors?.message ? "message-error" : undefined}
           aria-invalid={state.errors?.message ? true : undefined}
         />
         {state.errors?.message && (
-          <p id="message-error" className="mt-1.5 font-sans text-sm text-red-400" role="alert">
+          <p id="message-error" className={errorClass} role="alert">
             {state.errors.message[0]}
           </p>
         )}
       </div>
 
       {state.fallback && (
-        <div
-          data-testid="contact-fallback"
-          role="alert"
-          className="border-primary/40 bg-primary/5 text-foreground border p-5 font-serif text-base"
-        >
-          <p>{t("contact.unavailable")}</p>
-          <a
-            href={state.fallback.href}
-            className="text-primary hover:text-ed-amber-soft mt-2 inline-flex min-h-11 items-center font-sans font-semibold break-all underline underline-offset-4"
-          >
-            {state.fallback.email}
-          </a>
+        <div data-testid="contact-fallback" role="alert">
+          <Notice tone="error">
+            <p>{t("contact.unavailable")}</p>
+            <a
+              href={state.fallback.href}
+              className="mt-2 inline-flex min-h-11 items-center font-semibold break-all underline underline-offset-4"
+            >
+              {state.fallback.email}
+            </a>
+          </Notice>
         </div>
       )}
 
@@ -169,7 +178,7 @@ const ContactForm = () => {
       <button
         type="submit"
         disabled={isPending || !verified}
-        className="bg-primary text-primary-foreground hover:bg-ed-amber-deep inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 px-6 py-4 font-sans text-xs font-semibold tracking-[0.16em] uppercase transition-colors disabled:opacity-50"
+        className={cn(BUTTON_PRIMARY, "w-full cursor-pointer md:w-auto")}
       >
         {isPending ? (
           t("contact.sending")
@@ -180,6 +189,12 @@ const ContactForm = () => {
           </>
         )}
       </button>
+
+      {showOutcome ? (
+        <Notice tone={state.success ? "info" : "error"} role={state.success ? "status" : "alert"}>
+          {state.message}
+        </Notice>
+      ) : null}
     </form>
   )
 }

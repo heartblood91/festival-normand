@@ -276,7 +276,14 @@
     "registerTitle": "Register your event",
     "registerDescription": "Want to participate in the festival? Register your site or monument.",
     "registerCta": "Register",
-    "unavailable": "The form cannot send messages right now. Your message is ready: write to the department directly from your mailbox."
+    "unavailable": "The form cannot send messages right now. Your message is ready: write to the department directly from your mailbox.",
+    "heading": "Let's light a stone <accent>together.</accent>",
+    "required": "required",
+    "requiredHint": "Fields marked with an asterisk are required.",
+    "detailsTitle": "Contact details",
+    "coordination": "Regional coordination",
+    "delegation": "Normandy delegation",
+    "press": "Press & media"
   },
   "footer": {
     "description": "Discover the magic of Normandy's heritage by night.",

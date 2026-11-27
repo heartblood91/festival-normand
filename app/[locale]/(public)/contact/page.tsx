@@ -2,7 +2,9 @@ import type { Metadata } from "next"
 import { Link } from "@/lib/i18n/routing"
 import { getTranslations } from "next-intl/server"
 import { ContactForm } from "@/components/contact/contact-form"
-import { Marker } from "@/components/editorial/primitives"
+import { PageHeader } from "@/components/editorial/page-header"
+import { cn } from "@/lib/utils"
+import { BUTTON_SECONDARY, CONTAINER, HEADING_2, HEADING_3 } from "@/lib/ui/classes"
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pierresenlumieres.fr"
 
@@ -30,26 +32,20 @@ export const generateMetadata = async ({
   }
 }
 
-type ContactPageProps = {
-  params: Promise<{ locale: string }>
-}
-
-const ContactPage = async ({ params }: ContactPageProps) => {
-  const { locale } = await params
+const ContactPage = async () => {
   const t = await getTranslations()
-  const isEn = locale === "en"
 
   const coordinates: { label: string; lines: { text: string; href?: string }[] }[] = [
     {
-      label: isEn ? "Regional coordination" : "Coordination régionale",
+      label: t("contact.coordination"),
       lines: [
         { text: "Fondation du Patrimoine" },
-        { text: isEn ? "Normandy delegation" : "Délégation Normandie" },
+        { text: t("contact.delegation") },
         { text: "13 rue Saint-Romain, 76000 Rouen" },
       ],
     },
     {
-      label: isEn ? "Press & media" : "Presse & médias",
+      label: t("contact.press"),
       lines: [
         { text: "presse@pierresenlumieres.fr", href: "mailto:presse@pierresenlumieres.fr" },
         { text: "+33 2 32 76 24 80", href: "tel:+33232762480" },
@@ -59,61 +55,32 @@ const ContactPage = async ({ params }: ContactPageProps) => {
 
   return (
     <div>
-      {/* Hero */}
-      <div className="bg-ed-bg-deep border-primary/25 border-b px-4 py-16 md:px-6 md:py-20">
-        <div className="mx-auto max-w-7xl">
-          <Marker className="mb-5">{isEn ? "Write to us" : "Nous écrire"}</Marker>
-          <h1 className="text-foreground font-display max-w-4xl text-[clamp(2.5rem,8vw,6.5rem)] leading-[0.95] font-normal tracking-[-0.025em] italic">
-            {isEn ? (
-              <>
-                Let&apos;s light a stone <span className="text-primary">together.</span>
-              </>
-            ) : (
-              <>
-                Allumons une pierre <span className="text-primary">ensemble.</span>
-              </>
-            )}
-          </h1>
-          <p className="text-ed-bone mt-7 max-w-2xl font-serif text-xl font-light italic">
-            {t("contact.subtitle")}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title={t.rich("contact.heading", {
+          accent: (chunks) => <span className="text-primary">{chunks}</span>,
+        })}
+        lede={t("contact.subtitle")}
+      />
 
-      <div className="mx-auto max-w-7xl px-4 py-14 md:px-6 md:py-16">
+      <div className={cn(CONTAINER, "pb-16")}>
         <div className="grid gap-12 lg:grid-cols-[1.2fr_1fr] lg:gap-20">
-          {/* Form */}
-          <div>
-            <Marker as="h2" className="mb-7">
-              {t("contact.formTitle")}
-            </Marker>
+          <div className="max-w-2xl">
+            <h2 className={cn(HEADING_2, "mb-6")}>{t("contact.formTitle")}</h2>
             <ContactForm />
           </div>
 
-          {/* Coordinates */}
-          <div className="lg:border-primary/25 lg:border-l lg:pl-16">
-            <Marker as="h2" className="mb-7">
-              {isEn ? "Contact details" : "Coordonnées"}
-            </Marker>
-            <div className="grid gap-8">
+          <div>
+            <h2 className={cn(HEADING_2, "mb-6")}>{t("contact.detailsTitle")}</h2>
+            <div className="space-y-8">
               {coordinates.map((block) => (
-                <div key={block.label} className="border-primary/20 border-b pb-7">
-                  <h3 className="text-primary mb-3 font-mono text-xs tracking-[0.2em] uppercase">
-                    {block.label}
-                  </h3>
-                  {block.lines.map((line, i) => (
-                    <p
-                      key={line.text}
-                      className={
-                        i === 0
-                          ? "text-foreground font-display text-xl font-normal italic"
-                          : "text-ed-bone font-serif text-base opacity-80"
-                      }
-                    >
+                <div key={block.label}>
+                  <h3 className={cn(HEADING_3, "mb-2")}>{block.label}</h3>
+                  {block.lines.map((line) => (
+                    <p key={line.text} className="text-ed-bone text-ev-meta font-sans tabular-nums">
                       {line.href ? (
                         <a
                           href={line.href}
-                          className="hover:text-primary underline-offset-4 transition-colors hover:underline"
+                          className="hover:text-primary underline underline-offset-4 transition-colors"
                         >
                           {line.text}
                         </a>
@@ -125,18 +92,10 @@ const ContactPage = async ({ params }: ContactPageProps) => {
                 </div>
               ))}
 
-              {/* Register CTA */}
-              <div className="bg-ed-bg-soft border-primary/25 border p-6">
-                <h3 className="text-primary mb-3 font-mono text-xs tracking-[0.2em] uppercase">
-                  {t("contact.registerTitle")}
-                </h3>
-                <p className="text-ed-bone mb-5 font-serif text-base font-light">
-                  {t("contact.registerDescription")}
-                </p>
-                <Link
-                  href="/inscription"
-                  className="bg-primary text-primary-foreground hover:bg-ed-amber-deep inline-flex items-center px-5 py-3 font-sans text-xs font-semibold tracking-[0.14em] uppercase transition-colors"
-                >
+              <div>
+                <h3 className={cn(HEADING_3, "mb-2")}>{t("contact.registerTitle")}</h3>
+                <p className="text-ed-bone text-ev-body mb-5">{t("contact.registerDescription")}</p>
+                <Link href="/inscription" className={BUTTON_SECONDARY}>
                   {t("contact.registerCta")}
                 </Link>
               </div>

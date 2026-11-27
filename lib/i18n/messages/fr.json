@@ -276,7 +276,14 @@
     "registerTitle": "Inscrivez votre événement",
     "registerDescription": "Vous souhaitez participer au festival ? Inscrivez votre site ou monument.",
     "registerCta": "S'inscrire",
-    "unavailable": "L'envoi du formulaire est momentanément indisponible. Votre message est prêt : écrivez directement au département depuis votre messagerie."
+    "unavailable": "L'envoi du formulaire est momentanément indisponible. Votre message est prêt : écrivez directement au département depuis votre messagerie.",
+    "heading": "Allumons une pierre <accent>ensemble.</accent>",
+    "required": "obligatoire",
+    "requiredHint": "Les champs marqués d'un astérisque sont obligatoires.",
+    "detailsTitle": "Coordonnées",
+    "coordination": "Coordination régionale",
+    "delegation": "Délégation Normandie",
+    "press": "Presse & médias"
   },
   "footer": {
     "description": "Découvrez la magie du patrimoine normand en nocturne.",
