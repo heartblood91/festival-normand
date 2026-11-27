@@ -76,7 +76,7 @@ export const DEFAULT_PASS_SETTINGS: PassPatrimoineSettings = {
   bannerUrl: PASS_PATRIMOINE_ORIGIN,
   bannerStart: null,
   bannerEnd: null,
-  bannerPages: ["home", "programme", "event"],
+  bannerPages: ["home", "event"],
 }
 
 /**

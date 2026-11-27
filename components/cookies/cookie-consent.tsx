@@ -6,7 +6,6 @@ import posthog from "posthog-js"
 import {
   CookieBanner,
   CookiePreferencesModal,
-  CookieStatusPill,
   type CookieConsentValue,
 } from "@/components/cookies/cookie-consent-ui"
 
@@ -50,7 +49,6 @@ const CookieConsent = () => {
   const [isReady, setIsReady] = useState(false)
   const [consent, setConsent] = useState<CookieConsentValue | null>(null)
   const [isManageOpen, setIsManageOpen] = useState(false)
-  const [isFooterCookieControlVisible, setIsFooterCookieControlVisible] = useState(false)
   const [statsEnabled, setStatsEnabled] = useState(false)
   const previousFocusRef = useRef<HTMLElement | null>(null)
   const modalRef = useRef<HTMLDivElement | null>(null)
@@ -108,22 +106,6 @@ const CookieConsent = () => {
     document.addEventListener("click", openPreferences)
     return () => document.removeEventListener("click", openPreferences)
   }, [openManage])
-
-  useEffect(() => {
-    const footerCookieControl = document.querySelector("[data-cookie-preferences]")
-
-    if (!footerCookieControl || !("IntersectionObserver" in window)) {
-      return
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => setIsFooterCookieControlVisible(Boolean(entry?.isIntersecting)),
-      { threshold: 0.1 }
-    )
-
-    observer.observe(footerCookieControl)
-    return () => observer.disconnect()
-  }, [])
 
   const closeManage = () => {
     setIsManageOpen(false)
@@ -183,10 +165,6 @@ const CookieConsent = () => {
     <>
       {!consent && !isManageOpen ? (
         <CookieBanner onAccept={acceptStatistics} onRefuse={refuseStatistics} />
-      ) : null}
-
-      {consent && !isFooterCookieControlVisible ? (
-        <CookieStatusPill consent={consent} onManage={openManage} />
       ) : null}
 
       {isManageOpen ? (

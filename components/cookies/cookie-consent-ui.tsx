@@ -1,7 +1,15 @@
 import type { KeyboardEvent, RefObject } from "react"
-import { BarChart3, X } from "lucide-react"
+import { X } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
+import {
+  BUTTON_PRIMARY,
+  BUTTON_SECONDARY,
+  CONTAINER,
+  HEADING_2,
+  HEADING_3,
+  ICON_BUTTON,
+} from "@/lib/ui/classes"
 
 export type CookieConsentValue = "accepted" | "refused"
 
@@ -10,87 +18,33 @@ type CookieBannerProps = {
   onRefuse: () => void
 }
 
-const actionButtonClassName =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors"
-
 const CookieBanner = ({ onAccept, onRefuse }: CookieBannerProps) => {
   const t = useTranslations("cookies")
 
   return (
     <section
-      className="fixed right-4 bottom-4 left-4 z-[80] grid max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto rounded-lg border border-white/10 bg-slate-950/95 p-5 shadow-2xl shadow-black/40 backdrop-blur-xl md:left-auto md:w-[34rem] md:grid-cols-[auto_1fr]"
+      className="border-primary/25 bg-ed-bg-deep fixed inset-x-0 bottom-0 z-[80] max-h-[50dvh] overflow-y-auto border-t py-4"
       aria-label={t("bannerAriaLabel")}
     >
-      <div
-        className="bg-primary/15 text-primary hidden size-12 items-center justify-center rounded-lg md:inline-flex"
-        aria-hidden="true"
-      >
-        <BarChart3 className="size-6" />
-      </div>
-      <div>
-        <h2 className="text-foreground font-serif text-xl leading-tight font-bold">{t("title")}</h2>
-        <p className="text-muted-foreground mt-3 text-sm leading-6">{t("description")}</p>
-        <p className="text-muted-foreground/90 mt-2 text-sm leading-6">{t("note")}</p>
-      </div>
-      <div className="flex flex-col gap-2 md:col-span-2 md:flex-row md:flex-wrap">
-        <button
-          type="button"
-          className={cn(
-            actionButtonClassName,
-            "bg-primary text-primary-foreground hover:bg-primary/90"
-          )}
-          onClick={onAccept}
-        >
-          {t("accept")}
-        </button>
-        <button
-          type="button"
-          className={cn(
-            actionButtonClassName,
-            "text-foreground border border-white/15 bg-white/5 hover:bg-white/10"
-          )}
-          onClick={onRefuse}
-        >
-          {t("refuse")}
-        </button>
-        <button
-          type="button"
-          className={cn(
-            actionButtonClassName,
-            "text-muted-foreground hover:text-foreground underline underline-offset-4"
-          )}
-          onClick={onRefuse}
-        >
-          {t("continueWithoutAccepting")}
-        </button>
+      <div className={cn(CONTAINER, "md:flex md:items-center md:gap-6")}>
+        <div>
+          <h2 className={HEADING_3}>{t("title")}</h2>
+          <p className="text-ed-bone text-ev-meta mt-1">{t("description")}</p>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-3 md:mt-0 md:flex md:shrink-0">
+          <button type="button" className={cn(BUTTON_PRIMARY, "cursor-pointer")} onClick={onAccept}>
+            {t("accept")}
+          </button>
+          <button
+            type="button"
+            className={cn(BUTTON_SECONDARY, "cursor-pointer")}
+            onClick={onRefuse}
+          >
+            {t("refuse")}
+          </button>
+        </div>
       </div>
     </section>
-  )
-}
-
-type CookieStatusPillProps = {
-  consent: CookieConsentValue
-  onManage: () => void
-}
-
-const CookieStatusPill = ({ consent, onManage }: CookieStatusPillProps) => {
-  const t = useTranslations("cookies")
-  const isAccepted = consent === "accepted"
-
-  return (
-    <button
-      type="button"
-      className="text-foreground fixed right-0 bottom-4 z-[70] inline-flex min-h-11 items-center gap-2 rounded-l-full border border-r-0 border-white/10 bg-slate-950/95 px-3 py-2 text-xs font-semibold shadow-xl shadow-black/30 backdrop-blur-xl transition-colors hover:bg-slate-900"
-      aria-label={isAccepted ? t("manageEnabled") : t("manageDisabled")}
-      onClick={onManage}
-    >
-      <BarChart3 className="size-4" aria-hidden="true" />
-      <span
-        className={cn("size-2 rounded-full", isAccepted ? "bg-emerald-400" : "bg-red-400")}
-        aria-hidden="true"
-      />
-      <span className="hidden sm:inline">{t("shortLabel")}</span>
-    </button>
   )
 }
 
@@ -119,7 +73,7 @@ const CookiePreferencesModal = ({
 
   return (
     <div
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+      className="bg-background/80 fixed inset-0 z-[90] flex items-center justify-center p-4"
       onClick={onClose}
       onKeyDown={onKeyDown}
     >
@@ -128,67 +82,62 @@ const CookiePreferencesModal = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="cookie-modal-title"
-        className="max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-lg border border-white/10 bg-slate-950 p-5 shadow-2xl shadow-black/50"
+        className="bg-ed-bg-deep border-primary/25 max-h-[88dvh] w-full max-w-lg overflow-y-auto border p-5 md:p-6"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
-          <h2 id="cookie-modal-title" className="text-foreground font-serif text-2xl font-bold">
+          <h2 id="cookie-modal-title" className={HEADING_2}>
             {t("modalTitle")}
           </h2>
           <button
             ref={closeButtonRef}
             type="button"
-            className="text-muted-foreground hover:text-foreground inline-flex size-11 items-center justify-center rounded-lg transition-colors"
+            className={cn(ICON_BUTTON, "cursor-pointer")}
             aria-label={t("close")}
             onClick={onClose}
           >
             <X className="size-5" aria-hidden="true" />
           </button>
         </div>
-        <p className="text-muted-foreground mt-4 text-sm leading-6">{t("modalDescription")}</p>
+        <p className="text-ed-bone text-ev-meta mt-4">{t("modalDescription")}</p>
 
-        <div className="mt-5 flex items-start justify-between gap-4 rounded-lg border border-white/10 bg-white/5 p-4">
+        <div className="border-primary/15 mt-6 flex items-start justify-between gap-4 border-t pt-5">
           <div>
-            <h3 className="text-foreground text-sm font-semibold">{t("statsTitle")}</h3>
-            <p className="text-muted-foreground mt-1 text-sm leading-6">{t("statsDescription")}</p>
+            <h3 id="cookie-stats-title" className="text-foreground text-ev-data font-semibold">
+              {t("statsTitle")}
+            </h3>
+            <p id="cookie-stats-description" className="text-ed-bone text-ev-meta mt-1">
+              {t("statsDescription")}
+            </p>
           </div>
           <button
             type="button"
             role="switch"
             aria-checked={statsEnabled}
-            aria-label={statsEnabled ? t("disableStats") : t("enableStats")}
+            aria-labelledby="cookie-stats-title"
+            aria-describedby="cookie-stats-description"
             className={cn(
-              "relative mt-1 h-7 w-12 shrink-0 rounded-full transition-colors",
-              statsEnabled ? "bg-emerald-500" : "bg-slate-600"
+              "relative mt-1 h-7 w-12 shrink-0 cursor-pointer rounded-full transition-colors",
+              statsEnabled ? "bg-primary" : "bg-ed-mute"
             )}
             onClick={onToggleStats}
           >
             <span
               className={cn(
-                "absolute top-1 left-0 size-5 rounded-full bg-white shadow-sm transition-transform",
+                "bg-ed-bg-deep absolute top-1 left-0 size-5 rounded-full transition-transform",
                 statsEnabled ? "translate-x-6" : "translate-x-1"
               )}
             />
           </button>
         </div>
 
-        <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-          <button
-            type="button"
-            className={cn(
-              actionButtonClassName,
-              "bg-primary text-primary-foreground hover:bg-primary/90"
-            )}
-            onClick={onSave}
-          >
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <button type="button" className={cn(BUTTON_PRIMARY, "cursor-pointer")} onClick={onSave}>
             {t("save")}
           </button>
           <button
             type="button"
-            className={cn(
-              actionButtonClassName,
-              "text-foreground border border-white/15 bg-white/5 hover:bg-white/10"
-            )}
+            className={cn(BUTTON_SECONDARY, "cursor-pointer")}
             onClick={onRefuse}
           >
             {t("refuseAll")}
@@ -199,4 +148,4 @@ const CookiePreferencesModal = ({
   )
 }
 
-export { CookieBanner, CookiePreferencesModal, CookieStatusPill }
+export { CookieBanner, CookiePreferencesModal }
