@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server"
 import { Accessibility, CalendarDays, MapPin, Ticket, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { formatFullDateRange, formatTime } from "@/lib/utils/format-date"
-import { pricingLabel } from "@/lib/events/pricing"
+import { pricingDisplay, pricingLabelsFrom } from "@/lib/events/pricing"
 import type { EventDetail } from "@/lib/queries/events"
 
 type EventEssentialsProps = {
@@ -18,6 +18,9 @@ type EventEssentialsProps = {
     | "department"
     | "pricing"
     | "pricingType"
+    | "childrenPricingType"
+    | "childrenPriceMin"
+    | "childrenPriceMax"
     | "accessible"
   >
   locale: string
@@ -55,11 +58,7 @@ export const EventEssentials = async ({ event, locale, className }: EventEssenti
   const start = formatTime(event.timeStart ?? undefined)
   const end = formatTime(event.timeEnd ?? undefined)
   const time = start ? (end ? `${start} – ${end}` : t("fromTime", { time: start })) : null
-  const price = pricingLabel(event.pricingType, event.pricing, {
-    free: t("free"),
-    paid: t("pricingPaid"),
-    unknown: t("pricingUnknown"),
-  })
+  const price = pricingDisplay(event, pricingLabelsFrom(t), locale)
 
   return (
     <section
@@ -88,7 +87,24 @@ export const EventEssentials = async ({ event, locale, className }: EventEssenti
         <Cell
           icon={Ticket}
           label={t("price")}
-          value={price}
+          value={
+            price.tags.length > 0 ? (
+              <span className="flex flex-wrap gap-1.5 pt-0.5">
+                {price.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    data-testid="pricing-tag"
+                    className="border-primary/40 text-foreground text-ev-label inline-flex min-h-7 items-center border px-2 font-medium"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </span>
+            ) : (
+              price.detail
+            )
+          }
+          detail={price.tags.length > 0 ? price.detail : null}
           className="border-t py-4 pr-4 lg:border-t-0 lg:border-l lg:px-6"
         />
         <Cell
