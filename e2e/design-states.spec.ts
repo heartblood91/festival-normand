@@ -19,6 +19,8 @@ const tinyTexts = (page: Page) =>
     for (const element of document.querySelectorAll<Element>("body *")) {
       // The millennium frieze is a decorative skin with its own lettering.
       if (element.closest("[data-millennium-frieze]")) continue
+      // Numbered map markers are graphics named by their aria-label (design audit note 10).
+      if (element.closest(".mapboxgl-marker")) continue
       const ownText = [...element.childNodes]
         .filter((node) => node.nodeType === Node.TEXT_NODE)
         .map((node) => node.textContent?.trim() ?? "")

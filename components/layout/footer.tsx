@@ -118,6 +118,8 @@ const Footer = async ({ editionDates }: FooterProps) => {
           role={t("footer.creditRole")}
           prefix={t("footer.creditPrefix")}
           links={[{ label: "LinkedIn", href: "https://www.linkedin.com/in/cedric-freret" }]}
+          theme={{ text: "var(--ed-mute)", accent: "var(--primary)" }}
+          fontSize={13}
           className="mt-4 sm:text-right"
         />
       </div>

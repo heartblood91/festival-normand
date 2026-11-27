@@ -40,6 +40,12 @@ test.describe("keyboard: visitor flows", () => {
     await expect(night).toHaveAttribute("aria-pressed", "true")
 
     const card = page.locator('main a[href*="/evenement/"]').first()
+    // A database without events that night: lift the filter, again from the keyboard.
+    if ((await card.count()) === 0) {
+      await tabTo(page, night)
+      await page.keyboard.press("Enter")
+      await expect(night).toHaveAttribute("aria-pressed", "false")
+    }
     await tabTo(page, card)
     await page.keyboard.press("Enter")
     await expect(page).toHaveURL(/\/fr\/evenement\//)

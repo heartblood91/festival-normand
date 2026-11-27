@@ -90,10 +90,16 @@ test.describe("screen reader: home content", () => {
 
   test("festival nights read as a full date", async ({ page }) => {
     await page.goto("/fr")
-    const nights = page.locator('a[href*="/evenements?date="]')
+    // A night is a link only when it has events; either way it opens on the full date.
+    const nights = page.locator("[data-night]")
     await expect(nights.first()).toBeVisible()
     for (const night of await nights.all()) {
-      await expect(night).toHaveAccessibleName(
+      await expect(night).toHaveText(
+        /^(Lundi|Mardi|Mercredi|Jeudi|Vendredi|Samedi|Dimanche) \d{1,2} \S+ \d{4}/
+      )
+    }
+    for (const link of await page.locator('a[href*="/evenements?date="]').all()) {
+      await expect(link).toHaveAccessibleName(
         /^(Lundi|Mardi|Mercredi|Jeudi|Vendredi|Samedi|Dimanche) \d{1,2} \S+ \d{4}/
       )
     }

@@ -70,6 +70,7 @@ const ProgrammeSection = async ({
             <>
               <span className="text-ev-data font-semibold">
                 {formatNight(night, locale, "full")}
+                <span className="sr-only"> {year}</span>
               </span>
               <span className="text-ev-meta text-ed-mute">
                 {t(`editorial.threeNights.roles.${night.role}.sub`)} ·{" "}
@@ -80,6 +81,7 @@ const ProgrammeSection = async ({
           return (
             <li
               key={night.date}
+              data-night={night.code}
               aria-current={night.code === tonightCode ? "date" : undefined}
               className="sm:px-6 sm:first:pl-0"
             >

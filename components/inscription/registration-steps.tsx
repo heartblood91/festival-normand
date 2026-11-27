@@ -24,7 +24,7 @@ const RegistrationSteps = async () => {
               {step === "choose" ? (
                 <a
                   href="#registration-links-heading"
-                  className="hover:text-primary underline decoration-1 underline-offset-4 transition-colors"
+                  className="hover:text-primary inline-flex min-h-11 items-center underline decoration-1 underline-offset-4 transition-colors"
                 >
                   {t(`steps.${step}.title`)}
                 </a>
