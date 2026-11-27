@@ -68,6 +68,28 @@ test.describe("Global layout", () => {
     await expect(skipNav).toBeVisible()
   })
 
+  test("skip links are painted on screen when tabbed to", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 })
+    await page.goto("/fr")
+    const isPainted = (name: string) =>
+      page.evaluate((label) => {
+        const el = document.activeElement as HTMLElement | null
+        if (!el || el.textContent?.trim() !== label) return false
+        const box = el.getBoundingClientRect()
+        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+        return box.height >= 24 && (hit === el || el.contains(hit))
+      }, name)
+
+    await page.keyboard.press("Tab")
+    expect(await isPainted("Aller au contenu principal")).toBe(true)
+    await page.keyboard.press("Tab")
+    expect(await isPainted("Aller à la navigation du pied de page")).toBe(true)
+
+    await page.keyboard.press("Shift+Tab")
+    await page.keyboard.press("Enter")
+    await expect(page.locator("#main-content")).toBeFocused()
+  })
+
   test("navigation links have correct locale-prefixed hrefs", async ({ page }) => {
     const nav = page.locator('nav[aria-label="Navigation principale"]')
     await expect(nav.getByText("Accueil")).toHaveAttribute("href", /^\/fr\/?$/)
