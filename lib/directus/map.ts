@@ -2,6 +2,7 @@ import { Category, Department } from "@prisma/client"
 import { slugify } from "@/lib/schemas/event"
 import { audienceFromText, isFreeLabel, pricingFromTariffs } from "@/lib/events/pricing"
 import { normalizeNormandyCoordinates } from "@/lib/geo/normandy"
+import { toTitleCase } from "@/lib/text/title-case"
 import type { MappedOffer } from "@/lib/tourinsoft/map"
 import type { MatchSource } from "./match"
 import type { DirectusEvent, DirectusTarif } from "./types"
@@ -64,14 +65,6 @@ const mapPricing = (tarifs: DirectusTarif[] | null | undefined) =>
       max: tarif.MaximumEuro ?? null,
     }))
   )
-
-const toTitleCase = (value: string): string =>
-  value
-    .toLowerCase()
-    .replace(
-      /(^|[\s'-])([a-zà-ÿ])/g,
-      (_, separator: string, char: string) => separator + char.toUpperCase()
-    )
 
 export const directusAssetUrl = (fileId: string) => `${DIRECTUS_BASE_URL}/assets/${fileId}`
 

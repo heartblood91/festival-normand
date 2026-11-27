@@ -2,7 +2,9 @@ import { Link } from "@/lib/i18n/routing"
 import { getLocale, getTranslations } from "next-intl/server"
 import { Accessibility, HandHeart, Ticket } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { formatEventDateRange, formatTime } from "@/lib/utils/format-date"
+import { formatEventDateRange, formatFullDateRange, formatTime } from "@/lib/utils/format-date"
+import { formatCity } from "@/lib/text/title-case"
+import { HEADING_3 } from "@/lib/ui/classes"
 import { DEFAULT_EVENT_IMAGE } from "@/lib/events/default-image"
 import { EventThumb } from "@/components/editorial/event-thumb"
 import { FavoriteButton } from "@/components/travel-book/favorite-button"
@@ -15,6 +17,8 @@ type EventListCardProps = {
   priority?: boolean
   /** Pass Patrimoine switched on in the site settings. */
   showPass?: boolean
+  /** Past editions: the weekday alone does not say which year. */
+  showYear?: boolean
 }
 
 const EventListCard = async ({
@@ -22,17 +26,20 @@ const EventListCard = async ({
   className,
   priority = false,
   showPass = false,
+  showYear = false,
 }: EventListCardProps) => {
   const locale = await getLocale()
   const t = await getTranslations()
+  const place = [event.location?.trim(), formatCity(event.city)].filter(Boolean).join(", ")
+  const date = showYear
+    ? formatFullDateRange(event.dateStart, event.dateEnd, locale)
+    : formatEventDateRange(event.dateStart, event.dateEnd, locale)
+  const time = formatTime(event.timeStart ?? undefined)
 
   // The favourite button is a sibling of the link: a button inside a link is invalid.
   return (
-    <div className={cn("animate-fade-in-up relative", className)}>
-      <Link
-        href={`/evenement/${event.slug}`}
-        className="group bg-ed-bg-soft border-primary/20 hover:border-primary/50 ed-halo flex h-full flex-col border"
-      >
+    <div className={cn("relative", className)}>
+      <Link href={`/evenement/${event.slug}`} className="group flex h-full flex-col outline-offset-4">
         <div className="relative">
           <EventThumb
             coverImage={event.coverImage ?? DEFAULT_EVENT_IMAGE}
@@ -41,23 +48,11 @@ const EventListCard = async ({
             seed={event.slug}
             priority={priority}
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            className="border-primary/30 aspect-[16/10] w-full border-0 border-b"
+            className="aspect-[16/10] w-full border-0"
           />
-          <span className="border-primary/40 bg-ed-bg-deep/85 text-primary absolute top-3 left-3 border px-2.5 py-1 font-sans text-xs tracking-[0.14em] uppercase backdrop-blur-sm">
-            {t(`categories.${event.category}`)}
-          </span>
-          {event.accessible ? (
-            <span
-              className="bg-ed-bg-deep/85 border-primary/40 text-primary absolute bottom-3 left-3 flex size-7 items-center justify-center border backdrop-blur-sm"
-              title={t("events.accessible")}
-              aria-label={t("events.accessible")}
-            >
-              <Accessibility className="size-3.5" aria-hidden="true" />
-            </span>
-          ) : null}
           {event.fundraisingUrl ? (
             <span
-              className="bg-primary text-primary-foreground absolute right-3 bottom-3 flex items-center gap-1.5 px-2.5 py-1 font-sans text-xs font-semibold tracking-[0.14em] uppercase"
+              className="bg-primary text-primary-foreground text-ev-label absolute right-3 bottom-3 flex items-center gap-1.5 px-2 py-1 font-sans font-semibold"
               title={t("fundraising.badgeLabel")}
             >
               <HandHeart className="size-3.5" aria-hidden="true" />
@@ -66,28 +61,32 @@ const EventListCard = async ({
           ) : null}
         </div>
 
-        <div className="flex flex-1 flex-col gap-3 p-5">
-          <h3 className="text-foreground group-hover:text-primary font-display text-xl leading-snug font-normal tracking-tight transition-colors">
+        <div className="flex flex-col gap-1.5 pt-4">
+          <h3 className={cn(HEADING_3, "group-hover:text-primary transition-colors")}>
             {event.title}
           </h3>
-          <p className="text-ed-bone font-serif text-sm italic opacity-85">
-            {event.location}
-            {event.city ? `, ${event.city}` : ""}
+          {place ? <p className="text-ev-meta text-ed-bone font-sans">{place}</p> : null}
+          <p className="text-ev-meta text-ed-mute font-sans first-letter:uppercase">
+            {date}
+            {time ? ` · ${time}` : ""}
           </p>
-          {showPass && isPassPatrimoineUrl(event.passPatrimoineUrl) ? (
-            <p
-              className="text-primary flex items-center gap-1.5 font-mono text-xs tracking-[0.14em] uppercase"
-              data-testid="pass-patrimoine-card-badge"
-            >
-              <Ticket className="size-3.5" aria-hidden="true" />
-              <span aria-hidden="true">{t("passPatrimoine.cardBadge")}</span>
-              <span className="sr-only">{t("passPatrimoine.cardBadgeLabel")}</span>
-            </p>
-          ) : null}
-          <p className="border-primary/20 text-ed-mute mt-auto flex items-center justify-between border-t pt-3 font-mono text-xs tracking-[0.12em] uppercase">
-            <span>{formatEventDateRange(event.dateStart, event.dateEnd, locale)}</span>
-            {formatTime(event.timeStart ?? undefined) ? (
-              <span className="text-primary">{formatTime(event.timeStart ?? undefined)}</span>
+          <p className="text-ev-label text-primary flex flex-wrap gap-x-3 font-sans font-medium">
+            <span>{t(`categories.${event.category}`)}</span>
+            {event.accessible ? (
+              <span className="inline-flex items-center gap-1">
+                <Accessibility className="size-3.5" aria-hidden="true" />
+                {t("events.accessible")}
+              </span>
+            ) : null}
+            {showPass && isPassPatrimoineUrl(event.passPatrimoineUrl) ? (
+              <span
+                className="inline-flex items-center gap-1"
+                data-testid="pass-patrimoine-card-badge"
+              >
+                <Ticket className="size-3.5" aria-hidden="true" />
+                <span aria-hidden="true">{t("passPatrimoine.cardBadge")}</span>
+                <span className="sr-only">{t("passPatrimoine.cardBadgeLabel")}</span>
+              </span>
             ) : null}
           </p>
         </div>

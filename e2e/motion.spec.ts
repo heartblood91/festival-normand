@@ -86,16 +86,16 @@ test.describe("motion: allowed", () => {
     await expect(countdown.locator("[aria-hidden]")).toHaveText(final, { timeout: 5_000 })
   })
 
-  test("event cards glow amber on hover and keyboard focus", async ({ page }) => {
+  test("event cards have no glow, only the focus outline", async ({ page }) => {
     await page.goto("/fr/evenements?edition=all")
-    const card = page.locator('a.ed-halo[href*="/evenement/"]').first()
-    const glow = () => card.evaluate((element) => getComputedStyle(element).boxShadow)
-    expect(await glow()).toBe("none")
+    const card = page.locator('main a[href*="/evenement/"]').first()
     await card.hover()
-    await expect.poll(glow).toContain("rgba(245, 158, 11")
+    expect(await card.evaluate((element) => getComputedStyle(element).boxShadow)).toBe("none")
     await page.mouse.move(0, 0)
+    await page.keyboard.press("Tab")
     await card.focus()
-    await expect.poll(glow).toContain("rgba(245, 158, 11")
+    const outline = await card.evaluate((element) => getComputedStyle(element).outlineStyle)
+    expect(outline).toBe("solid")
   })
 
   test("map markers grow and glow on hover and focus", async ({ page }) => {

@@ -1,6 +1,7 @@
 import { Category, Department } from "@prisma/client"
 import { normalizeNormandyCoordinates } from "@/lib/geo/normandy"
 import { slugify } from "@/lib/schemas/event"
+import { toTitleCase } from "@/lib/text/title-case"
 import {
   audienceFromText,
   isFreeLabel,
@@ -101,17 +102,6 @@ const normalizeTime = (time: string | null | undefined): string | null => {
   return cleaned ? cleaned.slice(0, 5) : null
 }
 
-// "DOUVRES-LA-DELIVRANDE" → "Douvres-La-Delivrande" (best-effort; admin can fix).
-const toTitleCase = (value: string | null): string | null => {
-  if (!value) return null
-  return value
-    .toLowerCase()
-    .replace(
-      /(^|[\s'-])([a-zà-ÿ])/g,
-      (_, separator: string, char: string) => separator + char.toUpperCase()
-    )
-}
-
 const parseCoord = (value: string | null | undefined): number | null => {
   const cleaned = clean(value)
   if (!cleaned) return null
@@ -197,7 +187,8 @@ export const mapOffer = (offer: TourinsoftOffer): MappedOffer => {
   const organisme = offer.Organismes?.[0]
   const horaire = offer.DateHorairess?.[0]
 
-  const city = toTitleCase(clean(lieu?.Lieuprincipal) ?? clean(organisme?.Commune)) ?? "Inconnu"
+  const rawCity = clean(lieu?.Lieuprincipal) ?? clean(organisme?.Commune)
+  const city = rawCity ? toTitleCase(rawCity) : "Inconnu"
   const postalCode = clean(lieu?.Codepostal) ?? clean(organisme?.Codepostal) ?? "00000"
   const location = clean(lieu?.Adresse1) ?? clean(organisme?.Adresse1) ?? city
 
