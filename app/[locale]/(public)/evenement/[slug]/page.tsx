@@ -137,7 +137,7 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
     <>
       <nav
         aria-label={t("a11y.breadcrumb")}
-        className="mx-auto max-w-7xl px-4 pt-4 font-sans md:px-6 md:pt-5"
+        className="mx-auto max-w-7xl px-4 pt-3 font-sans md:px-6"
       >
         <ol
           data-inline-links
@@ -172,7 +172,7 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
 
       <article className="pb-20 font-sans md:pb-24">
         {/* Photo first: the place is what visitors recognise. Credits stay visible on every photo. */}
-        <figure className="relative mt-4 aspect-[16/10] w-full overflow-hidden sm:aspect-[2/1] md:mt-5 md:aspect-auto md:h-[clamp(280px,42vh,520px)]">
+        <figure className="relative mt-4 aspect-[16/10] w-full overflow-hidden sm:aspect-[2/1] md:mt-4 md:aspect-auto md:h-[clamp(240px,34vh,520px)]">
           <Image
             src={hero.url}
             alt={hero.alt}
