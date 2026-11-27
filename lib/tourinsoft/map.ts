@@ -1,11 +1,18 @@
-import { Category, Department, type PricingType } from "@prisma/client"
+import { Category, Department } from "@prisma/client"
 import { normalizeNormandyCoordinates } from "@/lib/geo/normandy"
 import { slugify } from "@/lib/schemas/event"
-import { isFreeLabel, pricingTypeFromTariffs } from "@/lib/events/pricing"
+import {
+  audienceFromText,
+  isFreeLabel,
+  pricingFromTariffs,
+  type AudiencePricing,
+  type TariffAudience,
+} from "@/lib/events/pricing"
 import type {
   TourinsoftContact,
   TourinsoftOffer,
   TourinsoftPhoto,
+  TourinsoftTarif,
   TourinsoftThesaurusItem,
 } from "./types"
 
@@ -16,7 +23,7 @@ export type MappedPhoto = {
   order: number
 }
 
-export type MappedOffer = {
+export type MappedOffer = AudiencePricing & {
   tourinsoftId: string
   titleFr: string
   slug: string
@@ -33,7 +40,6 @@ export type MappedOffer = {
   timeStart: string | null
   timeEnd: string | null
   pricingFr: string | null
-  pricingType: PricingType
   organizer: string | null
   email: string | null
   phone: string | null
@@ -137,9 +143,26 @@ const composePricing = (tarifs: TourinsoftOffer["Tarifs"]): string | null => {
   return parts.length > 0 ? parts.join(", ") : null
 }
 
-const mapPricingType = (tarifs: TourinsoftOffer["Tarifs"]): PricingType =>
-  pricingTypeFromTariffs(
+const hasAgeLimit = (tarif: TourinsoftTarif) => {
+  const age = Number(clean(String(tarif.Agemaxipourreduction ?? "")) ?? Number.NaN)
+  return Number.isFinite(age) && age > 0
+}
+
+// TAREN is a child tariff and REDUI a reduced one. GRAT is free for everyone, unless
+// an age limit or its complement ("moins de 10 ans") restricts it to children.
+const tariffAudience = (tarif: TourinsoftTarif): TariffAudience => {
+  const code = tarif.Intituletarifs?.ThesCode
+  if (code === "TAREN") return "children"
+  if (code === "REDUI") return "reduced"
+  const text = audienceFromText(tarif.Intituletarifs?.ThesLibelle, tarif.Complementtarif)
+  if (code === "GRAT") return hasAgeLimit(tarif) || text === "children" ? "children" : "general"
+  return text
+}
+
+const mapPricing = (tarifs: TourinsoftOffer["Tarifs"]): AudiencePricing =>
+  pricingFromTariffs(
     (tarifs ?? []).map((t) => ({
+      audience: tariffAudience(t),
       label: clean(t.Intituletarifs?.ThesLibelle) ?? clean(t.Complementtarif),
       free: t.Intituletarifs?.ThesCode === "GRAT" || isFreeLabel(t.Intituletarifs?.ThesLibelle),
       min: t.MinimumEuro ?? null,
@@ -204,7 +227,7 @@ export const mapOffer = (offer: TourinsoftOffer): MappedOffer => {
     timeStart: normalizeTime(horaire?.Heureouvert1),
     timeEnd: normalizeTime(horaire?.Heurefermeture1),
     pricingFr: composePricing(offer.Tarifs),
-    pricingType: mapPricingType(offer.Tarifs),
+    ...mapPricing(offer.Tarifs),
     organizer: clean(offer.RaisonSocial),
     email: firstContact(offer.ContactMails),
     phone: firstContact(offer.ContactTels) ?? firstContact(offer.ContactMobils),

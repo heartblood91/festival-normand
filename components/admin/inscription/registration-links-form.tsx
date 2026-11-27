@@ -10,10 +10,10 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { updateRegistrationLinks } from "@/lib/actions/registration-links"
-import type { RegistrationLinkItem } from "@/lib/queries/registration-links"
+import type { AdminRegistrationLink } from "@/lib/festival/registration"
 
 type RegistrationLinksFormProps = {
-  links: RegistrationLinkItem[]
+  links: AdminRegistrationLink[]
 }
 
 export const RegistrationLinksForm = ({ links }: RegistrationLinksFormProps) => {
@@ -58,13 +58,13 @@ export const RegistrationLinksForm = ({ links }: RegistrationLinksFormProps) => 
             département sur la page publique.
           </p>
           {links.map((link) => (
-            <div key={link.id}>
-              <Label htmlFor={link.id} className="text-muted-foreground">
+            <div key={link.department}>
+              <Label htmlFor={link.department} className="text-muted-foreground">
                 {t(link.department)}
               </Label>
               <Input
-                id={link.id}
-                name={link.id}
+                id={link.department}
+                name={link.department}
                 type="url"
                 defaultValue={link.url}
                 placeholder="https://..."

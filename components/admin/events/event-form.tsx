@@ -65,6 +65,35 @@ const formatDateForInput = (date: Date | null | undefined): string => {
 
 const splitIds = (value: string) => value.split(",").filter(Boolean)
 
+type PricingTypeSelectProps = {
+  name: "pricingType" | "childrenPricingType"
+  label: string
+  value: string
+  onChange: (value: string) => void
+}
+
+const PricingTypeSelect = ({ name, label, value, onChange }: PricingTypeSelectProps) => (
+  <div>
+    <Label htmlFor={name} className="text-muted-foreground">
+      {label}
+    </Label>
+    <select
+      id={name}
+      name={name}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      aria-describedby="pricingType-help"
+      className="mt-1 min-h-11 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:outline-none"
+    >
+      {PRICING_TYPE_OPTIONS.map((option) => (
+        <option key={option.value} value={option.value} className="bg-background">
+          {option.label}
+        </option>
+      ))}
+    </select>
+  </div>
+)
+
 export const EventForm = ({
   event,
   themes = [],
@@ -94,6 +123,9 @@ export const EventForm = ({
   const [pricingFr, setPricingFr] = useState(event?.pricingFr ?? "")
   const [pricingEn, setPricingEn] = useState(event?.pricingEn ?? "")
   const [pricingType, setPricingType] = useState<string>(event?.pricingType ?? "UNKNOWN")
+  const [childrenPricingType, setChildrenPricingType] = useState<string>(
+    event?.childrenPricingType ?? "UNKNOWN"
+  )
   const [location, setLocation] = useState(event?.location ?? "")
   const [city, setCity] = useState(event?.city ?? "")
   const [postalCode, setPostalCode] = useState(event?.postalCode ?? "")
@@ -127,6 +159,7 @@ export const EventForm = ({
     pricingFr,
     pricingEn,
     pricingType,
+    childrenPricingType,
     location,
     city,
     postalCode,
@@ -158,6 +191,7 @@ export const EventForm = ({
       setPricingFr(values.pricingFr ?? "")
       setPricingEn(values.pricingEn ?? "")
       setPricingType(values.pricingType ?? "UNKNOWN")
+      setChildrenPricingType(values.childrenPricingType ?? "UNKNOWN")
       setLocation(values.location ?? "")
       setCity(values.city ?? "")
       setPostalCode(values.postalCode ?? "")
@@ -642,28 +676,23 @@ export const EventForm = ({
             <CardTitle className="text-white">Informations pratiques</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div>
-              <Label htmlFor="pricingType" className="text-muted-foreground">
-                Type de tarif
-              </Label>
-              <select
-                id="pricingType"
+            <div className="grid gap-4 md:grid-cols-2">
+              <PricingTypeSelect
                 name="pricingType"
+                label="Tout public"
                 value={pricingType}
-                onChange={(e) => setPricingType(e.target.value)}
-                aria-describedby="pricingType-help"
-                className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:outline-none"
-              >
-                {PRICING_TYPE_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value} className="bg-background">
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              <p id="pricingType-help" className="text-muted-foreground mt-1 text-xs">
-                « Payant » affiche le texte de tarification ci-dessous.
+                onChange={setPricingType}
+              />
+              <PricingTypeSelect
+                name="childrenPricingType"
+                label="Enfants"
+                value={childrenPricingType}
+                onChange={setChildrenPricingType}
+              />
+              <p id="pricingType-help" className="text-muted-foreground text-xs md:col-span-2">
+                « Payant » pour tout public affiche le texte de tarification ci-dessous.
                 {event?.tourinsoftId
-                  ? " Une fois modifié ici, ce type n'est plus remplacé par la synchronisation Tourinsoft."
+                  ? " Une fois modifié ici, un tarif n'est plus remplacé par la synchronisation Tourinsoft."
                   : ""}
               </p>
             </div>

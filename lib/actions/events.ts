@@ -131,6 +131,9 @@ export const createEvent = async (formData: FormData): Promise<EventActionResult
         pricingEn: data.pricingEn || null,
         pricingType: data.pricingType ?? "UNKNOWN",
         pricingTypeSetByEditor: data.pricingType !== undefined && data.pricingType !== "UNKNOWN",
+        childrenPricingType: data.childrenPricingType ?? "UNKNOWN",
+        childrenPricingTypeSetByEditor:
+          data.childrenPricingType !== undefined && data.childrenPricingType !== "UNKNOWN",
         organizer: data.organizer || null,
         email: data.email || null,
         phone: data.phone || null,
@@ -201,7 +204,7 @@ export const updateEvent = async (id: string, formData: FormData): Promise<Event
     // Check if publishing state changed
     const current = await prisma.event.findUnique({
       where: { id },
-      select: { published: true, pricingType: true },
+      select: { published: true, pricingType: true, childrenPricingType: true },
     })
     const isPublishing = !current?.published && data.published
     const isUnpublishing = current?.published && !data.published
@@ -226,6 +229,7 @@ export const updateEvent = async (id: string, formData: FormData): Promise<Event
         pricingFr: data.pricingFr || null,
         pricingEn: data.pricingEn || null,
         ...pricingTypeUpdate(data.pricingType, current),
+        ...childrenPricingTypeUpdate(data.childrenPricingType, current),
         organizer: data.organizer || null,
         email: data.email || null,
         phone: data.phone || null,
@@ -275,6 +279,14 @@ const pricingTypeUpdate = (
   pricingType === undefined || pricingType === current?.pricingType
     ? {}
     : { pricingType, pricingTypeSetByEditor: true }
+
+const childrenPricingTypeUpdate = (
+  childrenPricingType: PricingType | undefined,
+  current: { childrenPricingType: PricingType } | null
+) =>
+  childrenPricingType === undefined || childrenPricingType === current?.childrenPricingType
+    ? {}
+    : { childrenPricingType, childrenPricingTypeSetByEditor: true }
 
 // Events are never deleted, only unpublished: the row, its URL history and the
 // Tourinsoft link stay, so the sync cannot recreate it and editors can undo.
@@ -326,6 +338,9 @@ const extractFormData = (formData: FormData) => ({
   pricingFr: (formData.get("pricingFr") as string) ?? "",
   pricingEn: (formData.get("pricingEn") as string) ?? "",
   ...(formData.has("pricingType") ? { pricingType: String(formData.get("pricingType")) } : {}),
+  ...(formData.has("childrenPricingType")
+    ? { childrenPricingType: String(formData.get("childrenPricingType")) }
+    : {}),
   organizer: (formData.get("organizer") as string) ?? "",
   email: (formData.get("email") as string) ?? "",
   phone: (formData.get("phone") as string) ?? "",

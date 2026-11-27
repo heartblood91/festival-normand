@@ -6,7 +6,7 @@ import type { FeaturedEvent } from "@/lib/queries/homepage"
 import { formatEventDate, formatTime } from "@/lib/utils/format-date"
 import { SectionHeading } from "@/components/editorial/primitives"
 import { EventThumb } from "@/components/editorial/event-thumb"
-import { pricingLabel } from "@/lib/events/pricing"
+import { pricingDisplay, pricingLabelsFrom } from "@/lib/events/pricing"
 
 type HighlightsProps = {
   events: FeaturedEvent[]
@@ -45,11 +45,12 @@ const Highlights = async ({ events, mode, year, markerIndex }: HighlightsProps) 
 
         <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {events.map((event, i) => {
-            const price = pricingLabel(event.pricingType, event.pricing, {
-              free: t("events.free"),
-              paid: t("events.pricingPaid"),
-              unknown: t("events.pricingUnknown"),
-            })
+            const pricing = pricingDisplay(
+              event,
+              pricingLabelsFrom((key, values) => t(`events.${key}`, values)),
+              locale
+            )
+            const price = pricing.tags.length > 0 ? pricing.tags.join(" · ") : pricing.detail
             const time = formatTime(event.timeStart ?? undefined)
             return (
               <li key={event.id} className="flex">

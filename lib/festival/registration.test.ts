@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { departmentRegistrations } from "./registration"
+import { adminRegistrationLinks, departmentRegistrations } from "./registration"
 
 describe("departmentRegistrations", () => {
   it("lists the five departments in code order, even without links", () => {
@@ -31,5 +31,19 @@ describe("departmentRegistrations", () => {
       { department: "ORNE", url: "" },
     ])
     expect(result.every((d) => d.url === null)).toBe(true)
+  })
+})
+
+describe("adminRegistrationLinks", () => {
+  it("lists the five departments for the admin, even those without a row", () => {
+    expect(
+      adminRegistrationLinks([{ department: "ORNE", url: "https://orne.example/form" }])
+    ).toEqual([
+      { department: "CALVADOS", url: "" },
+      { department: "EURE", url: "" },
+      { department: "MANCHE", url: "" },
+      { department: "ORNE", url: "https://orne.example/form" },
+      { department: "SEINE_MARITIME", url: "" },
+    ])
   })
 })

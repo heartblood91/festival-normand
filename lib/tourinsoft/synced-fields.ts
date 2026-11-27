@@ -2,7 +2,8 @@ import type { MappedOffer } from "./map"
 
 type SyncedField = Exclude<
   keyof MappedOffer,
-  "tourinsoftId" | "slug" | "tourinsoftCategories" | "tourinsoftUpdatedAt"
+  // The max amount goes with the min one, under a single label.
+  "tourinsoftId" | "slug" | "tourinsoftCategories" | "tourinsoftUpdatedAt" | "childrenPriceMax"
 >
 
 /**
@@ -23,7 +24,9 @@ export const TOURINSOFT_SYNCED_FIELDS: Record<SyncedField, string> = {
   timeStart: "Heure de début",
   timeEnd: "Heure de fin",
   pricingFr: "Tarifs (FR)",
-  pricingType: "Type de tarif, sauf s'il a été choisi dans l'admin",
+  pricingType: "Tarif tout public, sauf s'il a été choisi dans l'admin",
+  childrenPricingType: "Tarif enfants, sauf s'il a été choisi dans l'admin",
+  childrenPriceMin: "Montant du tarif enfants",
   organizer: "Organisateur",
   email: "E-mail",
   phone: "Téléphone",

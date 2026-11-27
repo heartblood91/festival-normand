@@ -8,6 +8,9 @@ type EventFixture = {
   lengthDays?: number
   pricingType?: "FREE" | "PAID" | "UNKNOWN"
   pricingFr?: string | null
+  childrenPricingType?: "FREE" | "PAID" | "UNKNOWN"
+  /** Children's amount in euros, shown when the children's price is PAID. */
+  childrenPrice?: number | null
   images?: string[]
 }
 
@@ -20,6 +23,8 @@ export const createEvent = async ({
   lengthDays = 0,
   pricingType = "FREE",
   pricingFr = null,
+  childrenPricingType = "UNKNOWN",
+  childrenPrice = null,
   images = [],
 }: EventFixture) => {
   const id = `e2e${randomUUID().replaceAll("-", "")}`
@@ -29,6 +34,7 @@ export const createEvent = async ({
       id, slug, title_fr, description_fr, location, city, postal_code, department, category,
       date_start, date_end, latitude, longitude, cover_image, images,
       pricing_type, pricing_fr, pricing_type_set_by_editor,
+      children_pricing_type, children_price_min, children_price_max,
       featured, accessible, published, published_at, created_at, updated_at
     ) VALUES (
       $1, $2, $3, 'Une visite de test aux lanternes.', 'Abbaye aux Hommes', 'Caen', '14000',
@@ -37,6 +43,7 @@ export const createEvent = async ({
       date_trunc('day', now()) + make_interval(days => $4 + $5),
       49.1817, -0.3714, $6, $7::text[],
       $8::"PricingType", $9, true,
+      $10::"PricingType", $11, $11,
       false, false, true, now(), now(), now()
     )`,
     [
@@ -49,6 +56,8 @@ export const createEvent = async ({
       images.slice(1),
       pricingType,
       pricingFr,
+      childrenPricingType,
+      childrenPrice,
     ]
   )
   return { id, slug, url: `/fr/evenement/${slug}` }

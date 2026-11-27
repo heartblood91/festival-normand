@@ -1,4 +1,5 @@
 import { getRegistrationLinks } from "@/lib/queries/registration-links"
+import { adminRegistrationLinks } from "@/lib/festival/registration"
 import { RegistrationLinksForm } from "@/components/admin/inscription/registration-links-form"
 
 export const metadata = {
@@ -7,7 +8,7 @@ export const metadata = {
 }
 
 const AdminRegistrationLinksRoute = async () => {
-  const links = await getRegistrationLinks()
+  const links = adminRegistrationLinks(await getRegistrationLinks())
 
   return <RegistrationLinksForm links={links} />
 }

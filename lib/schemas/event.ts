@@ -41,6 +41,9 @@ export const eventSchema = z
     pricingEn: z.string().optional().or(z.literal("")),
     // Absent when the form has no pricing type field: the stored value is kept.
     pricingType: z.enum(PRICING_TYPES, { message: "Type de tarif invalide" }).optional(),
+    childrenPricingType: z
+      .enum(PRICING_TYPES, { message: "Type de tarif enfants invalide" })
+      .optional(),
     organizer: z.string().optional().or(z.literal("")),
     email: z.string().email("Email invalide").optional().or(z.literal("")),
     phone: z.string().optional().or(z.literal("")),
@@ -140,9 +143,9 @@ export const CATEGORY_OPTIONS = [
 ] as const
 
 export const PRICING_TYPE_OPTIONS = [
-  { value: "UNKNOWN", label: "Non communiqué" },
   { value: "FREE", label: "Gratuit" },
   { value: "PAID", label: "Payant" },
+  { value: "UNKNOWN", label: "Non communiqué" },
 ] as const satisfies readonly { value: (typeof PRICING_TYPES)[number]; label: string }[]
 
 export const slugify = (text: string): string => {

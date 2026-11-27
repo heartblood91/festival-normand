@@ -320,7 +320,7 @@ export const getEventBySlug = async (slug: string, locale: Locale = "fr") => {
         updatedAt: event.updatedAt.toISOString(),
       }
     },
-    ["event-detail", slug, locale, String(year)],
+    ["event-detail", "v2", slug, locale, String(year)],
     { revalidate: 1800, tags: ["events", "themes"] }
   )()
 }

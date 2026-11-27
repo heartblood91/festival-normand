@@ -197,13 +197,50 @@ describe("updateEvent", () => {
     expect(unchanged).not.toHaveProperty("pricingTypeSetByEditor")
   })
 
+  it("locks the children's pricing type on its own", async () => {
+    mockPrisma.event.findFirst.mockResolvedValue(null)
+    mockPrisma.event.findUnique.mockResolvedValue({
+      published: true,
+      pricingType: "UNKNOWN",
+      childrenPricingType: "UNKNOWN",
+    })
+    mockPrisma.event.update.mockResolvedValue({ id: "test-id", slug: "x" })
+
+    await updateEvent(
+      "test-id",
+      createFormData({ ...validEventData, pricingType: "UNKNOWN", childrenPricingType: "FREE" })
+    )
+    const data = mockPrisma.event.update.mock.calls[0][0].data
+    expect(data).toMatchObject({
+      childrenPricingType: "FREE",
+      childrenPricingTypeSetByEditor: true,
+    })
+    expect(data).not.toHaveProperty("pricingTypeSetByEditor")
+  })
+
+  it("creates an event with both pricing types, locking only the chosen ones", async () => {
+    mockPrisma.event.findUnique.mockResolvedValue(null)
+    mockPrisma.event.create.mockResolvedValue({ id: "new-id", slug: "x" })
+
+    await createEvent(
+      createFormData({ ...validEventData, pricingType: "UNKNOWN", childrenPricingType: "PAID" })
+    )
+    expect(mockPrisma.event.create.mock.calls[0][0].data).toMatchObject({
+      pricingType: "UNKNOWN",
+      pricingTypeSetByEditor: false,
+      childrenPricingType: "PAID",
+      childrenPricingTypeSetByEditor: true,
+    })
+  })
+
   it("rejects an unknown pricing type", async () => {
     const result = await updateEvent(
       "test-id",
-      createFormData({ ...validEventData, pricingType: "CHEAP" })
+      createFormData({ ...validEventData, pricingType: "CHEAP", childrenPricingType: "CHEAP" })
     )
     expect(result.success).toBe(false)
     expect(result.errors?.pricingType).toBeDefined()
+    expect(result.errors?.childrenPricingType).toBeDefined()
   })
 
   it("replaces the themes with the ticked ones", async () => {
