@@ -31,7 +31,7 @@ const ContrastToggle = () => {
       type="button"
       onClick={toggle}
       className={cn(
-        "focus-visible:ring-primary/50 inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
+        "inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors",
         highContrast
           ? "bg-primary text-primary-foreground"
           : "text-muted-foreground hover:text-foreground border border-white/10 hover:bg-white/5"

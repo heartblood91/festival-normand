@@ -94,13 +94,13 @@ const Hero = async ({ edition, mode, totalPlaces, countdownDays, live }: HeroPro
         <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Link
             href="/evenements"
-            className="bg-primary text-primary-foreground hover:bg-ed-amber-deep focus-visible:ring-ring ed-halo inline-flex w-full items-center justify-center px-8 py-4 font-sans text-xs font-semibold tracking-[0.14em] uppercase focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none sm:w-auto"
+            className="bg-primary text-primary-foreground hover:bg-ed-amber-deep ed-halo inline-flex w-full items-center justify-center px-8 py-4 font-sans text-xs font-semibold tracking-[0.14em] uppercase sm:w-auto"
           >
             {t("editorial.discoverProgramme")}
           </Link>
           <Link
             href="/evenements?view=map"
-            className="border-ed-cream/50 text-foreground hover:border-primary hover:text-primary focus-visible:ring-primary/50 ed-halo inline-flex w-full items-center justify-center border px-8 py-4 font-sans text-xs font-medium tracking-[0.14em] uppercase focus-visible:ring-2 focus-visible:outline-none sm:w-auto"
+            className="border-ed-cream/50 text-foreground hover:border-primary hover:text-primary ed-halo inline-flex w-full items-center justify-center border px-8 py-4 font-sans text-xs font-medium tracking-[0.14em] uppercase sm:w-auto"
           >
             {t("editorial.viewMap")}
           </Link>

@@ -8,6 +8,7 @@ import { Send } from "lucide-react"
 import { DEPARTMENT_OPTIONS } from "@/lib/contact-schema"
 import { TURNSTILE_ACTIVE, TurnstileWidget } from "@/components/forms/turnstile-widget"
 import { sendContactEmail, type ContactActionResult } from "@/lib/actions/contact"
+import { FIELD } from "@/lib/ui/classes"
 
 const initialState: ContactActionResult = {
   success: false,
@@ -15,8 +16,7 @@ const initialState: ContactActionResult = {
 }
 
 const labelClass = "text-primary mb-2 block font-mono text-xs tracking-[0.18em] uppercase"
-const fieldClass =
-  "border-primary/30 bg-ed-bg-soft text-foreground placeholder:text-ed-mute focus-visible:border-primary focus-visible:ring-primary/30 w-full border px-4 py-3 font-serif text-base transition-colors focus-visible:ring-2 focus-visible:outline-none"
+const fieldClass = `${FIELD} placeholder:text-ed-mute`
 
 const ContactForm = () => {
   const t = useTranslations()
@@ -153,7 +153,7 @@ const ContactForm = () => {
           <p>{t("contact.unavailable")}</p>
           <a
             href={state.fallback.href}
-            className="text-primary hover:text-ed-amber-soft focus-visible:ring-primary/50 mt-2 inline-flex min-h-11 items-center font-sans font-semibold break-all underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
+            className="text-primary hover:text-ed-amber-soft mt-2 inline-flex min-h-11 items-center font-sans font-semibold break-all underline underline-offset-4"
           >
             {state.fallback.email}
           </a>
@@ -169,7 +169,7 @@ const ContactForm = () => {
       <button
         type="submit"
         disabled={isPending || !verified}
-        className="bg-primary text-primary-foreground hover:bg-ed-amber-deep focus-visible:ring-ring inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 px-6 py-4 font-sans text-xs font-semibold tracking-[0.16em] uppercase transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50"
+        className="bg-primary text-primary-foreground hover:bg-ed-amber-deep inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 px-6 py-4 font-sans text-xs font-semibold tracking-[0.16em] uppercase transition-colors disabled:opacity-50"
       >
         {isPending ? (
           t("contact.sending")

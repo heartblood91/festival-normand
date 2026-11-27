@@ -32,7 +32,7 @@ const PublicLayout = async ({ children, params }: PublicLayoutProps) => {
       <Header kicker={editionKicker(edition, mode, locale)} />
       <SkinSlot skin={skin} slot="afterHeader" locale={locale} />
       {/* tabIndex lets the skip link move focus, not only the scroll position */}
-      <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
+      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         {children}
       </main>
       <SkinSlot skin={skin} slot="beforeFooter" locale={locale} />

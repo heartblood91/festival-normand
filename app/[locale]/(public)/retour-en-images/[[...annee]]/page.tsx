@@ -68,7 +68,7 @@ const GalleryPage = async ({ params }: GalleryPageProps) => {
                       href={item === years[0] ? "/retour-en-images" : `/retour-en-images/${item}`}
                       aria-current={item === year ? "page" : undefined}
                       className={cn(
-                        "focus-visible:ring-primary/50 inline-flex min-h-11 items-center border px-5 font-mono text-sm tracking-[0.12em] transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                        "inline-flex min-h-11 items-center border px-5 font-mono text-sm tracking-[0.12em] transition-colors",
                         item === year
                           ? "border-primary bg-primary text-primary-foreground"
                           : "border-primary/30 text-ed-bone hover:border-primary hover:text-primary"

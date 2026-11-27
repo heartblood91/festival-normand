@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { Search } from "lucide-react"
 import { cn, removeAccents } from "@/lib/utils"
+import { FIELD } from "@/lib/ui/classes"
 
 type EventsSearchBarProps = {
   cities: string[]
@@ -88,7 +89,7 @@ const EventsSearchBar = ({ cities }: EventsSearchBarProps) => {
             if (query.length >= 2) setShowSuggestions(true)
           }}
           placeholder={t("search.placeholder")}
-          className="text-foreground placeholder:text-muted-foreground focus-visible:ring-primary/50 h-10 w-full rounded-lg border border-white/10 bg-white/5 pr-3 pl-10 text-sm focus-visible:ring-2 focus-visible:outline-none md:h-12 md:text-base"
+          className={cn(FIELD, "placeholder:text-ed-mute min-h-11 pl-10")}
           aria-label={t("search.ariaLabel")}
           aria-autocomplete="list"
           aria-expanded={showSuggestions && filteredCities.length > 0}
@@ -111,7 +112,7 @@ const EventsSearchBar = ({ cities }: EventsSearchBarProps) => {
                 onClick={() => handleSelectCity(city)}
                 className={cn(
                   "hover:text-primary flex w-full items-center gap-2 px-4 py-3 text-left text-sm transition-colors hover:bg-white/5",
-                  "focus-visible:text-primary focus-visible:ring-primary/50 focus-visible:bg-white/5 focus-visible:ring-2 focus-visible:outline-none"
+                  "focus-visible:text-primary focus-visible:bg-white/5"
                 )}
               >
                 <Search className="text-muted-foreground size-3.5" aria-hidden="true" />

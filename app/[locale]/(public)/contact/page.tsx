@@ -113,7 +113,7 @@ const ContactPage = async ({ params }: ContactPageProps) => {
                       {line.href ? (
                         <a
                           href={line.href}
-                          className="hover:text-primary focus-visible:ring-primary/50 underline-offset-4 transition-colors hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:outline-none"
+                          className="hover:text-primary underline-offset-4 transition-colors hover:underline"
                         >
                           {line.text}
                         </a>
@@ -135,7 +135,7 @@ const ContactPage = async ({ params }: ContactPageProps) => {
                 </p>
                 <Link
                   href="/inscription"
-                  className="bg-primary text-primary-foreground hover:bg-ed-amber-deep focus-visible:ring-ring inline-flex items-center px-5 py-3 font-sans text-xs font-semibold tracking-[0.14em] uppercase transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                  className="bg-primary text-primary-foreground hover:bg-ed-amber-deep inline-flex items-center px-5 py-3 font-sans text-xs font-semibold tracking-[0.14em] uppercase transition-colors"
                 >
                   {t("contact.registerCta")}
                 </Link>

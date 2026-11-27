@@ -21,13 +21,13 @@ const PublicNotFound = async () => {
         <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Link
             href="/"
-            className="bg-primary text-primary-foreground hover:bg-ed-amber-deep focus-visible:ring-ring inline-flex min-h-11 w-full items-center justify-center px-8 py-4 font-sans text-xs font-semibold tracking-[0.14em] uppercase transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none sm:w-auto"
+            className="bg-primary text-primary-foreground hover:bg-ed-amber-deep inline-flex min-h-11 w-full items-center justify-center px-8 py-4 font-sans text-xs font-semibold tracking-[0.14em] uppercase transition-colors sm:w-auto"
           >
             {t("home")}
           </Link>
           <Link
             href="/evenements"
-            className="border-ed-cream/50 text-foreground hover:border-primary hover:text-primary focus-visible:ring-primary/50 inline-flex min-h-11 w-full items-center justify-center border px-8 py-4 font-sans text-xs font-medium tracking-[0.14em] uppercase transition-colors focus-visible:ring-2 focus-visible:outline-none sm:w-auto"
+            className="border-ed-cream/50 text-foreground hover:border-primary hover:text-primary inline-flex min-h-11 w-full items-center justify-center border px-8 py-4 font-sans text-xs font-medium tracking-[0.14em] uppercase transition-colors sm:w-auto"
           >
             {t("programme")}
           </Link>

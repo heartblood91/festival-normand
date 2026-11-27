@@ -35,7 +35,7 @@ const Pagination = ({ currentPage, totalPages }: PaginationProps) => {
           {currentPage > 1 ? (
             <Link
               href={buildHref(currentPage - 1)}
-              className="text-muted-foreground hover:text-foreground focus-visible:ring-primary/50 flex size-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:outline-none md:size-11"
+              className="text-muted-foreground hover:text-foreground flex size-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 transition-colors hover:bg-white/10 md:size-11"
               aria-label="Page précédente"
             >
               <ChevronLeft className="size-4" />
@@ -62,7 +62,7 @@ const Pagination = ({ currentPage, totalPages }: PaginationProps) => {
               <Link
                 href={buildHref(p as number)}
                 className={cn(
-                  "focus-visible:ring-primary/50 flex size-10 items-center justify-center rounded-lg border text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none md:size-11",
+                  "flex size-10 items-center justify-center rounded-lg border text-sm font-medium transition-colors md:size-11",
                   p === currentPage
                     ? "border-primary/30 bg-primary/10 text-primary"
                     : "text-muted-foreground hover:text-foreground border-white/10 bg-white/5 hover:bg-white/10"
@@ -80,7 +80,7 @@ const Pagination = ({ currentPage, totalPages }: PaginationProps) => {
           {currentPage < totalPages ? (
             <Link
               href={buildHref(currentPage + 1)}
-              className="text-muted-foreground hover:text-foreground focus-visible:ring-primary/50 flex size-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:outline-none md:size-11"
+              className="text-muted-foreground hover:text-foreground flex size-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 transition-colors hover:bg-white/10 md:size-11"
               aria-label="Page suivante"
             >
               <ChevronRight className="size-4" />

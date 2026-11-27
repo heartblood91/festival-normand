@@ -11,7 +11,7 @@ type CookieBannerProps = {
 }
 
 const actionButtonClassName =
-  "focus-visible:ring-primary/50 inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
+  "inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors"
 
 const CookieBanner = ({ onAccept, onRefuse }: CookieBannerProps) => {
   const t = useTranslations("cookies")
@@ -80,7 +80,7 @@ const CookieStatusPill = ({ consent, onManage }: CookieStatusPillProps) => {
   return (
     <button
       type="button"
-      className="text-foreground focus-visible:ring-primary/50 fixed right-0 bottom-4 z-[70] inline-flex min-h-11 items-center gap-2 rounded-l-full border border-r-0 border-white/10 bg-slate-950/95 px-3 py-2 text-xs font-semibold shadow-xl shadow-black/30 backdrop-blur-xl transition-colors hover:bg-slate-900 focus-visible:ring-2 focus-visible:outline-none"
+      className="text-foreground fixed right-0 bottom-4 z-[70] inline-flex min-h-11 items-center gap-2 rounded-l-full border border-r-0 border-white/10 bg-slate-950/95 px-3 py-2 text-xs font-semibold shadow-xl shadow-black/30 backdrop-blur-xl transition-colors hover:bg-slate-900"
       aria-label={isAccepted ? t("manageEnabled") : t("manageDisabled")}
       onClick={onManage}
     >
@@ -138,7 +138,7 @@ const CookiePreferencesModal = ({
           <button
             ref={closeButtonRef}
             type="button"
-            className="text-muted-foreground hover:text-foreground focus-visible:ring-primary/50 inline-flex size-11 items-center justify-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:outline-none"
+            className="text-muted-foreground hover:text-foreground inline-flex size-11 items-center justify-center rounded-lg transition-colors"
             aria-label={t("close")}
             onClick={onClose}
           >
@@ -158,7 +158,7 @@ const CookiePreferencesModal = ({
             aria-checked={statsEnabled}
             aria-label={statsEnabled ? t("disableStats") : t("enableStats")}
             className={cn(
-              "focus-visible:ring-primary/50 relative mt-1 h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none",
+              "relative mt-1 h-7 w-12 shrink-0 rounded-full transition-colors",
               statsEnabled ? "bg-emerald-500" : "bg-slate-600"
             )}
             onClick={onToggleStats}

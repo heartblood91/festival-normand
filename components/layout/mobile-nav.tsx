@@ -45,7 +45,7 @@ const MobileNav = ({ open, onOpenChange, pathname }: MobileNavProps) => {
                 href={item.href}
                 onClick={() => onOpenChange(false)}
                 className={cn(
-                  "hover:text-primary focus-visible:ring-primary/50 rounded-lg px-4 py-3 text-base font-medium transition-colors hover:bg-white/5 focus-visible:ring-2 focus-visible:outline-none",
+                  "hover:text-primary rounded-lg px-4 py-3 text-base font-medium transition-colors hover:bg-white/5",
                   isActive ? "text-primary bg-white/5" : "text-muted-foreground"
                 )}
                 aria-current={isActive ? "page" : undefined}
@@ -73,7 +73,7 @@ const MobileNav = ({ open, onOpenChange, pathname }: MobileNavProps) => {
               href={SOCIAL_LINKS.facebook}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-muted-foreground hover:text-primary focus-visible:ring-primary/50 inline-flex size-11 items-center justify-center rounded-lg transition-colors hover:bg-white/5 focus-visible:ring-2 focus-visible:outline-none"
+              className="text-muted-foreground hover:text-primary inline-flex size-11 items-center justify-center rounded-lg transition-colors hover:bg-white/5"
               aria-label={`Facebook ${t("a11y.newTab")}`}
             >
               <Facebook className="size-5" />
@@ -82,7 +82,7 @@ const MobileNav = ({ open, onOpenChange, pathname }: MobileNavProps) => {
               href={SOCIAL_LINKS.instagram}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-muted-foreground hover:text-primary focus-visible:ring-primary/50 inline-flex size-11 items-center justify-center rounded-lg transition-colors hover:bg-white/5 focus-visible:ring-2 focus-visible:outline-none"
+              className="text-muted-foreground hover:text-primary inline-flex size-11 items-center justify-center rounded-lg transition-colors hover:bg-white/5"
               aria-label={`Instagram ${t("a11y.newTab")}`}
             >
               <Instagram className="size-5" />

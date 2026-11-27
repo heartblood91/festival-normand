@@ -60,7 +60,7 @@ const CtaLink = ({ href, reading = false, children }: CtaLinkProps) => {
       className={
         reading
           ? cn(BUTTON_PRIMARY, "no-underline")
-          : "bg-primary text-primary-foreground hover:bg-ed-amber-deep focus-visible:ring-ring inline-flex min-h-11 items-center justify-center px-8 py-4 font-sans text-xs font-semibold tracking-[0.14em] uppercase no-underline transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+          : "bg-primary text-primary-foreground hover:bg-ed-amber-deep inline-flex min-h-11 items-center justify-center px-8 py-4 font-sans text-xs font-semibold tracking-[0.14em] uppercase no-underline transition-colors"
       }
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
     >
@@ -149,7 +149,7 @@ const components: Components = {
     return (
       <a
         href={href}
-        className="text-primary hover:text-ed-amber-soft focus-visible:ring-primary/50 underline underline-offset-4 transition-colors focus-visible:rounded-sm focus-visible:ring-2 focus-visible:outline-none"
+        className="text-primary hover:text-ed-amber-soft underline underline-offset-4 transition-colors"
         {...(href?.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       >
         {children}

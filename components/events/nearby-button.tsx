@@ -70,7 +70,7 @@ const NearbyButton = () => {
         onClick={handleClick}
         disabled={isLoading}
         className={cn(
-          "focus-visible:ring-primary/50 inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-full border px-3 py-2 text-sm font-medium whitespace-nowrap transition-all focus-visible:ring-2 focus-visible:outline-none",
+          "inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-full border px-3 py-2 text-sm font-medium whitespace-nowrap transition-all",
           isActive
             ? "border-primary bg-primary text-primary-foreground"
             : "text-muted-foreground hover:text-foreground border-white/10 bg-white/5 hover:bg-white/10",
@@ -98,7 +98,7 @@ const NearbyButton = () => {
               setErrorMessage(null)
               if (dismissTimer.current) clearTimeout(dismissTimer.current)
             }}
-            className="focus-visible:ring-primary/50 -m-1 rounded p-1 text-red-200 transition-colors hover:text-white focus-visible:ring-2 focus-visible:outline-none"
+            className="-m-1 rounded p-1 text-red-200 transition-colors hover:text-white"
             aria-label={t("filters.dismissError")}
           >
             <X className="size-4" />

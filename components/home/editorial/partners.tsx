@@ -73,7 +73,7 @@ const Partners = async ({ partners, markerIndex }: PartnersProps) => {
                     href={partner.website}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group focus-visible:ring-primary/50 hover:bg-ed-bg-soft block transition-colors focus-visible:z-10 focus-visible:ring-2 focus-visible:outline-none"
+                    className="group hover:bg-ed-bg-soft block transition-colors focus-visible:z-10"
                     aria-label={`${partner.name} ${t("a11y.newTab")}`}
                   >
                     {cell}

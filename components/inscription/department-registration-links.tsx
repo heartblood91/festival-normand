@@ -61,7 +61,7 @@ export const DepartmentRegistrationLinks = async () => {
                   href={url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group border-primary/30 bg-ed-bg-deep hover:border-primary hover:bg-primary/5 focus-visible:ring-primary/50 flex min-h-20 items-center gap-4 border p-4 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                  className="group border-primary/30 bg-ed-bg-deep hover:border-primary hover:bg-primary/5 flex min-h-20 items-center gap-4 border p-4 transition-colors"
                 >
                   {body}
                   <span className="sr-only">{t("newTab")}</span>

@@ -285,7 +285,7 @@ const FilterBar = ({ nights, total = 0, counts, themes = [], passCount }: Filter
             <button
               onClick={() => setOpenDropdown(openDropdown === "dept" ? null : "dept")}
               className={cn(
-                "focus:ring-primary/50 flex min-h-11 min-w-11 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus:ring-2 focus:outline-none",
+                "flex min-h-11 min-w-11 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors",
                 selectedDept
                   ? "border-primary/30 bg-primary/10 text-primary"
                   : "text-muted-foreground hover:text-foreground border-white/10 bg-white/5 hover:bg-white/10"
@@ -328,7 +328,7 @@ const FilterBar = ({ nights, total = 0, counts, themes = [], passCount }: Filter
                       role="option"
                       aria-selected={selectedDept === option.value}
                       className={cn(
-                        "w-full px-4 py-2.5 text-left text-sm transition-colors hover:bg-white/10 focus:bg-white/10 focus:outline-none",
+                        "w-full px-4 py-2.5 text-left text-sm transition-colors hover:bg-white/10 focus:bg-white/10",
                         !hasResults && "opacity-50",
                         selectedDept === option.value && "bg-primary/10 text-primary"
                       )}
@@ -349,7 +349,7 @@ const FilterBar = ({ nights, total = 0, counts, themes = [], passCount }: Filter
             <button
               onClick={() => setOpenDropdown(openDropdown === "category" ? null : "category")}
               className={cn(
-                "focus:ring-primary/50 flex min-h-11 min-w-11 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus:ring-2 focus:outline-none",
+                "flex min-h-11 min-w-11 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors",
                 selectedCategory
                   ? "border-primary/30 bg-primary/10 text-primary"
                   : "text-muted-foreground hover:text-foreground border-white/10 bg-white/5 hover:bg-white/10"
@@ -392,7 +392,7 @@ const FilterBar = ({ nights, total = 0, counts, themes = [], passCount }: Filter
                       role="option"
                       aria-selected={selectedCategory === option.value}
                       className={cn(
-                        "w-full px-4 py-2.5 text-left text-sm transition-colors hover:bg-white/10 focus:bg-white/10 focus:outline-none",
+                        "w-full px-4 py-2.5 text-left text-sm transition-colors hover:bg-white/10 focus:bg-white/10",
                         !hasResults && "opacity-50",
                         selectedCategory === option.value && "bg-primary/10 text-primary"
                       )}
@@ -415,7 +415,7 @@ const FilterBar = ({ nights, total = 0, counts, themes = [], passCount }: Filter
                 key={option.value}
                 onClick={() => handleDateToggle(option.value)}
                 className={cn(
-                  "focus:ring-primary/50 min-h-11 min-w-11 rounded-full border px-3 py-2 text-xs font-medium transition-colors focus:ring-2 focus:outline-none sm:text-sm",
+                  "min-h-11 min-w-11 rounded-full border px-3 py-2 text-xs font-medium transition-colors sm:text-sm",
                   selectedDates.includes(option.value)
                     ? "border-primary/30 bg-primary/10 text-primary"
                     : "text-muted-foreground hover:text-foreground border-white/10 bg-white/5 hover:bg-white/10"
@@ -432,7 +432,7 @@ const FilterBar = ({ nights, total = 0, counts, themes = [], passCount }: Filter
           <button
             onClick={handlePmrToggle}
             className={cn(
-              "focus:ring-primary/50 flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border px-3 py-2 transition-colors focus:ring-2 focus:outline-none",
+              "flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border px-3 py-2 transition-colors",
               pmrEnabled
                 ? "border-primary/30 bg-primary/10 text-primary"
                 : "text-muted-foreground hover:text-foreground border-white/10 bg-white/5 hover:bg-white/10"
@@ -449,7 +449,7 @@ const FilterBar = ({ nights, total = 0, counts, themes = [], passCount }: Filter
             <button
               onClick={handlePassToggle}
               className={cn(
-                "focus:ring-primary/50 flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors focus:ring-2 focus:outline-none sm:text-sm",
+                "flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors sm:text-sm",
                 passOnly
                   ? "border-primary/30 bg-primary/10 text-primary"
                   : "text-muted-foreground hover:text-foreground border-white/10 bg-white/5 hover:bg-white/10"
@@ -486,7 +486,7 @@ const FilterBar = ({ nights, total = 0, counts, themes = [], passCount }: Filter
                   onClick={() => handleThemeToggle(theme.slug)}
                   aria-pressed={pressed}
                   className={cn(
-                    "focus:ring-primary/50 flex min-h-11 items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium transition-colors focus:ring-2 focus:outline-none sm:text-sm",
+                    "flex min-h-11 items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium transition-colors sm:text-sm",
                     pressed
                       ? "border-primary/30 bg-primary/10 text-primary"
                       : "text-muted-foreground hover:text-foreground border-white/10 bg-white/5 hover:bg-white/10"
@@ -512,7 +512,7 @@ const FilterBar = ({ nights, total = 0, counts, themes = [], passCount }: Filter
               <button
                 key={filter.key}
                 onClick={() => removeFilter(filter.type, filter.key.split("-")[1])}
-                className="border-primary/20 bg-primary/10 text-primary hover:bg-primary/20 focus:ring-primary/50 flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus:ring-2 focus:outline-none sm:text-sm"
+                className="border-primary/20 bg-primary/10 text-primary hover:bg-primary/20 flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm"
                 aria-label={t("filters.removeFilter", { filter: filter.label })}
               >
                 {filter.label}
@@ -521,7 +521,7 @@ const FilterBar = ({ nights, total = 0, counts, themes = [], passCount }: Filter
             ))}
             <button
               onClick={clearAll}
-              className="text-muted-foreground hover:text-foreground focus:ring-primary/50 min-h-11 rounded-sm text-xs underline-offset-2 hover:underline focus:ring-2 focus:outline-none sm:text-sm"
+              className="text-muted-foreground hover:text-foreground min-h-11 rounded-sm text-xs underline-offset-2 hover:underline sm:text-sm"
               aria-label={t("filters.clearAll")}
             >
               {t("filters.clearAll")}

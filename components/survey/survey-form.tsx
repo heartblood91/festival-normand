@@ -9,6 +9,7 @@ import { RATING_VALUES, MAX_TEXT_ANSWER } from "@/lib/schemas/survey"
 import type { PublicSurvey, PublicSurveyQuestion } from "@/lib/queries/surveys"
 import { TURNSTILE_ACTIVE, TurnstileWidget } from "@/components/forms/turnstile-widget"
 import { cn } from "@/lib/utils"
+import { FIELD } from "@/lib/ui/classes"
 
 type SurveyFormProps = {
   survey: PublicSurvey
@@ -17,7 +18,7 @@ type SurveyFormProps = {
 
 const legendClass = "text-foreground font-display text-xl leading-snug font-normal italic"
 const choiceClass =
-  "border-primary/30 bg-ed-bg-soft has-[:checked]:border-primary has-[:checked]:bg-primary/15 has-[:focus-visible]:ring-primary/50 flex min-h-11 cursor-pointer items-center gap-3 border px-4 py-2.5 font-serif text-base transition-colors has-[:focus-visible]:ring-2"
+  "border-primary/60 bg-ed-bg-soft has-[:checked]:border-primary has-[:checked]:bg-primary/15 has-[:focus-visible]:outline-primary flex min-h-11 cursor-pointer items-center gap-3 border px-4 py-2.5 font-serif text-base transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
 
 const fieldName = (question: PublicSurveyQuestion) => `q_${question.id}`
 
@@ -52,7 +53,7 @@ export const SurveyForm = ({ survey, locale }: SurveyFormProps) => {
         <p className="text-ed-bone mt-4 font-serif text-lg">{t("sentBody")}</p>
         <Link
           href="/"
-          className="text-primary hover:text-ed-amber-soft focus-visible:ring-primary/50 mt-6 inline-flex min-h-11 items-center font-sans font-semibold underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
+          className="text-primary hover:text-ed-amber-soft mt-6 inline-flex min-h-11 items-center font-sans font-semibold underline underline-offset-4"
         >
           {t("backHome")}
         </Link>
@@ -139,7 +140,7 @@ export const SurveyForm = ({ survey, locale }: SurveyFormProps) => {
                 placeholder={t("textPlaceholder")}
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? errorId : undefined}
-                className="border-primary/30 bg-ed-bg-soft text-foreground placeholder:text-ed-mute focus-visible:border-primary focus-visible:ring-primary/30 w-full resize-y border px-4 py-3 font-serif text-base focus-visible:ring-2 focus-visible:outline-none"
+                className={cn(FIELD, "placeholder:text-ed-mute resize-y")}
               />
               {errorNode}
             </div>
@@ -206,7 +207,7 @@ export const SurveyForm = ({ survey, locale }: SurveyFormProps) => {
       <button
         type="submit"
         disabled={isPending || !verified}
-        className="bg-primary text-primary-foreground hover:bg-ed-amber-deep focus-visible:ring-ring inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 px-6 py-4 font-sans text-xs font-semibold tracking-[0.16em] uppercase transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50 md:w-auto"
+        className="bg-primary text-primary-foreground hover:bg-ed-amber-deep inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 px-6 py-4 font-sans text-xs font-semibold tracking-[0.16em] uppercase transition-colors disabled:opacity-50 md:w-auto"
       >
         {isPending ? (
           t("sending")

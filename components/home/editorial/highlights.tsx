@@ -36,7 +36,7 @@ const Highlights = async ({ events, mode, year, markerIndex }: HighlightsProps) 
           action={
             <Link
               href="/evenements"
-              className="text-primary hover:text-ed-amber-soft focus-visible:ring-primary/50 border-primary inline-flex items-center rounded-sm border-b pb-1 font-sans text-xs tracking-[0.16em] uppercase transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              className="text-primary hover:text-ed-amber-soft border-primary inline-flex items-center rounded-sm border-b pb-1 font-sans text-xs tracking-[0.16em] uppercase transition-colors"
             >
               {t("featured.viewAll")} →
             </Link>
@@ -55,7 +55,7 @@ const Highlights = async ({ events, mode, year, markerIndex }: HighlightsProps) 
               <li key={event.id} className="flex">
                 <Link
                   href={`/evenement/${event.slug}`}
-                  className="bg-ed-bg-soft border-primary/25 hover:border-primary/50 focus-visible:ring-primary/50 group ed-halo flex flex-1 flex-col border focus-visible:ring-2 focus-visible:outline-none"
+                  className="bg-ed-bg-soft border-primary/25 hover:border-primary/50 group ed-halo flex flex-1 flex-col border"
                 >
                   <div className="relative">
                     <EventThumb

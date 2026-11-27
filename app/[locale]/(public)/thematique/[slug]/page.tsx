@@ -54,7 +54,7 @@ export const generateMetadata = async (props: ThemePageProps): Promise<Metadata>
 }
 
 const LINK_CLASS =
-  "text-primary hover:text-ed-amber-soft focus-visible:ring-primary/50 border-primary inline-flex min-h-11 items-center rounded-sm border-b pb-1 font-sans text-xs tracking-[0.16em] uppercase transition-colors focus-visible:ring-2 focus-visible:outline-none"
+  "text-primary hover:text-ed-amber-soft border-primary inline-flex min-h-11 items-center rounded-sm border-b pb-1 font-sans text-xs tracking-[0.16em] uppercase transition-colors"
 
 // Public page of a theme shown this edition (e.g. the 2027 Millennium); other themes 404.
 const ThemePage = async (props: ThemePageProps) => {

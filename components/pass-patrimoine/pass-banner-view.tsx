@@ -90,7 +90,7 @@ export const PassBannerView = ({
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-primary border-primary hover:bg-primary/10 focus-visible:ring-primary/60 inline-flex min-h-11 shrink-0 items-center gap-2 self-start border px-4 font-sans text-xs font-semibold tracking-[0.14em] uppercase transition-colors focus-visible:ring-2 focus-visible:outline-none md:self-auto"
+            className="text-primary border-primary hover:bg-primary/10 inline-flex min-h-11 shrink-0 items-center gap-2 self-start border px-4 font-sans text-xs font-semibold tracking-[0.14em] uppercase transition-colors md:self-auto"
           >
             {cta}
             <ExternalLink className="size-4" aria-hidden="true" />
@@ -101,7 +101,7 @@ export const PassBannerView = ({
           type="button"
           onClick={dismiss}
           aria-label={close}
-          className="text-ed-bone hover:text-foreground focus-visible:ring-primary/60 -mt-2 -mr-2 inline-flex size-11 shrink-0 items-center justify-center transition-colors focus-visible:ring-2 focus-visible:outline-none md:mt-0"
+          className="text-ed-bone hover:text-foreground -mt-2 -mr-2 inline-flex size-11 shrink-0 items-center justify-center transition-colors md:mt-0"
         >
           <X className="size-5" aria-hidden="true" />
         </button>

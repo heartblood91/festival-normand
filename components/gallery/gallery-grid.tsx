@@ -36,7 +36,7 @@ export const GalleryGrid = ({ photos }: GalleryGridProps) => {
               type="button"
               onClick={() => setCurrent(index)}
               aria-haspopup="dialog"
-              className="group focus-visible:ring-primary relative block aspect-[4/3] w-full cursor-zoom-in overflow-hidden focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+              className="group relative block aspect-[4/3] w-full cursor-zoom-in overflow-hidden"
             >
               <Image
                 src={item.url}

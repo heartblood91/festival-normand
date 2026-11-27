@@ -31,7 +31,7 @@ const EventListCard = async ({
     <div className={cn("animate-fade-in-up relative", className)}>
       <Link
         href={`/evenement/${event.slug}`}
-        className="group bg-ed-bg-soft border-primary/20 hover:border-primary/50 focus-visible:ring-primary/50 ed-halo flex h-full flex-col border focus-visible:ring-2 focus-visible:outline-none"
+        className="group bg-ed-bg-soft border-primary/20 hover:border-primary/50 ed-halo flex h-full flex-col border"
       >
         <div className="relative">
           <EventThumb

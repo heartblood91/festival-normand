@@ -188,7 +188,7 @@ const EventsPage = async ({ params, searchParams }: EventsPageProps) => {
                 href={link.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "focus-visible:ring-primary/50 inline-flex min-h-11 items-center border px-5 font-sans text-xs tracking-[0.16em] uppercase transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                  "inline-flex min-h-11 items-center border px-5 font-sans text-xs tracking-[0.16em] uppercase transition-colors",
                   active
                     ? "border-primary bg-primary text-primary-foreground font-semibold"
                     : "border-primary/50 text-primary hover:bg-primary/10"
@@ -295,7 +295,7 @@ const EventsPage = async ({ params, searchParams }: EventsPageProps) => {
             {programmeEdition === "current" ? (
               <Link
                 href={`/evenements?${pastSearch}`}
-                className="text-primary border-primary focus-visible:ring-primary/50 mt-6 inline-flex min-h-11 items-center border-b font-sans text-xs tracking-[0.16em] uppercase focus-visible:ring-2 focus-visible:outline-none"
+                className="text-primary border-primary mt-6 inline-flex min-h-11 items-center border-b font-sans text-xs tracking-[0.16em] uppercase"
               >
                 {t("events.searchPast")}
               </Link>

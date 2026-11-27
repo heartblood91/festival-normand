@@ -32,7 +32,7 @@ const ThemeSpotlight = async ({ theme, year, markerIndex }: ThemeSpotlightProps)
           action={
             <Link
               href={href}
-              className="text-primary hover:text-ed-amber-soft focus-visible:ring-primary/50 border-primary inline-flex min-h-11 items-center rounded-sm border-b pb-1 font-sans text-xs tracking-[0.16em] uppercase transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              className="text-primary hover:text-ed-amber-soft border-primary inline-flex min-h-11 items-center rounded-sm border-b pb-1 font-sans text-xs tracking-[0.16em] uppercase transition-colors"
             >
               {t("editorial.theme.viewAll")}
             </Link>
@@ -62,7 +62,7 @@ const ThemeSpotlight = async ({ theme, year, markerIndex }: ThemeSpotlightProps)
               <li key={event.id}>
                 <Link
                   href={`/evenement/${event.slug}`}
-                  className="border-primary/20 hover:bg-primary/5 focus-visible:ring-primary/50 ed-halo block h-full border p-5 focus-visible:ring-2 focus-visible:outline-none"
+                  className="border-primary/20 hover:bg-primary/5 ed-halo block h-full border p-5"
                 >
                   <p className="text-foreground font-display text-xl font-normal">{event.title}</p>
                   <p className="text-ed-bone mt-2 font-serif text-sm italic opacity-85">

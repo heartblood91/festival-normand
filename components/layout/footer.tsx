@@ -23,7 +23,7 @@ const Footer = async ({ editionDates }: FooterProps) => {
           <div className="flex flex-col gap-4">
             <Link
               href="/"
-              className="text-foreground hover:text-primary focus-visible:ring-primary/50 inline-flex items-center gap-3 rounded-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              className="text-foreground hover:text-primary inline-flex items-center gap-3 rounded-sm transition-colors"
             >
               <LanternLogo className="size-7" />
               <span className="font-display text-xl font-medium italic">
@@ -39,7 +39,7 @@ const Footer = async ({ editionDates }: FooterProps) => {
                 href={SOCIAL_LINKS.facebook}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-ed-bone hover:text-primary hover:border-primary/50 focus-visible:ring-primary/50 border-primary/25 inline-flex size-11 items-center justify-center border transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                className="text-ed-bone hover:text-primary hover:border-primary/50 border-primary/25 inline-flex size-11 items-center justify-center border transition-colors"
                 aria-label={`Facebook ${t("a11y.newTab")}`}
               >
                 <Facebook className="size-5" />
@@ -48,7 +48,7 @@ const Footer = async ({ editionDates }: FooterProps) => {
                 href={SOCIAL_LINKS.instagram}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-ed-bone hover:text-primary hover:border-primary/50 focus-visible:ring-primary/50 border-primary/25 inline-flex size-11 items-center justify-center border transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                className="text-ed-bone hover:text-primary hover:border-primary/50 border-primary/25 inline-flex size-11 items-center justify-center border transition-colors"
                 aria-label={`Instagram ${t("a11y.newTab")}`}
               >
                 <Instagram className="size-5" />
@@ -67,7 +67,7 @@ const Footer = async ({ editionDates }: FooterProps) => {
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      className="text-ed-bone hover:text-primary focus-visible:ring-primary/50 inline-flex items-center rounded-sm font-sans text-sm opacity-80 transition-colors hover:opacity-100 focus-visible:ring-2 focus-visible:outline-none"
+                      className="text-ed-bone hover:text-primary inline-flex items-center rounded-sm font-sans text-sm opacity-80 transition-colors hover:opacity-100"
                     >
                       {t(`nav.${item.key}`)}
                     </Link>
@@ -77,7 +77,7 @@ const Footer = async ({ editionDates }: FooterProps) => {
                   <li>
                     <Link
                       href="/retour-en-images"
-                      className="text-ed-bone hover:text-primary focus-visible:ring-primary/50 inline-flex items-center rounded-sm font-sans text-sm opacity-80 transition-colors hover:opacity-100 focus-visible:ring-2 focus-visible:outline-none"
+                      className="text-ed-bone hover:text-primary inline-flex items-center rounded-sm font-sans text-sm opacity-80 transition-colors hover:opacity-100"
                     >
                       {t("gallery.footerLink")}
                     </Link>
@@ -86,7 +86,7 @@ const Footer = async ({ editionDates }: FooterProps) => {
                 <li>
                   <Link
                     href="/mentions-legales"
-                    className="text-ed-bone hover:text-primary focus-visible:ring-primary/50 inline-flex items-center rounded-sm font-sans text-sm opacity-80 transition-colors hover:opacity-100 focus-visible:ring-2 focus-visible:outline-none"
+                    className="text-ed-bone hover:text-primary inline-flex items-center rounded-sm font-sans text-sm opacity-80 transition-colors hover:opacity-100"
                   >
                     {t("nav.legalNotice")}
                   </Link>
@@ -94,7 +94,7 @@ const Footer = async ({ editionDates }: FooterProps) => {
                 <li>
                   <Link
                     href="/accessibilite"
-                    className="text-ed-bone hover:text-primary focus-visible:ring-primary/50 inline-flex items-center rounded-sm font-sans text-sm opacity-80 transition-colors hover:opacity-100 focus-visible:ring-2 focus-visible:outline-none"
+                    className="text-ed-bone hover:text-primary inline-flex items-center rounded-sm font-sans text-sm opacity-80 transition-colors hover:opacity-100"
                   >
                     {t("nav.accessibility")}
                   </Link>
@@ -114,7 +114,7 @@ const Footer = async ({ editionDates }: FooterProps) => {
             </p>
             <Link
               href="/contact"
-              className="text-primary hover:text-ed-amber-soft focus-visible:ring-primary/50 border-primary mt-3 inline-flex items-center gap-1 rounded-sm border-b pb-1 font-sans text-xs font-medium tracking-[0.14em] uppercase transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              className="text-primary hover:text-ed-amber-soft border-primary mt-3 inline-flex items-center gap-1 rounded-sm border-b pb-1 font-sans text-xs font-medium tracking-[0.14em] uppercase transition-colors"
             >
               {t("footer.contactCta")}
             </Link>

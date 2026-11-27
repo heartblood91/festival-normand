@@ -30,7 +30,7 @@ const HeaderSearch = () => {
     <form
       onSubmit={submit}
       role="search"
-      className="border-primary/30 focus-within:border-primary flex items-center gap-2 border px-3 py-1.5 transition-colors"
+      className="border-primary/60 has-[:focus-visible]:outline-primary flex items-center gap-2 border px-3 py-1.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
     >
       <Search className="text-ed-bone size-3" aria-hidden="true" />
       <input
@@ -39,7 +39,7 @@ const HeaderSearch = () => {
         onChange={(e) => setValue(e.target.value)}
         placeholder={t("editorial.searchPlaceholder")}
         aria-label={t("search.ariaLabel")}
-        className="text-ed-bone placeholder:text-ed-bone/50 w-44 bg-transparent font-serif text-sm italic outline-none xl:w-56"
+        className="text-ed-bone placeholder:text-ed-mute w-44 bg-transparent font-serif text-sm italic outline-none xl:w-56"
       />
     </form>
   )
@@ -76,7 +76,7 @@ const Header = ({ kicker }: HeaderProps) => {
                 href={SOCIAL_LINKS.facebook}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-ed-bone hover:text-primary focus-visible:ring-primary/50 inline-flex size-8 items-center justify-center rounded-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                className="text-ed-bone hover:text-primary inline-flex size-8 items-center justify-center rounded-sm transition-colors"
                 aria-label={`Facebook ${t("a11y.newTab")}`}
               >
                 <Facebook className="size-4" />
@@ -85,7 +85,7 @@ const Header = ({ kicker }: HeaderProps) => {
                 href={SOCIAL_LINKS.instagram}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-ed-bone hover:text-primary focus-visible:ring-primary/50 inline-flex size-8 items-center justify-center rounded-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                className="text-ed-bone hover:text-primary inline-flex size-8 items-center justify-center rounded-sm transition-colors"
                 aria-label={`Instagram ${t("a11y.newTab")}`}
               >
                 <Instagram className="size-4" />
@@ -102,7 +102,7 @@ const Header = ({ kicker }: HeaderProps) => {
       >
         <Link
           href="/"
-          className="focus-visible:ring-primary/50 group flex items-center gap-3 rounded-sm focus-visible:ring-2 focus-visible:outline-none"
+          className="group flex items-center gap-3 rounded-sm"
         >
           <LanternLogo className="size-7 shrink-0" />
           <span className="flex flex-col leading-none">
@@ -128,7 +128,7 @@ const Header = ({ kicker }: HeaderProps) => {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "hover:text-primary focus-visible:ring-primary/50 rounded-sm border-b py-1 font-sans text-xs font-medium tracking-[0.16em] uppercase transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                  "hover:text-primary rounded-sm border-b py-1 font-sans text-xs font-medium tracking-[0.16em] uppercase transition-colors",
                   isActive ? "text-primary border-primary" : "text-foreground border-transparent"
                 )}
                 aria-current={isActive ? "page" : undefined}
@@ -143,14 +143,14 @@ const Header = ({ kicker }: HeaderProps) => {
           <TravelBookLink active={/^\/[a-z]{2}\/parcours(\/|$)/.test(pathname)} />
           <Link
             href={CTA_HREF}
-            className="bg-primary text-primary-foreground hover:bg-ed-amber-deep focus-visible:ring-ring hidden items-center px-5 py-3 font-sans text-xs font-semibold tracking-[0.14em] uppercase transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none xl:inline-flex"
+            className="bg-primary text-primary-foreground hover:bg-ed-amber-deep hidden items-center px-5 py-3 font-sans text-xs font-semibold tracking-[0.14em] uppercase transition-colors xl:inline-flex"
           >
             {t("nav.register")}
           </Link>
 
           <button
             type="button"
-            className="text-foreground hover:text-primary focus-visible:ring-primary/50 inline-flex size-11 items-center justify-center rounded-sm transition-colors focus-visible:ring-2 focus-visible:outline-none xl:hidden"
+            className="text-foreground hover:text-primary inline-flex size-11 items-center justify-center rounded-sm transition-colors xl:hidden"
             onClick={() => setMobileOpen(true)}
             aria-label={t("a11y.openMenu")}
             aria-expanded={mobileOpen}

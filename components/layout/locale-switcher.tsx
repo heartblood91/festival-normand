@@ -21,7 +21,7 @@ const LocaleSwitcher = () => {
     <button
       type="button"
       onClick={switchLocale}
-      className="focus-visible:ring-primary/50 inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-2 py-1.5 text-sm font-medium transition-colors hover:bg-white/5 focus-visible:ring-2 focus-visible:outline-none"
+      className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-2 py-1.5 text-sm font-medium transition-colors hover:bg-white/5"
     >
       <Globe className="text-primary size-3.5" aria-hidden="true" />
       <span

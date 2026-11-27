@@ -27,7 +27,7 @@ const GalleryStrip = async ({ year, latest, photos, markerIndex }: GalleryStripP
           action={
             <Link
               href={latest ? "/retour-en-images" : `/retour-en-images/${year}`}
-              className="text-primary hover:text-ed-amber-soft focus-visible:ring-primary/50 inline-flex min-h-11 items-center gap-2 font-sans text-xs font-semibold tracking-[0.14em] uppercase transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              className="text-primary hover:text-ed-amber-soft inline-flex min-h-11 items-center gap-2 font-sans text-xs font-semibold tracking-[0.14em] uppercase transition-colors"
             >
               {t("homeLink")}
               <ArrowRight className="size-4" aria-hidden="true" />

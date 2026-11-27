@@ -28,7 +28,7 @@ const ProgrammeTeaser = async ({ events, total, markerIndex }: ProgrammeTeaserPr
           action={
             <Link
               href="/evenements"
-              className="text-primary hover:text-ed-amber-soft focus-visible:ring-primary/50 border-primary inline-flex items-center rounded-sm border-b pb-1 font-sans text-xs tracking-[0.16em] uppercase transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              className="text-primary hover:text-ed-amber-soft border-primary inline-flex items-center rounded-sm border-b pb-1 font-sans text-xs tracking-[0.16em] uppercase transition-colors"
             >
               {t("editorial.viewAll", { count: total })}
             </Link>
@@ -43,7 +43,7 @@ const ProgrammeTeaser = async ({ events, total, markerIndex }: ProgrammeTeaserPr
             >
               <Link
                 href={`/evenement/${event.slug}`}
-                className="focus-visible:ring-primary/50 group grid min-w-0 flex-1 grid-cols-[64px_1fr_auto] items-center gap-4 py-5 focus-visible:ring-2 focus-visible:outline-none md:grid-cols-[32px_88px_1fr_180px_140px_40px] md:gap-5"
+                className="group grid min-w-0 flex-1 grid-cols-[64px_1fr_auto] items-center gap-4 py-5 md:grid-cols-[32px_88px_1fr_180px_140px_40px] md:gap-5"
               >
                 <span className="text-primary hidden font-mono text-xs tracking-[0.14em] md:block">
                   {String(i + 1).padStart(2, "0")}
