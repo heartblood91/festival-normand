@@ -2,6 +2,7 @@ import { cachedQuery } from "@/lib/cache"
 import { prisma } from "@/lib/prisma"
 import { publicEventWhere } from "@/lib/queries/visibility"
 import { localizeEntity } from "@/lib/i18n/db"
+import { EVENT_LIST_SELECT } from "@/lib/queries/events"
 import { editionYearRange, type Edition } from "@/lib/festival/edition"
 import type { Locale } from "@/lib/i18n/config"
 
@@ -18,77 +19,15 @@ export const getFeaturedEvents = async (locale: Locale = "fr", edition?: Edition
         },
         orderBy: { dateStart: "asc" },
         take: 3,
-        select: {
-          id: true,
-          titleFr: true,
-          titleEn: true,
-          slug: true,
-          location: true,
-          city: true,
-          department: true,
-          category: true,
-          dateStart: true,
-          dateEnd: true,
-          timeStart: true,
-          timeEnd: true,
-          pricingFr: true,
-          pricingEn: true,
-          pricingType: true,
-          childrenPricingType: true,
-          childrenPriceMin: true,
-          childrenPriceMax: true,
-          coverImage: true,
-          coverImageAltFr: true,
-          coverImageAltEn: true,
-        },
+        select: EVENT_LIST_SELECT,
       })
       return events.map((e) => ({
-        ...localizeEntity(e, locale, ["title", "pricing", "coverImageAlt"]),
+        ...localizeEntity(e, locale, ["title", "coverImageAlt"]),
         dateStart: e.dateStart?.toISOString() ?? null,
         dateEnd: e.dateEnd?.toISOString() ?? null,
       }))
     },
-    ["featured-events", locale, "v5", String(edition?.year ?? "all")],
-    { revalidate: 300, tags: ["events"] }
-  )()
-}
-
-/** Sample of the programme shown as a teaser on the upcoming home. */
-export const getProgrammeTeaser = async (locale: Locale = "fr", edition: Edition) => {
-  return cachedQuery(
-    async () => {
-      const events = await prisma.event.findMany({
-        where: { ...(await publicEventWhere()), dateStart: editionYearRange(edition) },
-        orderBy: { dateStart: "asc" },
-        take: 6,
-        select: {
-          id: true,
-          titleFr: true,
-          titleEn: true,
-          slug: true,
-          location: true,
-          city: true,
-          department: true,
-          category: true,
-          dateStart: true,
-          timeStart: true,
-          pricingFr: true,
-          pricingEn: true,
-          pricingType: true,
-          childrenPricingType: true,
-          childrenPriceMin: true,
-          childrenPriceMax: true,
-          coverImage: true,
-          coverImageAltFr: true,
-          coverImageAltEn: true,
-        },
-      })
-      return events.map((e) => ({
-        ...localizeEntity(e, locale, ["title", "pricing", "coverImageAlt"]),
-        dateStart: e.dateStart?.toISOString() ?? null,
-      }))
-    },
-    ["programme-teaser", locale, "v3", String(edition.year)],
+    ["featured-events", locale, "v6", String(edition?.year ?? "all")],
     { revalidate: 300, tags: ["events"] }
   )()
 }
@@ -203,7 +142,6 @@ export const getEventCities = async () => {
 }
 
 export type FeaturedEvent = Awaited<ReturnType<typeof getFeaturedEvents>>[number]
-export type ProgrammeTeaserEvent = Awaited<ReturnType<typeof getProgrammeTeaser>>[number]
 export type LatestNewsItem = Awaited<ReturnType<typeof getLatestNews>>[number]
 export type PartnerItem = Awaited<ReturnType<typeof getPartners>>[number]
 export type HomeStats = Awaited<ReturnType<typeof getHomeStats>>

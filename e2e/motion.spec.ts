@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test"
 
-// Design D3: hover halos, scroll reveal, an animated countdown and livelier map markers,
-// all of them off under prefers-reduced-motion (RGAA 13.8).
+// No scroll reveal, page fade or counting numbers (design audit T06); the map markers
+// keep their hover feedback, off under prefers-reduced-motion (RGAA 13.8).
 
 /** Animations or transitions still playing, ignoring the zero-length ones the reduced-motion rule leaves. */
 const runningAnimations = (page: Page) =>
@@ -60,30 +60,22 @@ test.describe("motion: reduced", () => {
     const countdown = page.getByTestId("hero-countdown")
     test.skip((await countdown.count()) === 0, "No countdown outside the run-up to the festival")
     const final = await countdown.getAttribute("data-value")
-    await expect(countdown.locator("[aria-hidden]")).toHaveText(final ?? "")
+    await expect(countdown).toHaveText(final ?? "")
   })
 })
 
 test.describe("motion: allowed", () => {
   test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: "no-preference" }))
 
-  test("sections below the fold reveal on scroll and stay readable", async ({ page }) => {
+  test("nothing waits for a scroll to appear and the countdown is plain text", async ({
+    page,
+  }) => {
     await page.goto("/fr", { waitUntil: "networkidle" })
-    const hidden = page.locator('[data-reveal="hidden"]')
-    expect(await hidden.count()).toBeGreaterThan(0)
-    await scrollThrough(page)
-    await expect(hidden).toHaveCount(0)
-    // Hidden sections are still in the accessibility tree.
-    await expect(page.locator('[data-reveal="shown"] h2').first()).toBeAttached()
-  })
-
-  test("the countdown ticks down to the remaining days, read once", async ({ page }) => {
-    await page.goto("/fr")
+    await expect(page.locator("[data-reveal]")).toHaveCount(0)
     const countdown = page.getByTestId("hero-countdown")
-    test.skip((await countdown.count()) === 0, "No countdown outside the run-up to the festival")
-    const final = (await countdown.getAttribute("data-value")) ?? ""
-    await expect(countdown.locator(".sr-only")).toHaveText(final)
-    await expect(countdown.locator("[aria-hidden]")).toHaveText(final, { timeout: 5_000 })
+    if ((await countdown.count()) > 0) {
+      await expect(countdown).toHaveText((await countdown.getAttribute("data-value")) ?? "")
+    }
   })
 
   test("event cards have no glow, only the focus outline", async ({ page }) => {

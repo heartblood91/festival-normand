@@ -10,13 +10,15 @@ import { hasDatabase, query } from "./helpers/db"
 // Design audit follow-ups (docs/reports/design-audit.md): broken assets, unreadable
 // mobile labels, partner grid filler and the contact form when no mailer is configured.
 
-const MIN_FONT_PX = 12
+const MIN_FONT_PX = 13
 
 /** Visible elements carrying their own text with a computed size under the floor. */
 const tinyTexts = (page: Page) =>
   page.evaluate((min) => {
     const tiny: string[] = []
     for (const element of document.querySelectorAll<Element>("body *")) {
+      // The millennium frieze is a decorative skin with its own lettering.
+      if (element.closest("[data-millennium-frieze]")) continue
       const ownText = [...element.childNodes]
         .filter((node) => node.nodeType === Node.TEXT_NODE)
         .map((node) => node.textContent?.trim() ?? "")
@@ -54,7 +56,7 @@ test.describe("design: assets", () => {
 })
 
 test.describe("design: mobile legibility", () => {
-  test("public pages have no text under 12px at 390px", async ({ page }) => {
+  test("no text under 13px at 390px", async ({ page }) => {
     test.setTimeout(120_000)
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto("/fr/evenements")

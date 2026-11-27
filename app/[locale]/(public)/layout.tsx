@@ -24,7 +24,7 @@ const PublicLayout = async ({ children, params }: PublicLayoutProps) => {
 
   return (
     <div
-      className="editorial bg-background text-foreground flex min-h-dvh flex-col font-serif"
+      className="editorial bg-background text-foreground flex min-h-dvh flex-col font-sans"
       data-skin={skin?.key}
       data-public-layout
     >

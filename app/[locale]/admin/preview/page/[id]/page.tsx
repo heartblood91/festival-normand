@@ -26,7 +26,7 @@ const PagePreviewPage = async ({ params }: PagePreviewPageProps) => {
 
   // Same shell as the public page, inside the editorial palette the public layout applies.
   return (
-    <div className="editorial bg-background text-foreground min-h-dvh pt-14 font-serif">
+    <div className="editorial bg-background text-foreground min-h-dvh pt-14 font-sans">
       <PreviewBar backUrl={`/admin/pages/${id}/edit`} />
       <ClassicPage title={page.title} content={page.content} marker={t("meta.siteName")} />
     </div>

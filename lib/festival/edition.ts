@@ -162,6 +162,18 @@ export const isDuringFestival = (edition: Edition, now: Date = new Date()): bool
   )
 }
 
+/** The festival night under way (Paris calendar day), or null outside the nights. */
+export const tonightNight = (edition: Edition, now: Date = new Date()): FestivalNight | null => {
+  const t = now.getTime()
+  return (
+    edition.nights.find(
+      (night) =>
+        t >= atParisMidnight(night.date).getTime() &&
+        t < atParisMidnight(addDays(night.date, 1)).getTime()
+    ) ?? null
+  )
+}
+
 /** Calendar year of the edition, in server local time like the event dates. */
 export const editionYearRange = (edition: Edition) => ({
   gte: new Date(`${edition.year}-01-01T00:00:00`),
@@ -198,25 +210,37 @@ export const editionDateRange = (edition: Edition, locale: Locale): string => {
     : `${day(dateStart)} ${month(dateStart, "fr")} — ${day(dateEnd)} ${month(dateEnd, "fr")} ${year}`
 }
 
+const enOrdinal = new Intl.PluralRules("en", { type: "ordinal" })
+const EN_ORDINAL_SUFFIX: Record<string, string> = { one: "st", two: "nd", few: "rd", other: "th" }
+
 /** Nav/hero kicker, e.g. "18ᵉ édition · 21 — 23 mai 2027" or replay label. */
 export const editionKicker = (edition: Edition, mode: EditionMode, locale: Locale): string => {
   if (mode === "bilan") {
     return locale === "en" ? `${edition.year} edition · Replay` : `Édition ${edition.year} · Replay`
   }
-  const ord = locale === "en" ? `${edition.ordinal}th edition` : `${edition.ordinal}ᵉ édition`
+  const ord =
+    locale === "en"
+      ? `${edition.ordinal}${EN_ORDINAL_SUFFIX[enOrdinal.select(edition.ordinal)]} edition`
+      : `${edition.ordinal}ᵉ édition`
   return `${ord} · ${editionDateRange(edition, locale)}`
 }
 
 /**
- * "Ven 21" (short), "Ven 21 mai" / "Fri May 21" (long), "Vendredi" (weekday),
- * "mai 2027" (monthYear).
+ * "Ven 21" (short), "Ven 21 mai" / "Fri May 21" (long), "Vendredi 21 mai" /
+ * "Friday, May 21" (full), "Vendredi" (weekday), "mai 2027" (monthYear).
  */
 export const formatNight = (
   night: FestivalNight,
   locale: Locale,
-  style: "short" | "long" | "weekday" | "monthYear"
+  style: "short" | "long" | "full" | "weekday" | "monthYear"
 ): string => {
   if (style === "weekday") return capitalize(part(night.date, locale, { weekday: "long" }))
+  if (style === "full") {
+    const weekday = capitalize(part(night.date, locale, { weekday: "long" }))
+    return locale === "en"
+      ? `${weekday}, ${month(night.date, "en")} ${day(night.date)}`
+      : `${weekday} ${day(night.date)} ${month(night.date, "fr")}`
+  }
   if (style === "monthYear") return `${month(night.date, locale)} ${night.date.slice(0, 4)}`
   const weekday = capitalize(part(night.date, locale, { weekday: "short" }).replace(".", ""))
   if (style === "short") return `${weekday} ${day(night.date)}`
