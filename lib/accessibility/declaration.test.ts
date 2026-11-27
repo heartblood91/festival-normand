@@ -28,9 +28,9 @@ describe("accessibilityDeclaration", () => {
 
   it("dates the statement and links the contact form of its own language", () => {
     expect(DECLARATION_DATE).toMatch(/^\d{4}-\d{2}-\d{2}$/)
-    expect(accessibilityDeclaration("fr").content).toContain("le 11 novembre 2026")
+    expect(accessibilityDeclaration("fr").content).toContain("le 27 novembre 2026")
     expect(accessibilityDeclaration("fr").content).toContain("](/fr/contact)")
-    expect(accessibilityDeclaration("en").content).toContain("on 11 November 2026")
+    expect(accessibilityDeclaration("en").content).toContain("on 27 November 2026")
     expect(accessibilityDeclaration("en").content).toContain("](/en/contact)")
   })
 

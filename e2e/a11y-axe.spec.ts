@@ -19,6 +19,8 @@ const PUBLIC_PATHS = [
   "/parcours",
   "/actualites",
   "/festival",
+  "/thematique/millennium",
+  "/retour-en-images",
   "/contact",
   "/accessibilite",
   "/mentions-legales",
