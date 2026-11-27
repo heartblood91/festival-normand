@@ -93,9 +93,9 @@
     "slide": "Slide {current} of {total}",
     "pauseCarousel": "Pause auto-scroll",
     "playCarousel": "Resume auto-scroll",
-    "mapDescription": "Map of festival events in Normandy. Use the list view for accessible navigation.",
-    "mapSrOnly": "This interactive map is not fully accessible to screen readers. Use the grid view to browse events.",
-    "noGpsEvents": "No events with GPS coordinates found",
+    "mapDescription": "Map of the festival events in Normandy.",
+    "mapSrOnly": "The same events are available as a grid: \"Grid\" button, above the map.",
+    "noGpsEvents": "None of these events has a map position.",
     "breadcrumb": "Breadcrumb",
     "newTab": "(new tab)",
     "calloutInfo": "Note",
@@ -189,7 +189,8 @@
     "mapVenue": "Event venue",
     "mapVisitor": "Your location",
     "goFurther": "Go further",
-    "historyHint": "Its history, builders and restorations: something to read before or after your visit."
+    "historyHint": "Its history, builders and restorations: something to read before or after your visit.",
+    "viewEvent": "View event"
   },
   "filters": {
     "department": "Department",

@@ -9,7 +9,7 @@ const EventsMap = dynamic(
   () => import("./events-map").then((mod) => ({ default: mod.EventsMap })),
   {
     ssr: false,
-    loading: () => <div className="size-full bg-white/5" />,
+    loading: () => <div className="bg-ed-bg-soft size-full" />,
   }
 )
 
@@ -18,7 +18,7 @@ type EventsMapWrapperProps = ComponentProps<typeof EventsMap>
 // The frame takes the requested size, so the placeholder and the map share it and the
 // page does not jump when the Mapbox chunk arrives.
 const EventsMapWrapper = ({
-  className = "h-[500px] w-full rounded-xl md:h-[650px]",
+  className = "border-primary/20 h-[500px] w-full border md:h-[650px]",
   ...props
 }: EventsMapWrapperProps) => (
   <div className={cn("overflow-hidden", className)}>

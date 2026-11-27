@@ -450,6 +450,21 @@ html {
 .mapboxgl-popup-tip {
   border-top-color: #1e293b !important;
 }
+/* Programme map popup (events-map.tsx): square, site palette */
+.pel-popup .mapboxgl-popup-content {
+  border-radius: 0 !important;
+}
+.pel-popup .mapboxgl-popup-tip {
+  border-top-color: #121a30 !important;
+}
+.pel-popup .mapboxgl-popup-close-button {
+  min-width: 44px;
+  min-height: 44px;
+  color: #dcd4be !important;
+}
+.pel-popup .mapboxgl-popup-close-button:hover {
+  color: #f0904a !important;
+}
 
 /* Editorial drop-cap for the first paragraph of long-form pages */
 .ed-dropcap::first-letter {

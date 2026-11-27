@@ -93,9 +93,9 @@
     "slide": "Diapositive {current} sur {total}",
     "pauseCarousel": "Pause le défilement automatique",
     "playCarousel": "Reprendre le défilement automatique",
-    "mapDescription": "Carte des événements du festival en Normandie. Utilisez la vue liste pour une navigation accessible.",
-    "mapSrOnly": "Cette carte interactive n'est pas entièrement accessible aux lecteurs d'écran. Utilisez la vue grille pour naviguer les événements.",
-    "noGpsEvents": "Aucun événement avec coordonnées GPS trouvé",
+    "mapDescription": "Carte des événements du festival en Normandie.",
+    "mapSrOnly": "Les mêmes événements existent en grille : bouton « Grille », au-dessus de la carte.",
+    "noGpsEvents": "Aucun de ces événements n'a de position sur la carte.",
     "breadcrumb": "Fil d'Ariane",
     "newTab": "(nouvel onglet)",
     "calloutInfo": "À noter",
@@ -189,7 +189,8 @@
     "mapVenue": "Lieu de l'événement",
     "mapVisitor": "Votre position",
     "goFurther": "Prolonger la visite",
-    "historyHint": "Son histoire, ses bâtisseurs, ses restaurations : une lecture pour avant ou après la visite."
+    "historyHint": "Son histoire, ses bâtisseurs, ses restaurations : une lecture pour avant ou après la visite.",
+    "viewEvent": "Voir l'événement"
   },
   "filters": {
     "department": "Département",

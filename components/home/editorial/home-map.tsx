@@ -38,7 +38,7 @@ const HomeMap = () => {
   }, [locale])
 
   return (
-    <div className="border-primary/25 overflow-hidden rounded-sm border" data-testid="home-map">
+    <div className="border-primary/25 overflow-hidden border" data-testid="home-map">
       {events ? (
         <EventsMapWrapper
           events={events}
@@ -47,7 +47,7 @@ const HomeMap = () => {
           className={MAP_CLASS}
         />
       ) : (
-        <div ref={placeholder} className={`${MAP_CLASS} bg-white/5`} />
+        <div ref={placeholder} className={`${MAP_CLASS} bg-ed-bg-soft`} />
       )}
     </div>
   )

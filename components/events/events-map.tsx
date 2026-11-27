@@ -7,8 +7,19 @@ import "mapbox-gl/dist/mapbox-gl.css"
 import { mapboxLocale } from "@/lib/map/mapbox-locale"
 import { formatEventDate } from "@/lib/utils/format-date"
 import type { MapEventItem } from "@/lib/queries/events"
-import { DEFAULT_EVENT_IMAGE } from "@/lib/events/default-image"
 import { isInNormandyBounds, NORMANDY_LNG_LAT_BOUNDS } from "@/lib/geo/normandy"
+import { formatCity } from "@/lib/text/title-case"
+import { Notice } from "@/components/editorial/notice"
+
+// Mapbox paints on a canvas and popups are raw HTML: the site tokens are repeated here.
+const MAP_COLORS = {
+  amber: "#f0904a",
+  ink: "#0f172a",
+  cream: "#f4ebd9",
+  bone: "#dcd4be",
+  panel: "#121a30",
+  panelBorder: "rgba(240,144,74,.35)",
+}
 
 type EventsMapProps = {
   events: MapEventItem[]
@@ -45,7 +56,7 @@ const EventsMap = ({
   events,
   showWholeNormandy = false,
   cooperativeGestures = false,
-  className = "h-[500px] w-full rounded-xl md:h-[650px]",
+  className = "border-primary/20 h-[500px] w-full border md:h-[650px]",
 }: EventsMapProps) => {
   const locale = useLocale()
   const t = useTranslations()
@@ -74,6 +85,7 @@ const EventsMap = ({
       cooperativeGestures,
       attributionControl: true,
       locale: mapboxLocale(locale),
+      language: locale,
     })
 
     map.addControl(new mapboxgl.NavigationControl(), "top-right")
@@ -98,10 +110,9 @@ const EventsMap = ({
             slug: event.slug,
             category: event.category,
             categoryLabel: t(`categories.${event.category}`),
-            city: event.city || "",
+            city: event.city ? formatCity(event.city) : "",
             dateStart: event.dateStart ? formatEventDate(event.dateStart, locale) : "",
             timeStart: event.timeStart?.slice(0, 5) || "",
-            coverImage: event.coverImage || DEFAULT_EVENT_IMAGE,
             pinColor: event.pin.color,
             ...(event.pin.marker && markers.has(event.pin.marker)
               ? { pinMarker: event.pin.marker }
@@ -126,11 +137,11 @@ const EventsMap = ({
         source: "events",
         filter: ["has", "point_count"],
         paint: {
-          "circle-color": "#f59e0b",
-          "circle-radius": ["step", ["get", "point_count"], 22, 10, 28, 50, 36, 100, 44],
-          "circle-stroke-color": "#ffffff",
-          "circle-stroke-width": 3,
-          "circle-opacity": 0.9,
+          "circle-color": MAP_COLORS.amber,
+          "circle-radius": ["step", ["get", "point_count"], 16, 10, 20, 50, 26, 100, 32],
+          "circle-stroke-color": MAP_COLORS.cream,
+          "circle-stroke-width": 2,
+          "circle-opacity": 1,
         },
       })
 
@@ -146,7 +157,7 @@ const EventsMap = ({
           "text-size": 14,
         },
         paint: {
-          "text-color": "#0f172a",
+          "text-color": MAP_COLORS.ink,
         },
       })
 
@@ -158,7 +169,7 @@ const EventsMap = ({
         source: "events",
         filter: ["!", ["has", "point_count"]],
         paint: {
-          "circle-color": "#f59e0b",
+          "circle-color": MAP_COLORS.amber,
           "circle-radius": 20,
           "circle-blur": 0.8,
           "circle-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.6, 0],
@@ -173,9 +184,9 @@ const EventsMap = ({
         paint: {
           "circle-color": ["get", "pinColor"],
           "circle-radius": ["case", ["boolean", ["feature-state", "hover"], false], 11, 8],
-          "circle-stroke-color": "#ffffff",
-          "circle-stroke-width": 2.5,
-          "circle-opacity": 0.9,
+          "circle-stroke-color": MAP_COLORS.cream,
+          "circle-stroke-width": 2,
+          "circle-opacity": 1,
         },
       })
 
@@ -198,7 +209,8 @@ const EventsMap = ({
       } else if (validEvents.length > 0) {
         const bounds = new mapboxgl.LngLatBounds()
         validEvents.forEach((e) => bounds.extend([e.longitude!, e.latitude!]))
-        map.fitBounds(bounds, { padding: 60, maxZoom: 12 })
+        const narrow = (mapContainer.current?.clientWidth ?? 0) < 640
+        map.fitBounds(bounds, { padding: narrow ? 24 : 60, maxZoom: 12 })
       }
 
       // Click on cluster → zoom in
@@ -224,37 +236,25 @@ const EventsMap = ({
         const props = feature.properties as Record<string, string>
         const coords = (feature.geometry as GeoJSON.Point).coordinates.slice() as [number, number]
 
-        const safeTitle = escapeHtml(props.title)
-        const safeCat = escapeHtml(props.categoryLabel)
-        const safeCity = escapeHtml(props.city)
-        const safeSlug = escapeHtml(props.slug)
-        const imageHtml = `<img src="${escapeHtml(props.coverImage)}" alt="${safeTitle}" style="width:100%;height:120px;object-fit:cover;border-radius:8px 8px 0 0;" />`
-        const viewLabel = locale === "en" ? "View event →" : "Voir l&#39;événement →"
+        const meta = [props.categoryLabel, props.city, props.dateStart, props.timeStart].filter(
+          Boolean
+        )
+        const { amber, cream, bone, panel, panelBorder } = MAP_COLORS
 
         new mapboxgl.Popup({
           offset: 15,
           closeButton: true,
+          closeOnClick: true,
           maxWidth: "280px",
           className: "pel-popup",
         })
           .setLngLat(coords)
           .setHTML(
-            `
-            <div style="background:#1e293b;border-radius:8px;overflow:hidden;color:#e2e8f0;font-family:Inter,sans-serif;">
-              ${imageHtml}
-              <div style="padding:12px;">
-                <h3 style="font-size:14px;font-weight:700;margin:0 0 6px;line-height:1.3;">${safeTitle}</h3>
-                <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
-                  <span style="background:#f59e0b22;color:#f59e0b;font-size:11px;padding:2px 8px;border-radius:12px;font-weight:600;">${safeCat}</span>
-                </div>
-                ${safeCity ? `<p style="font-size:12px;color:#94a3b8;margin:4px 0 0;">📍 ${safeCity}</p>` : ""}
-                ${props.dateStart ? `<p style="font-size:12px;color:#94a3b8;margin:2px 0 0;">📅 ${escapeHtml(props.dateStart)}${props.timeStart ? ` · ${escapeHtml(props.timeStart)}` : ""}</p>` : ""}
-                <a href="/${locale}/evenement/${safeSlug}" style="display:inline-block;margin-top:8px;font-size:12px;color:#f59e0b;text-decoration:none;font-weight:600;">
-                  ${viewLabel}
-                </a>
-              </div>
-            </div>
-          `
+            `<div style="background:${panel};border:1px solid ${panelBorder};padding:14px 16px 8px;font-family:var(--font-sans),Inter,sans-serif;">
+              <h3 style="font-size:15px;font-weight:600;line-height:1.35;margin:0 24px 6px 0;color:${cream};">${escapeHtml(props.title)}</h3>
+              <p style="font-size:13px;line-height:1.5;margin:0;color:${bone};">${meta.map(escapeHtml).join(" · ")}</p>
+              <a href="/${locale}/evenement/${escapeHtml(props.slug)}" style="display:inline-flex;align-items:center;min-height:44px;font-size:15px;font-weight:600;color:${amber};text-underline-offset:4px;">${escapeHtml(t("events.viewEvent"))}</a>
+            </div>`
           )
           .addTo(map)
       }
@@ -301,11 +301,7 @@ const EventsMap = ({
   }, [initMap])
 
   if (validEvents.length === 0 && !showWholeNormandy) {
-    return (
-      <div className="flex h-96 items-center justify-center rounded-xl border border-white/10 bg-white/5">
-        <p className="text-muted-foreground">{t("a11y.noGpsEvents")}</p>
-      </div>
-    )
+    return <Notice role="status">{t("a11y.noGpsEvents")}</Notice>
   }
 
   return (
