@@ -16,18 +16,6 @@ const Marker = ({ children, className, as: Tag = "p" }: MarkerProps) => (
   </Tag>
 )
 
-// Decorative centered rule: line · dot · line.
-const Rule = ({ className }: { className?: string }) => (
-  <div className={cn("my-10 flex items-center justify-center gap-4", className)} aria-hidden="true">
-    <span className="bg-primary/50 h-px w-14" />
-    <svg width="14" height="14" viewBox="0 0 14 14">
-      <circle cx="7" cy="7" r="2" fill="var(--primary)" />
-      <circle cx="7" cy="7" r="6" fill="none" stroke="var(--primary)" strokeOpacity="0.5" />
-    </svg>
-    <span className="bg-primary/50 h-px w-14" />
-  </div>
-)
-
 // Section header: optional label, title and lede on the left, optional action on
 // the right. Stacks on mobile, row from md.
 type SectionHeadingProps = {
@@ -71,4 +59,4 @@ const SectionHeading = ({
   )
 }
 
-export { Marker, Rule, SectionHeading }
+export { Marker, SectionHeading }

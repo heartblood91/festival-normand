@@ -28,11 +28,20 @@ This project uses Ralph (autonomous AI coding loop). When running as Ralph (`cla
 
 ## Design System
 
-- Dark navy: #0f172a to #1e1b4b
-- Amber/gold accents: #f59e0b to #d97706
-- Glassmorphism: bg-white/5 backdrop-blur-xl border-white/10
-- Headings: Playfair Display (serif)
-- Body: Inter (sans-serif)
+Public site (night palette, tokens in `app/globals.css`):
+
+- Background `#0a1020` (`bg-background`), deeper `ed-bg-deep`, raised `ed-bg-soft`
+- Text: cream `#f4ebd9` (headings, `text-foreground`), bone `#dcd4be` (body, `text-ed-bone`),
+  blue-grey `#8a96b0` (meta, `text-ed-mute`)
+- Accent: amber `#f0904a` (`primary`)
+- Headings: Fraunces (`font-display`); text and data: Inter (`font-sans`); counters: DM Mono
+  (`font-mono`). Cormorant (`font-serif`) only inside the skins (habillages).
+- Separate with `border-primary/15` rules, not boxes. No glassmorphism, no glow.
+- Reuse the constants of `lib/ui/classes.ts`: `BUTTON_PRIMARY`, `BUTTON_SECONDARY`,
+  `BUTTON_QUIET`, `ICON_BUTTON`, `HEADING_2`, `HEADING_3`, `FIELD`, `CONTAINER`, `CHIP`,
+  `CHIP_SELECTED`; type sizes `text-ev-label|meta|button|data|body` (nothing under 13 px).
+- The admin keeps its own amber `#f59e0b`.
+- References: `docs/design/audit-2026-11/audit.md`, `docs/design/event-page-v2/spec.md`.
 
 ## Quality Gates
 
