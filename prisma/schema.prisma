@@ -15,6 +15,7 @@ enum Department {
 }
 
 /// UNKNOWN shows "Non communiqué": an empty price is never read as free.
+/// Used twice on Event: the general ("Tout public") price and the children's price.
 enum PricingType {
   UNKNOWN
   FREE
@@ -29,69 +30,76 @@ enum Category {
 }
 
 model Event {
-  id                     String                  @id @default(cuid())
-  titleFr                String                  @map("title_fr")
-  titleEn                String?                 @map("title_en")
-  slug                   String                  @unique
-  descriptionFr          String                  @map("description_fr") @db.Text
-  descriptionEn          String?                 @map("description_en") @db.Text
-  location               String
-  city                   String
-  postalCode             String                  @map("postal_code")
-  department             Department
-  category               Category
-  dateStart              DateTime                @map("date_start")
-  dateEnd                DateTime?               @map("date_end")
-  timeStart              String?                 @map("time_start")
-  timeEnd                String?                 @map("time_end")
-  pricingFr              String?                 @map("pricing_fr")
-  pricingEn              String?                 @map("pricing_en")
-  pricingType            PricingType             @default(UNKNOWN) @map("pricing_type")
+  id                             String                  @id @default(cuid())
+  titleFr                        String                  @map("title_fr")
+  titleEn                        String?                 @map("title_en")
+  slug                           String                  @unique
+  descriptionFr                  String                  @map("description_fr") @db.Text
+  descriptionEn                  String?                 @map("description_en") @db.Text
+  location                       String
+  city                           String
+  postalCode                     String                  @map("postal_code")
+  department                     Department
+  category                       Category
+  dateStart                      DateTime                @map("date_start")
+  dateEnd                        DateTime?               @map("date_end")
+  timeStart                      String?                 @map("time_start")
+  timeEnd                        String?                 @map("time_end")
+  pricingFr                      String?                 @map("pricing_fr")
+  pricingEn                      String?                 @map("pricing_en")
+  pricingType                    PricingType             @default(UNKNOWN) @map("pricing_type")
   /// Set when an editor picks the pricing type: the Tourinsoft sync then stops overwriting it.
-  pricingTypeSetByEditor Boolean                 @default(false) @map("pricing_type_set_by_editor")
-  organizer              String?
-  email                  String?
-  phone                  String?
-  website                String?
-  latitude               Float?
-  longitude              Float?
-  coverImage             String?                 @map("cover_image")
+  pricingTypeSetByEditor         Boolean                 @default(false) @map("pricing_type_set_by_editor")
+  /// Children's price, separate from the general ("Tout public") one: a child tariff says nothing about adults.
+  childrenPricingType            PricingType             @default(UNKNOWN) @map("children_pricing_type")
+  /// Same lock as pricingTypeSetByEditor, for the children's price.
+  childrenPricingTypeSetByEditor Boolean                 @default(false) @map("children_pricing_type_set_by_editor")
+  /// Imported child tariff amounts in euros, shown only while the children's price is PAID.
+  childrenPriceMin               Float?                  @map("children_price_min")
+  childrenPriceMax               Float?                  @map("children_price_max")
+  organizer                      String?
+  email                          String?
+  phone                          String?
+  website                        String?
+  latitude                       Float?
+  longitude                      Float?
+  coverImage                     String?                 @map("cover_image")
   /// Text alternative of the cover (RGAA); required to publish with a cover.
-  coverImageAltFr        String?                 @map("cover_image_alt_fr")
-  coverImageAltEn        String?                 @map("cover_image_alt_en")
-  images                 String[]                @default([])
+  coverImageAltFr                String?                 @map("cover_image_alt_fr")
+  coverImageAltEn                String?                 @map("cover_image_alt_en")
+  images                         String[]                @default([])
   /// Fondation du patrimoine collect for this site (public CTA and card badge).
-  fundraisingUrl         String?                 @map("fundraising_url")
-  fundraisingTitle       String?                 @map("fundraising_title")
-  fundraisingImage       String?                 @map("fundraising_image")
+  fundraisingUrl                 String?                 @map("fundraising_url")
+  fundraisingTitle               String?                 @map("fundraising_title")
+  fundraisingImage               String?                 @map("fundraising_image")
   /// History of the place (Wikipedia or official site). Editor-owned: the Tourinsoft sync never writes it.
-  historyUrl             String?                 @map("history_url")
+  historyUrl                     String?                 @map("history_url")
   /// Official social pages of the site. Editor-owned: the Tourinsoft sync never writes it.
-  socialLinks            String[]                @default([]) @map("social_links")
+  socialLinks                    String[]                @default([]) @map("social_links")
   /// Pass Patrimoine page of the site (free entry for pass holders). Editor-owned: the Tourinsoft sync never writes it.
-  passPatrimoineUrl      String?                 @map("pass_patrimoine_url")
+  passPatrimoineUrl              String?                 @map("pass_patrimoine_url")
   /// Last search of the official website for social pages, so a bulk search skips it.
-  socialLinksCheckedAt   DateTime?               @map("social_links_checked_at")
-  associations           EventAssociation[]
-  fundraisingSuggestions FundraisingSuggestion[]
-  photos                 Photo[]
-  reviews                EventReview[]
-  themes                 Theme[]                 @relation("event_themes")
-  tourinsoftId           String?                 @unique @map("tourinsoft_id")
-  tourinsoftCategories   String?                 @map("tourinsoft_categories")
-  tourinsoftUpdatedAt    DateTime?               @map("tourinsoft_updated_at")
+  socialLinksCheckedAt           DateTime?               @map("social_links_checked_at")
+  associations                   EventAssociation[]
+  fundraisingSuggestions         FundraisingSuggestion[]
+  photos                         Photo[]
+  reviews                        EventReview[]
+  themes                         Theme[]                 @relation("event_themes")
+  tourinsoftId                   String?                 @unique @map("tourinsoft_id")
+  tourinsoftCategories           String?                 @map("tourinsoft_categories")
+  tourinsoftUpdatedAt            DateTime?               @map("tourinsoft_updated_at")
   /// Raw French texts as imported (Tourinsoft or v1). The public title and
   /// description are an AI-corrected copy; a sync only re-corrects when these change.
-  sourceTitleFr          String?                 @map("source_title_fr")
-  sourceDescriptionFr    String?                 @map("source_description_fr") @db.Text
-  textsCorrectedAt       DateTime?               @map("texts_corrected_at")
-  featured               Boolean                 @default(false)
-  accessible             Boolean                 @default(false)
-  published              Boolean                 @default(false)
-  publishedAt            DateTime?               @map("published_at")
-  unpublishedAt          DateTime?               @map("unpublished_at")
-  createdAt              DateTime                @default(now()) @map("created_at")
-  updatedAt              DateTime                @updatedAt @map("updated_at")
+  sourceTitleFr                  String?                 @map("source_title_fr")
+  sourceDescriptionFr            String?                 @map("source_description_fr") @db.Text
+  textsCorrectedAt               DateTime?               @map("texts_corrected_at")
+  featured                       Boolean                 @default(false)
+  accessible                     Boolean                 @default(false)
+  published                      Boolean                 @default(false)
+  publishedAt                    DateTime?               @map("published_at")
+  unpublishedAt                  DateTime?               @map("unpublished_at")
+  createdAt                      DateTime                @default(now()) @map("created_at")
+  updatedAt                      DateTime                @updatedAt @map("updated_at")
 
   @@map("events")
 }
