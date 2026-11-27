@@ -131,10 +131,7 @@ const Header = ({ kicker }: HeaderProps) => {
 
         <div className="flex items-center gap-2">
           <TravelBookLink active={/^\/[a-z]{2}\/parcours(\/|$)/.test(pathname)} />
-          <Link
-            href={CTA_HREF}
-            className={cn(BUTTON_SECONDARY, "hidden xl:inline-flex")}
-          >
+          <Link href={CTA_HREF} className={cn(BUTTON_SECONDARY, "hidden xl:inline-flex")}>
             {t("nav.register")}
           </Link>
 

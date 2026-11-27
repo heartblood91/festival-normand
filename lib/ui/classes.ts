@@ -25,4 +25,5 @@ export const CONTAINER = "mx-auto w-full max-w-7xl px-4 md:px-6"
 export const CHIP =
   "border-primary/50 text-primary hover:bg-primary/10 text-ev-label inline-flex min-h-8 items-center gap-1.5 border px-3 font-medium transition-colors pointer-coarse:min-h-11"
 
-export const CHIP_SELECTED = "bg-primary text-primary-foreground border-primary hover:bg-ed-amber-soft"
+export const CHIP_SELECTED =
+  "bg-primary text-primary-foreground border-primary hover:bg-ed-amber-soft"

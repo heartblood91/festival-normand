@@ -112,9 +112,7 @@ const components: Components = {
     <ul className={cn(BODY, "marker:text-primary mb-5 ml-6 list-disc space-y-2")}>{children}</ul>
   ),
   ol: ({ children }) => (
-    <ol className={cn(BODY, "marker:text-primary mb-5 ml-6 list-decimal space-y-2")}>
-      {children}
-    </ol>
+    <ol className={cn(BODY, "marker:text-primary mb-5 ml-6 list-decimal space-y-2")}>{children}</ol>
   ),
   // Links in a list item sit in a sentence: inline links, exempt from target size (WCAG 2.5.8).
   li: ({ children }) => <li data-inline-links>{children}</li>,

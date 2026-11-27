@@ -1,7 +1,6 @@
 import type { Metadata } from "next"
 import type { Locale } from "@/lib/i18n/config"
 import { notFound } from "next/navigation"
-import { getTranslations } from "next-intl/server"
 import { getPageBySlug } from "@/lib/queries/pages"
 import { PAGE_SLUG_PATTERN } from "@/lib/schemas/page"
 import { ClassicPage } from "@/components/editorial/classic-page"
@@ -42,8 +41,7 @@ export const generateMetadata = async (props: CmsPageProps): Promise<Metadata> =
 const CmsPage = async (props: CmsPageProps) => {
   const page = await findPage(props)
   if (!page) notFound()
-  const t = await getTranslations()
-  return <ClassicPage title={page.title} content={page.content} marker={t("meta.siteName")} />
+  return <ClassicPage title={page.title} content={page.content} />
 }
 
 export default CmsPage

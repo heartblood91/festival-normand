@@ -125,12 +125,7 @@ const ProgrammeSection = async ({
       {events.length > 0 ? (
         <div className="mt-10 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
           {events.map((event, index) => (
-            <EventListCard
-              key={event.id}
-              event={event}
-              priority={index < 3}
-              showPass={showPass}
-            />
+            <EventListCard key={event.id} event={event} priority={index < 3} showPass={showPass} />
           ))}
         </div>
       ) : null}

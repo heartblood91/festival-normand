@@ -20,7 +20,11 @@ type NewsListItemProps = {
 
 // One article as a row without a box: image, then date, title and excerpt.
 // Meant to sit in a `ul` with `divide-y` rules.
-const NewsListItem = async ({ article, headingLevel = "h3", priority = false }: NewsListItemProps) => {
+const NewsListItem = async ({
+  article,
+  headingLevel = "h3",
+  priority = false,
+}: NewsListItemProps) => {
   const locale = await getLocale()
   const Heading = headingLevel
 

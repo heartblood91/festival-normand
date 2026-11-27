@@ -39,7 +39,10 @@ const EventListCard = async ({
   // The favourite button is a sibling of the link: a button inside a link is invalid.
   return (
     <div className={cn("relative", className)}>
-      <Link href={`/evenement/${event.slug}`} className="group flex h-full flex-col outline-offset-4">
+      <Link
+        href={`/evenement/${event.slug}`}
+        className="group flex h-full flex-col outline-offset-4"
+      >
         <div className="relative">
           <EventThumb
             coverImage={event.coverImage ?? DEFAULT_EVENT_IMAGE}

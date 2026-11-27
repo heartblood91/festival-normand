@@ -67,9 +67,7 @@ test.describe("motion: reduced", () => {
 test.describe("motion: allowed", () => {
   test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: "no-preference" }))
 
-  test("nothing waits for a scroll to appear and the countdown is plain text", async ({
-    page,
-  }) => {
+  test("nothing waits for a scroll to appear and the countdown is plain text", async ({ page }) => {
     await page.goto("/fr", { waitUntil: "networkidle" })
     await expect(page.locator("[data-reveal]")).toHaveCount(0)
     const countdown = page.getByTestId("hero-countdown")

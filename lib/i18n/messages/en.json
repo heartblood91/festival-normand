@@ -4,7 +4,12 @@
     "siteDescription": "Discover the magic of Normandy's heritage by night. May 29, 30 & 31, 2026.",
     "festivalName": "Pierres en Lumières",
     "homeTitle": "Pierres en Lumières — Festival of Norman Heritage",
-    "homeDescription": "Discover the magic of Norman heritage by night. {dates}."
+    "homeDescription": "Discover the magic of Norman heritage by night. {dates}.",
+    "festivalDescription": "Discover Pierres en Lumières, the free festival that illuminates Norman heritage every year across Normandy's five departments.",
+    "legalDescription": "Legal notice of the Pierres en Lumières website — publisher information, hosting, intellectual property and personal data.",
+    "accessibilityDescription": "Accessibility statement for the Pierres en Lumières website in accordance with RGAA 4.1.",
+    "registrationTitle": "How to register?",
+    "registrationDescription": "Register your heritage site to participate in Pierres en Lumières {year}, the free Norman heritage festival."
   },
   "nav": {
     "home": "Home",
@@ -243,7 +248,8 @@
     },
     "newTab": "(opens in a new tab)",
     "comingSoon": "Form coming soon",
-    "departmentNumber": "Département {code}"
+    "departmentNumber": "Département {code}",
+    "closedNotice": "The {year} registration forms are not online yet. Any questions? <link>Write to us</link>."
   },
   "news": {
     "title": "News",
