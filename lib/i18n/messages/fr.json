@@ -567,7 +567,6 @@
     "printThanks": "Merci ! Remettez ce questionnaire à l’accueil du site."
   },
   "gallery": {
-    "marker": "Retour en images",
     "title": "Retour en images",
     "intro": "Les nuits du festival en photos, édition après édition.",
     "yearsNav": "Éditions",
@@ -650,7 +649,8 @@
     "eventsMarker": "{count, plural, =1 {1 événement} other {# événements}}",
     "eventsTitle": "Les lieux à découvrir",
     "viewAll": "Voir les {count} événements dans le programme",
-    "browse": "Parcourir le programme"
+    "browse": "Parcourir le programme",
+    "empty": "Aucun événement de cette thématique n'est encore publié. Le programme s'enrichit au fil des inscriptions."
   },
   "passPatrimoine": {
     "marker": "Pass Patrimoine",

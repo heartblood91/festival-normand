@@ -7,7 +7,12 @@ import { getCurrentEdition } from "@/lib/queries/edition"
 import { getThemePage } from "@/lib/queries/themes"
 import { EventListCard } from "@/components/events/event-list-card"
 import { MarkdownContent } from "@/components/news/markdown-content"
-import { Marker, SectionHeading } from "@/components/editorial/primitives"
+import { Breadcrumb } from "@/components/editorial/breadcrumb"
+import { PageHeader } from "@/components/editorial/page-header"
+import { Section } from "@/components/editorial/section"
+import { cn } from "@/lib/utils"
+import { BUTTON_QUIET, BUTTON_SECONDARY, CONTAINER } from "@/lib/ui/classes"
+import { ArrowRight } from "lucide-react"
 import { htmlToMarkdown } from "@/lib/utils/markdown"
 import { descriptionToPlainText, isHtmlDescription } from "@/lib/events/description"
 
@@ -53,9 +58,6 @@ export const generateMetadata = async (props: ThemePageProps): Promise<Metadata>
   }
 }
 
-const LINK_CLASS =
-  "text-primary hover:text-ed-amber-soft border-primary inline-flex min-h-11 items-center rounded-sm border-b pb-1 font-sans text-xs tracking-[0.16em] uppercase transition-colors"
-
 // Public page of a theme shown this edition (e.g. the 2027 Millennium); other themes 404.
 const ThemePage = async (props: ThemePageProps) => {
   const { locale, theme } = await findTheme(props)
@@ -66,27 +68,7 @@ const ThemePage = async (props: ThemePageProps) => {
 
   return (
     <article>
-      <nav
-        aria-label={t("a11y.breadcrumb")}
-        className="border-primary/15 bg-background border-b px-4 py-4 md:px-6"
-      >
-        <ol className="text-ed-mute mx-auto flex max-w-7xl flex-wrap items-center gap-2.5 font-mono text-xs tracking-[0.16em] uppercase">
-          <li>
-            <Link
-              href="/"
-              className="hover:text-primary inline-flex items-center transition-colors"
-            >
-              {t("nav.home")}
-            </Link>
-          </li>
-          <li aria-hidden="true" className="text-primary/50">
-            ›
-          </li>
-          <li aria-current="page" className="text-primary truncate">
-            {theme.name}
-          </li>
-        </ol>
-      </nav>
+      <Breadcrumb items={[{ label: theme.name }]} />
 
       {theme.coverImage ? (
         // Decorative banner: the theme name is the heading right below it.
@@ -107,66 +89,60 @@ const ThemePage = async (props: ThemePageProps) => {
         </div>
       ) : null}
 
-      <header className="bg-ed-bg-deep border-primary/25 border-b px-4 py-14 md:px-6 md:py-16">
-        <div className="mx-auto max-w-3xl">
-          <Marker className="mb-4">{t("themePage.marker")}</Marker>
-          <h1 className="text-foreground font-display text-[clamp(2.25rem,6vw,4.5rem)] leading-[0.98] font-normal tracking-[-0.025em] break-words italic">
-            {theme.name}
-          </h1>
-          {theme.description && isHtmlDescription(theme.description) ? (
-            // Same rendering as rich-text event descriptions, pages and news.
-            <div className="mt-8">
-              <MarkdownContent content={htmlToMarkdown(theme.description)} />
-            </div>
-          ) : theme.description ? (
-            <div className="text-ed-bone mt-6 font-serif text-lg leading-relaxed font-light break-words md:text-xl">
-              {theme.description
+      <PageHeader
+        kicker={t("themePage.marker")}
+        title={theme.name}
+        lede={
+          theme.description && !isHtmlDescription(theme.description)
+            ? theme.description
                 .split("\n")
                 .filter((paragraph) => paragraph.trim().length > 0)
                 .map((paragraph, i) => (
-                  <p key={i} className={i === 0 ? undefined : "mt-5"}>
+                  <p key={i} className={cn("break-words", i > 0 && "mt-4")}>
                     {paragraph}
                   </p>
-                ))}
-            </div>
-          ) : null}
-        </div>
-      </header>
+                ))
+            : undefined
+        }
+      >
+        {theme.description && isHtmlDescription(theme.description) ? (
+          // Same rendering as rich-text event descriptions, pages and news.
+          <div className="max-w-[65ch]">
+            <MarkdownContent content={htmlToMarkdown(theme.description)} />
+          </div>
+        ) : null}
+      </PageHeader>
 
-      <div className="mx-auto max-w-7xl px-4 py-14 md:px-6 md:py-16">
-        {theme.events.length > 0 ? (
-          <section aria-labelledby="theme-events">
-            <SectionHeading
-              marker={t("themePage.eventsMarker", { count: theme.eventCount })}
-              title={<span id="theme-events">{t("themePage.eventsTitle")}</span>}
-              action={
-                theme.eventCount > theme.events.length ? (
-                  <Link href={programmeHref} className={LINK_CLASS}>
-                    {t("themePage.viewAll", { count: theme.eventCount })}
-                  </Link>
-                ) : null
-              }
-            />
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {theme.events.map((event, index) => (
-                <EventListCard
-                  key={event.id}
-                  event={event}
-                  priority={index < 3}
-                  className="h-full"
-                />
-              ))}
-            </div>
-          </section>
-        ) : (
-          // No event of the edition yet: lead to the programme instead of an empty list.
-          <p className="text-center">
-            <Link href="/evenements" className={LINK_CLASS}>
-              {t("themePage.browse")}
-            </Link>
-          </p>
-        )}
-      </div>
+      {theme.events.length > 0 ? (
+        <Section
+          id="theme-events"
+          title={t("themePage.eventsTitle")}
+          lede={t("themePage.eventsMarker", { count: theme.eventCount })}
+          className="mt-4 mb-16 md:mt-6"
+          action={
+            theme.eventCount > theme.events.length ? (
+              <Link href={programmeHref} className={BUTTON_QUIET}>
+                {t("themePage.viewAll", { count: theme.eventCount })}
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+            ) : null
+          }
+        >
+          <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+            {theme.events.map((event, index) => (
+              <EventListCard key={event.id} event={event} priority={index < 3} className="h-full" />
+            ))}
+          </div>
+        </Section>
+      ) : (
+        // No event of the edition yet: say so and lead to the programme.
+        <div className={cn(CONTAINER, "pb-16")}>
+          <p className="text-ed-bone text-ev-body max-w-[65ch]">{t("themePage.empty")}</p>
+          <Link href="/evenements" className={cn(BUTTON_SECONDARY, "mt-6")}>
+            {t("themePage.browse")}
+          </Link>
+        </div>
+      )}
     </article>
   )
 }

@@ -2,11 +2,12 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { getTranslations } from "next-intl/server"
 import { Link } from "@/lib/i18n/routing"
-import { Marker } from "@/components/editorial/primitives"
+import { PageHeader } from "@/components/editorial/page-header"
 import { GalleryGrid } from "@/components/gallery/gallery-grid"
 import { getGalleryPhotos, getGalleryYears } from "@/lib/queries/gallery"
 import type { Locale } from "@/lib/i18n/config"
 import { cn } from "@/lib/utils"
+import { CHIP, CHIP_SELECTED, CONTAINER, HEADING_2 } from "@/lib/ui/classes"
 
 export const revalidate = 86400
 
@@ -50,52 +51,32 @@ const GalleryPage = async ({ params }: GalleryPageProps) => {
 
   return (
     <div>
-      <div className="bg-ed-bg-deep border-primary/25 border-b px-4 py-14 md:px-6 md:py-20">
-        <div className="mx-auto max-w-7xl">
-          <Marker className="mb-5">{t("marker")}</Marker>
-          <h1 className="text-foreground font-display text-[clamp(2.25rem,6vw,4.5rem)] leading-[1] font-normal tracking-[-0.02em] italic">
-            {t("title")}
-          </h1>
-          <p className="text-ed-bone mt-6 max-w-2xl font-serif text-xl font-light italic">
-            {t("intro")}
-          </p>
-          {years.length > 1 && (
-            <nav aria-label={t("yearsNav")} className="mt-8">
-              <ul className="flex flex-wrap gap-2">
-                {years.map((item) => (
-                  <li key={item}>
-                    <Link
-                      href={item === years[0] ? "/retour-en-images" : `/retour-en-images/${item}`}
-                      aria-current={item === year ? "page" : undefined}
-                      className={cn(
-                        "inline-flex min-h-11 items-center border px-5 font-mono text-sm tracking-[0.12em] transition-colors",
-                        item === year
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-primary/30 text-ed-bone hover:border-primary hover:text-primary"
-                      )}
-                    >
-                      {item}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          )}
+      <PageHeader title={t("title")} lede={t("intro")}>
+        {years.length > 1 && (
+          <nav aria-label={t("yearsNav")}>
+            <ul className="flex flex-wrap gap-2">
+              {years.map((item) => (
+                <li key={item}>
+                  <Link
+                    href={item === years[0] ? "/retour-en-images" : `/retour-en-images/${item}`}
+                    aria-current={item === year ? "page" : undefined}
+                    className={cn(CHIP, "tabular-nums", item === year && CHIP_SELECTED)}
+                  >
+                    {item}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+      </PageHeader>
+      <section aria-labelledby="gallery-year" className={cn(CONTAINER, "pb-16")}>
+        <div className="mb-8">
+          <h2 id="gallery-year" className={HEADING_2}>
+            {t("yearTitle", { year })}
+          </h2>
+          <p className="text-ed-mute text-ev-meta mt-1">{t("count", { count: photos.length })}</p>
         </div>
-      </div>
-      <section
-        aria-labelledby="gallery-year"
-        className="mx-auto max-w-7xl px-4 py-12 md:px-6 md:py-16"
-      >
-        <h2
-          id="gallery-year"
-          className="text-foreground font-display mb-8 text-3xl font-normal italic md:text-4xl"
-        >
-          {t("yearTitle", { year })}{" "}
-          <span className="text-ed-bone font-sans text-base not-italic">
-            · {t("count", { count: photos.length })}
-          </span>
-        </h2>
         <GalleryGrid photos={photos} />
       </section>
     </div>
