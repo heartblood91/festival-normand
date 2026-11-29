@@ -94,6 +94,12 @@ model Event {
   sourceTitleFr                  String?                 @map("source_title_fr")
   sourceDescriptionFr            String?                 @map("source_description_fr") @db.Text
   textsCorrectedAt               DateTime?               @map("texts_corrected_at")
+  /// Fields an editor changed in the admin (lib/tourinsoft/tracked-fields). The sync no
+  /// longer overwrites them: an upstream change becomes a pending Tourinsoft change.
+  editorEditedFields             String[]                @default([]) @map("editor_edited_fields")
+  /// Tracked values of the offer at the last sync, to tell an upstream change from a local one.
+  tourinsoftSnapshot             Json?                   @map("tourinsoft_snapshot")
+  tourinsoftChanges              TourinsoftChange[]
   featured                       Boolean                 @default(false)
   accessible                     Boolean                 @default(false)
   published                      Boolean                 @default(false)
@@ -523,4 +529,36 @@ model QualityIssue {
   @@index([code])
   @@index([severity, dismissedAt])
   @@map("quality_issues")
+}
+
+enum TourinsoftChangeStatus {
+  PENDING
+  ACCEPTED
+  KEPT
+}
+
+/// An upstream change to a field the editor had changed, waiting for an editor's choice.
+/// Values are display strings (lib/tourinsoft/tracked-fields); at most one PENDING per field.
+model TourinsoftChange {
+  id             String                 @id @default(cuid())
+  eventId        String                 @map("event_id")
+  event          Event                  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  field          String
+  /// Tourinsoft's value before the change, when known.
+  previousValue  String?                @map("previous_value") @db.Text
+  editorValue    String?                @map("editor_value") @db.Text
+  upstreamValue  String?                @map("upstream_value") @db.Text
+  status         TourinsoftChangeStatus @default(PENDING)
+  /// Sync that last saw the change.
+  detectedAt     DateTime               @default(now()) @map("detected_at")
+  resolvedAt     DateTime?              @map("resolved_at")
+  /// Kept as plain text so the trace survives the account.
+  resolvedById   String?                @map("resolved_by_id")
+  resolvedByName String?                @map("resolved_by_name")
+  createdAt      DateTime               @default(now()) @map("created_at")
+  updatedAt      DateTime               @updatedAt @map("updated_at")
+
+  @@index([eventId, status])
+  @@index([status, field])
+  @@map("tourinsoft_changes")
 }

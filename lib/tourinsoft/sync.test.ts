@@ -19,6 +19,7 @@ const {
       update: vi.fn(),
     },
     photo: { deleteMany: vi.fn() },
+    tourinsoftChange: { findMany: vi.fn(), create: vi.fn(), update: vi.fn() },
     syncRun: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
     $transaction: vi.fn(),
   },
@@ -42,6 +43,8 @@ vi.mock("@/lib/rbac", () => ({ requireRole: requireRoleMock }))
 vi.mock("@/lib/revalidate-public", () => ({ expirePublicDataNow: expireNowMock }))
 vi.mock("@/lib/quality/store", () => ({ refreshEventQualitySafely: refreshQualityMock }))
 
+import { mapOffer } from "./map"
+import { encodeTracked } from "./tracked-fields"
 import {
   correctChangedTexts,
   ensureUniqueSlug,
@@ -73,6 +76,7 @@ describe("tourinsoft sync", () => {
     mockPrisma.syncRun.update.mockResolvedValue({})
     mockPrisma.event.findMany.mockResolvedValue([])
     mockPrisma.event.create.mockResolvedValue({ id: "new-1" })
+    mockPrisma.tourinsoftChange.findMany.mockResolvedValue([])
   })
 
   it("creates unknown offers with EN translations and no session", async () => {
@@ -121,6 +125,26 @@ describe("tourinsoft sync", () => {
 
   type Locks = { pricingTypeSetByEditor?: boolean; childrenPricingTypeSetByEditor?: boolean }
 
+  // The stored event as the previous sync left it: the feed's values, untouched.
+  const storedEvent = (source: TourinsoftOffer, changes: Record<string, unknown> = {}) => {
+    const { photos: _photos, slug: _slug, ...mapped } = mapOffer(source)
+    return {
+      id: "e1",
+      ...mapped,
+      titleEn: null,
+      descriptionEn: null,
+      pricingEn: null,
+      sourceTitleFr: mapped.titleFr,
+      sourceDescriptionFr: mapped.descriptionFr,
+      textsCorrectedAt: null,
+      editorEditedFields: [],
+      pricingTypeSetByEditor: false,
+      childrenPricingTypeSetByEditor: false,
+      tourinsoftSnapshot: encodeTracked(mapOffer(source)),
+      ...changes,
+    }
+  }
+
   const syncChangedOffer = async (
     { pricingTypeSetByEditor = false, childrenPricingTypeSetByEditor = false }: Locks = {},
     Tarifs: TourinsoftOffer["Tarifs"] = [
@@ -130,19 +154,13 @@ describe("tourinsoft sync", () => {
     mockPrisma.event.findMany.mockResolvedValueOnce([
       { id: "e1", tourinsoftId: "FMA1", tourinsoftUpdatedAt: new Date("2026-10-01T00:00:00") },
     ])
-    mockPrisma.event.findUniqueOrThrow.mockResolvedValue({
-      pricingTypeSetByEditor,
-      childrenPricingTypeSetByEditor,
-      titleFr: "Canon",
-      titleEn: null,
-      descriptionFr: "Description de Canon",
-      descriptionEn: null,
-      pricingFr: null,
-      pricingEn: null,
-      sourceTitleFr: "Canon",
-      sourceDescriptionFr: "Description de Canon",
-      textsCorrectedAt: null,
-    })
+    mockPrisma.event.findUniqueOrThrow.mockResolvedValue(
+      storedEvent(offer("FMA1", "Canon"), {
+        pricingTypeSetByEditor,
+        childrenPricingTypeSetByEditor,
+        pricingFr: null,
+      })
+    )
     mockPrisma.$transaction.mockResolvedValue([])
     await runTourinsoftSync({
       trigger: "cron",
@@ -183,24 +201,14 @@ describe("tourinsoft sync", () => {
     })
   })
 
-  const unknownPricing = {
-    pricingType: "UNKNOWN",
-    pricingTypeSetByEditor: false,
-    childrenPricingType: "UNKNOWN",
-    childrenPricingTypeSetByEditor: false,
-    childrenPriceMin: null,
-    childrenPriceMax: null,
-  }
+  const unchangedOffer = (changes: Record<string, unknown> = {}) => ({
+    ...storedEvent(offer("FMA1", "Canon"), changes),
+    tourinsoftId: "FMA1",
+    tourinsoftUpdatedAt: new Date("2026-11-02T00:00:00"),
+  })
 
   it("skips unchanged offers and never deletes or unpublishes events", async () => {
-    mockPrisma.event.findMany.mockResolvedValue([
-      {
-        id: "e1",
-        tourinsoftId: "FMA1",
-        tourinsoftUpdatedAt: new Date("2026-11-02T00:00:00"),
-        ...unknownPricing,
-      },
-    ])
+    mockPrisma.event.findMany.mockResolvedValue([unchangedOffer()])
     const result = await runTourinsoftSync({
       trigger: "cron",
       fetchOffers: async () => [offer("FMA1", "Canon")],
@@ -212,14 +220,7 @@ describe("tourinsoft sync", () => {
 
   it("refreshes the prices of an unchanged offer, respecting editor choices", async () => {
     mockPrisma.event.findMany.mockResolvedValue([
-      {
-        id: "e1",
-        tourinsoftId: "FMA1",
-        tourinsoftUpdatedAt: new Date("2026-11-02T00:00:00"),
-        ...unknownPricing,
-        pricingType: "PAID",
-        pricingTypeSetByEditor: true,
-      },
+      unchangedOffer({ pricingType: "PAID", pricingTypeSetByEditor: true }),
     ])
     const result = await runTourinsoftSync({
       trigger: "cron",
@@ -231,6 +232,187 @@ describe("tourinsoft sync", () => {
       data: { childrenPricingType: "PAID", childrenPriceMin: 5, childrenPriceMax: 5 },
     })
     expect(refreshQualityMock).toHaveBeenCalledWith("e1")
+  })
+
+  it("seeds the baseline of an old event from an unchanged offer", async () => {
+    mockPrisma.event.findMany.mockResolvedValue([
+      unchangedOffer({ tourinsoftSnapshot: null, city: "Caen-la-Mer", titleFr: "Canon corrigé" }),
+    ])
+    await runTourinsoftSync({ trigger: "cron", fetchOffers: async () => [offer("FMA1", "Canon")] })
+    expect(mockPrisma.event.update).toHaveBeenCalledWith({
+      where: { id: "e1" },
+      data: {
+        tourinsoftSnapshot: encodeTracked(mapOffer(offer("FMA1", "Canon"))),
+        // The title differs because of proofreading, not of an editor: not marked here.
+        editorEditedFields: ["city"],
+      },
+    })
+  })
+})
+
+describe("editor-owned fields", () => {
+  const changedSync = async (stored: Record<string, unknown>, upstream: TourinsoftOffer) => {
+    mockPrisma.event.findMany.mockResolvedValueOnce([
+      { id: "e1", tourinsoftId: "FMA1", tourinsoftUpdatedAt: new Date("2026-10-01T00:00:00") },
+    ])
+    mockPrisma.event.findUniqueOrThrow.mockResolvedValue(stored)
+    mockPrisma.$transaction.mockResolvedValue([])
+    await runTourinsoftSync({ trigger: "cron", fetchOffers: async () => [upstream] })
+    return mockPrisma.event.update.mock.calls[0][0].data
+  }
+
+  const base = offer("FMA1", "Canon", "2026-10-01T00:00:00")
+  const stored = (changes: Record<string, unknown> = {}) => {
+    const { photos: _photos, slug: _slug, ...mapped } = mapOffer(base)
+    return {
+      id: "e1",
+      ...mapped,
+      titleEn: "EN Canon",
+      descriptionEn: "EN Description de Canon",
+      pricingEn: null,
+      sourceTitleFr: mapped.titleFr,
+      sourceDescriptionFr: mapped.descriptionFr,
+      textsCorrectedAt: null,
+      editorEditedFields: [],
+      pricingTypeSetByEditor: false,
+      childrenPricingTypeSetByEditor: false,
+      tourinsoftSnapshot: encodeTracked(mapOffer(base)),
+      ...changes,
+    }
+  }
+  const moved = (changes: Partial<TourinsoftOffer>): TourinsoftOffer => ({
+    ...base,
+    Updated: "2026-11-05T10:00:00",
+    ...changes,
+  })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    translateTextMock.mockImplementation(async (text: string) => `EN ${text}`)
+    correctMock.mockImplementation(async (texts: { title: string; description: string }) => texts)
+    mockPrisma.syncRun.findFirst.mockResolvedValue(null)
+    mockPrisma.syncRun.create.mockResolvedValue({ id: "run-1" })
+    mockPrisma.syncRun.update.mockResolvedValue({})
+    mockPrisma.tourinsoftChange.findMany.mockResolvedValue([])
+  })
+
+  it("keeps updating fields the editor never touched", async () => {
+    const data = await changedSync(
+      stored(),
+      moved({
+        LieuPrincipals: [{ Adresse1: "Abbaye", Codepostal: "14000", Lieuprincipal: "CAEN" }],
+      })
+    )
+    expect(data.location).toBe("Abbaye")
+    expect(mockPrisma.tourinsoftChange.create).not.toHaveBeenCalled()
+  })
+
+  it("holds an edited field and records the upstream change", async () => {
+    const data = await changedSync(
+      stored({ location: "Château ducal", editorEditedFields: ["location"] }),
+      moved({
+        LieuPrincipals: [{ Adresse1: "Abbaye", Codepostal: "14000", Lieuprincipal: "CAEN" }],
+      })
+    )
+    expect(data.location).toBe("Château ducal")
+    expect(data.tourinsoftSnapshot.location).toBe("Abbaye")
+    expect(mockPrisma.tourinsoftChange.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        eventId: "e1",
+        field: "location",
+        previousValue: "Château",
+        editorValue: "Château ducal",
+        upstreamValue: "Abbaye",
+      }),
+    })
+  })
+
+  it("updates the waiting change instead of adding a second one", async () => {
+    mockPrisma.tourinsoftChange.findMany.mockResolvedValue([{ id: "c1", field: "location" }])
+    await changedSync(
+      stored({ location: "Château ducal", editorEditedFields: ["location"] }),
+      moved({
+        LieuPrincipals: [{ Adresse1: "Abbaye", Codepostal: "14000", Lieuprincipal: "CAEN" }],
+      })
+    )
+    expect(mockPrisma.tourinsoftChange.create).not.toHaveBeenCalled()
+    expect(mockPrisma.tourinsoftChange.update).toHaveBeenCalledWith({
+      where: { id: "c1" },
+      data: expect.objectContaining({ editorValue: "Château ducal", upstreamValue: "Abbaye" }),
+    })
+  })
+
+  it("stays quiet when only other fields changed upstream", async () => {
+    const data = await changedSync(
+      stored({ location: "Château ducal", editorEditedFields: ["location"] }),
+      moved({ GmapLatitude: "49.19" })
+    )
+    expect(data.location).toBe("Château ducal")
+    expect(data.latitude).toBe(49.19)
+    expect(mockPrisma.tourinsoftChange.create).not.toHaveBeenCalled()
+  })
+
+  it("closes a waiting change once the editor has the feed's value", async () => {
+    mockPrisma.tourinsoftChange.findMany.mockResolvedValue([{ id: "c1", field: "location" }])
+    await changedSync(
+      stored({ location: "Abbaye", editorEditedFields: ["location"] }),
+      moved({
+        LieuPrincipals: [{ Adresse1: "Abbaye", Codepostal: "14000", Lieuprincipal: "CAEN" }],
+      })
+    )
+    expect(mockPrisma.tourinsoftChange.update).toHaveBeenCalledWith({
+      where: { id: "c1" },
+      data: expect.objectContaining({
+        status: "ACCEPTED",
+        resolvedByName: "Synchronisation Tourinsoft",
+      }),
+    })
+  })
+
+  it("keeps an edited title and its English copy, and moves the source on", async () => {
+    const data = await changedSync(
+      stored({ titleFr: "Le canon de Caen", editorEditedFields: ["titleFr"] }),
+      moved({ NomOffre: "Canon 2027" })
+    )
+    expect(data).toMatchObject({ titleFr: "Le canon de Caen", sourceTitleFr: "Canon 2027" })
+    expect(data).not.toHaveProperty("titleEn")
+    expect(correctMock).not.toHaveBeenCalled()
+    expect(mockPrisma.tourinsoftChange.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        field: "titleFr",
+        editorValue: "Le canon de Caen",
+        upstreamValue: "Canon 2027",
+      }),
+    })
+  })
+
+  it("asks instead of overwriting fields without a baseline", async () => {
+    const data = await changedSync(
+      stored({ tourinsoftSnapshot: null, city: "Caen-la-Mer" }),
+      moved({ GmapLatitude: "49.19" })
+    )
+    // Before the first baseline, a difference may be an old local edit: nothing is lost.
+    expect(data).toMatchObject({ city: "Caen-la-Mer", latitude: 49.18 })
+    const fields = mockPrisma.tourinsoftChange.create.mock.calls.map((call) => call[0].data.field)
+    expect(fields).toEqual(["city", "coordinates"])
+    expect(mockPrisma.tourinsoftChange.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ field: "city", previousValue: null, upstreamValue: "Caen" }),
+    })
+  })
+
+  it("records a pricing change against an editor's lock", async () => {
+    const data = await changedSync(
+      stored({ pricingType: "PAID", pricingTypeSetByEditor: true }),
+      moved({ Tarifs: [{ Intituletarifs: { ThesCode: "GRAT", ThesLibelle: "Gratuit" } }] })
+    )
+    expect(data).not.toHaveProperty("pricingType")
+    expect(mockPrisma.tourinsoftChange.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        field: "pricingType",
+        editorValue: "PAID",
+        upstreamValue: "FREE",
+      }),
+    })
   })
 })
 

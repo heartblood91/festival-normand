@@ -9,6 +9,7 @@ import { isSuggestionField, SEVERITIES, suggestionData } from "@/lib/quality/fie
 import { detectIssues } from "@/lib/quality/rules"
 import { refreshAllQuality, refreshEventQuality } from "@/lib/quality/store"
 import { getEditionSettings } from "@/lib/queries/edition"
+import { markEditorEdited } from "@/lib/tourinsoft/changes"
 
 export type QualityActionResult = { success: boolean; message: string }
 
@@ -231,6 +232,8 @@ export const applyQualitySuggestions = async (ids: string[]): Promise<QualityAct
         where: { id: event.id },
         data: suggestionData(field, current.suggestion),
       })
+      // An editor's fix: the Tourinsoft sync must not undo it.
+      await markEditorEdited(event.id, [field])
       await refreshEventQuality(event.id)
       applied++
       eventIds.add(event.id)

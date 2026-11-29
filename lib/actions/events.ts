@@ -4,6 +4,7 @@ import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
 import { prisma } from "@/lib/prisma"
 import { requireRole } from "@/lib/rbac"
 import { refreshEventQualitySafely } from "@/lib/quality/store"
+import { planEditorSave, TRACKED_SELECT } from "@/lib/tourinsoft/changes"
 import { eventSchema, type EventFormData } from "@/lib/schemas/event"
 import { searchEventIds } from "@/lib/search"
 import type { AdminEventListItem } from "@/lib/types/admin"
@@ -177,7 +178,7 @@ export const createEvent = async (formData: FormData): Promise<EventActionResult
 
 export const updateEvent = async (id: string, formData: FormData): Promise<EventActionResult> => {
   try {
-    await requireRole("EDITOR")
+    const user = await requireRole("EDITOR")
     const raw = extractFormData(formData)
     const result = eventSchema.safeParse(raw)
 
@@ -206,10 +207,43 @@ export const updateEvent = async (id: string, formData: FormData): Promise<Event
     // Check if publishing state changed
     const current = await prisma.event.findUnique({
       where: { id },
-      select: { published: true, pricingType: true, childrenPricingType: true },
+      select: { published: true, ...TRACKED_SELECT },
     })
     const isPublishing = !current?.published && data.published
     const isUnpublishing = current?.published && !data.published
+
+    const pricingType = pricingTypeUpdate(data.pricingType, current)
+    const childrenPricingType = childrenPricingTypeUpdate(data.childrenPricingType, current)
+    // Fields the editor changed stop following Tourinsoft (lib/tourinsoft/tracked-fields).
+    const edits = current
+      ? await planEditorSave({
+          eventId: id,
+          current,
+          next: {
+            titleFr: data.titleFr,
+            descriptionFr: data.descriptionFr,
+            location: data.location,
+            city: data.city,
+            postalCode: data.postalCode,
+            department: data.department,
+            latitude: data.latitude ?? null,
+            longitude: data.longitude ?? null,
+            dateStart: new Date(data.dateStart),
+            dateEnd: data.dateEnd ? new Date(data.dateEnd) : null,
+            timeStart: data.timeStart || null,
+            timeEnd: data.timeEnd || null,
+            pricingFr: data.pricingFr || null,
+            pricingType: pricingType.pricingType ?? current.pricingType,
+            childrenPricingType:
+              childrenPricingType.childrenPricingType ?? current.childrenPricingType,
+            organizer: data.organizer || null,
+            email: data.email || null,
+            phone: data.phone || null,
+            website: data.website || null,
+          },
+          submittedDays: { dateStart: data.dateStart, dateEnd: data.dateEnd ?? "" },
+        })
+      : null
 
     const event = await prisma.event.update({
       where: { id },
@@ -230,8 +264,9 @@ export const updateEvent = async (id: string, formData: FormData): Promise<Event
         timeEnd: data.timeEnd || null,
         pricingFr: data.pricingFr || null,
         pricingEn: data.pricingEn || null,
-        ...pricingTypeUpdate(data.pricingType, current),
-        ...childrenPricingTypeUpdate(data.childrenPricingType, current),
+        ...pricingType,
+        ...childrenPricingType,
+        ...(edits ? { editorEditedFields: edits.editorEditedFields } : {}),
         organizer: data.organizer || null,
         email: data.email || null,
         phone: data.phone || null,
@@ -257,6 +292,7 @@ export const updateEvent = async (id: string, formData: FormData): Promise<Event
       },
     })
 
+    await edits?.commit(user)
     revalidateEvents([event.slug])
     await refreshEventQualitySafely(event.id)
 

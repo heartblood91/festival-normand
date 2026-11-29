@@ -1,22 +1,24 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
-const { mockPrisma, mockRequireRole, mockUpdateTag, mockRefreshQuality } = vi.hoisted(() => ({
-  mockRefreshQuality: vi.fn(),
-  mockUpdateTag: vi.fn(),
-  mockPrisma: {
-    event: {
-      findMany: vi.fn(),
-      findUnique: vi.fn(),
-      findFirst: vi.fn(),
-      create: vi.fn(),
-      update: vi.fn(),
-      updateMany: vi.fn(),
-      count: vi.fn(),
+const { mockPrisma, mockRequireRole, mockUpdateTag, mockRefreshQuality, mockPlanEditorSave } =
+  vi.hoisted(() => ({
+    mockPlanEditorSave: vi.fn(),
+    mockRefreshQuality: vi.fn(),
+    mockUpdateTag: vi.fn(),
+    mockPrisma: {
+      event: {
+        findMany: vi.fn(),
+        findUnique: vi.fn(),
+        findFirst: vi.fn(),
+        create: vi.fn(),
+        update: vi.fn(),
+        updateMany: vi.fn(),
+        count: vi.fn(),
+      },
+      $queryRawUnsafe: vi.fn().mockResolvedValue([]),
     },
-    $queryRawUnsafe: vi.fn().mockResolvedValue([]),
-  },
-  mockRequireRole: vi.fn(),
-}))
+    mockRequireRole: vi.fn(),
+  }))
 
 // Default: an authenticated EDITOR. Implementation survives clearAllMocks.
 mockRequireRole.mockResolvedValue({
@@ -33,6 +35,11 @@ vi.mock("@/lib/rbac", () => ({
 }))
 
 vi.mock("@/lib/quality/store", () => ({ refreshEventQualitySafely: mockRefreshQuality }))
+// The markers have their own tests (lib/tourinsoft/changes.test.ts).
+vi.mock("@/lib/tourinsoft/changes", () => ({
+  TRACKED_SELECT: {},
+  planEditorSave: mockPlanEditorSave,
+}))
 
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
@@ -162,8 +169,32 @@ describe("createEvent", () => {
 })
 
 describe("updateEvent", () => {
+  const commit = vi.fn()
+
   beforeEach(() => {
     vi.clearAllMocks()
+    mockPlanEditorSave.mockResolvedValue({ editorEditedFields: [], changed: [], commit })
+  })
+
+  it("marks the fields the editor changed and settles waiting Tourinsoft changes", async () => {
+    mockPrisma.event.findFirst.mockResolvedValue(null)
+    mockPrisma.event.findUnique.mockResolvedValue({ published: true, pricingType: "UNKNOWN" })
+    mockPrisma.event.update.mockResolvedValue({ id: "test-id", slug: "x" })
+    mockPlanEditorSave.mockResolvedValue({
+      editorEditedFields: ["city"],
+      changed: ["city"],
+      commit,
+    })
+
+    await updateEvent("test-id", createFormData(validEventData))
+    expect(mockPlanEditorSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventId: "test-id",
+        next: expect.objectContaining({ city: validEventData.city }),
+      })
+    )
+    expect(mockPrisma.event.update.mock.calls[0][0].data.editorEditedFields).toEqual(["city"])
+    expect(commit).toHaveBeenCalledWith(expect.objectContaining({ id: "admin-1", name: "Admin" }))
   })
 
   it("updates event successfully", async () => {

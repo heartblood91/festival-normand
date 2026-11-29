@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
-const { mockPrisma, mockRequireRole, mockRefresh, mockRefreshAll, mockUpdateTag } = vi.hoisted(
-  () => ({
+const { mockPrisma, mockRequireRole, mockRefresh, mockRefreshAll, mockUpdateTag, mockMark } =
+  vi.hoisted(() => ({
     mockPrisma: {
       qualityIssue: { findMany: vi.fn(), updateMany: vi.fn() },
       event: { update: vi.fn() },
@@ -10,8 +10,8 @@ const { mockPrisma, mockRequireRole, mockRefresh, mockRefreshAll, mockUpdateTag 
     mockRefresh: vi.fn(),
     mockRefreshAll: vi.fn(),
     mockUpdateTag: vi.fn(),
-  })
-)
+    mockMark: vi.fn(),
+  }))
 
 vi.mock("@/lib/prisma", () => ({ prisma: mockPrisma }))
 vi.mock("@/lib/rbac", () => ({ requireRole: mockRequireRole }))
@@ -22,6 +22,7 @@ vi.mock("@/lib/quality/store", () => ({
 vi.mock("@/lib/queries/edition", () => ({
   getEditionSettings: async () => ({ year: 2027, dateStart: "2027-05-21", dateEnd: "2027-05-23" }),
 }))
+vi.mock("@/lib/tourinsoft/changes", () => ({ markEditorEdited: mockMark }))
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: mockUpdateTag }))
 
 import {
@@ -125,6 +126,9 @@ describe("quality actions", () => {
     })
     expect(mockRefresh).toHaveBeenCalledWith("e1")
     expect(mockUpdateTag).toHaveBeenCalledWith("events")
+    // Fixed fields become the editor's, so the Tourinsoft sync keeps them.
+    expect(mockMark).toHaveBeenCalledWith("e1", ["city"])
+    expect(mockMark).toHaveBeenCalledWith("e1", ["website"])
   })
 
   it("skips titles and issues the event no longer has", async () => {
