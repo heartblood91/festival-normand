@@ -5,21 +5,12 @@ import { useLocale, useTranslations } from "next-intl"
 import mapboxgl from "mapbox-gl"
 import "mapbox-gl/dist/mapbox-gl.css"
 import { mapboxLocale } from "@/lib/map/mapbox-locale"
+import { MAP_COLORS } from "@/lib/map/colors"
 import { formatEventDate } from "@/lib/utils/format-date"
 import type { MapEventItem } from "@/lib/queries/events"
 import { isInNormandyBounds, NORMANDY_LNG_LAT_BOUNDS } from "@/lib/geo/normandy"
 import { formatCity } from "@/lib/text/title-case"
 import { Notice } from "@/components/editorial/notice"
-
-// Mapbox paints on a canvas and popups are raw HTML: the site tokens are repeated here.
-const MAP_COLORS = {
-  amber: "#f0904a",
-  ink: "#0f172a",
-  cream: "#f4ebd9",
-  bone: "#dcd4be",
-  panel: "#121a30",
-  panelBorder: "rgba(240,144,74,.35)",
-}
 
 type EventsMapProps = {
   events: MapEventItem[]

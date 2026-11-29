@@ -290,11 +290,12 @@ html {
 .pel-map-target:focus-visible > span {
   transform: scale(1.3);
   box-shadow:
-    0 0 0 4px rgba(245, 158, 11, 0.35),
-    0 0 18px 2px rgba(245, 158, 11, 0.6) !important;
+    0 0 0 4px rgba(240, 144, 74, 0.35),
+    0 0 18px 2px rgba(240, 144, 74, 0.6) !important;
 }
+/* Cream, not amber: the ring must stand apart from the amber dot it surrounds (3:1 on the tiles). */
 .pel-map-target:focus-visible {
-  outline: 2px solid #f59e0b;
+  outline: 2px solid var(--ed-cream);
   outline-offset: 2px;
   border-radius: 9999px;
 }
@@ -438,18 +439,18 @@ html {
   overflow: hidden;
 }
 .mapboxgl-popup-close-button {
-  color: #94a3b8 !important;
+  color: #dcd4be !important;
   font-size: 18px !important;
   right: 4px !important;
   top: 4px !important;
   z-index: 10;
 }
 .mapboxgl-popup-close-button:hover {
-  color: #f59e0b !important;
+  color: #f0904a !important;
   background: transparent !important;
 }
 .mapboxgl-popup-tip {
-  border-top-color: #1e293b !important;
+  border-top-color: #121a30 !important;
 }
 /* Programme map popup (events-map.tsx): square, site palette */
 .pel-popup .mapboxgl-popup-content {

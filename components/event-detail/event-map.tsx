@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react"
 import mapboxgl from "mapbox-gl"
 import "mapbox-gl/dist/mapbox-gl.css"
 import { mapboxLocale } from "@/lib/map/mapbox-locale"
+import { MAP_COLORS } from "@/lib/map/colors"
 import { buildMarker, popupHtml } from "@/lib/map/markers"
 import { distanceKm } from "@/lib/geo/distance"
 
@@ -84,19 +85,17 @@ const EventMap = ({
     const suggested = new Set(suggestions.map((n) => n.slug))
     neighbours
       .filter((n) => !suggested.has(n.slug))
-      .forEach((n) =>
-        addNeighbour(n, buildMarker(n.title, "rgba(245,158,11,0.55)", 10, "rgba(15,23,42,0.8)"))
-      )
+      .forEach((n) => addNeighbour(n, buildMarker(n.title, MAP_COLORS.amber, 10, MAP_COLORS.ink)))
     suggestions.forEach((n, index) =>
       addNeighbour(
         n,
-        buildMarker(n.title, "#f59e0b", 24, "rgba(255,255,255,0.9)", String(index + 1))
+        buildMarker(n.title, MAP_COLORS.amber, 24, MAP_COLORS.cream, String(index + 1))
       )
     )
 
-    // Current event — bigger red marker
+    // Current event: the biggest marker, cream inside an amber ring, so it reads apart from the suggestions
     new mapboxgl.Marker({
-      element: buildMarker(`${title} — ${labels.venue}`, "#ef4444", 30, "#fff"),
+      element: buildMarker(`${title} — ${labels.venue}`, MAP_COLORS.cream, 30, MAP_COLORS.amber),
     })
       .setLngLat([longitude, latitude])
       .setPopup(

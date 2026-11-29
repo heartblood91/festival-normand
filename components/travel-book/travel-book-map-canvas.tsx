@@ -5,6 +5,7 @@ import mapboxgl from "mapbox-gl"
 import "mapbox-gl/dist/mapbox-gl.css"
 import { useLocale, useTranslations } from "next-intl"
 import { mapboxLocale } from "@/lib/map/mapbox-locale"
+import { MAP_COLORS } from "@/lib/map/colors"
 import { buildMarker, popupHtml } from "@/lib/map/markers"
 
 export type MapStop = {
@@ -16,8 +17,6 @@ export type MapStop = {
   latitude: number
   longitude: number
 }
-
-const PIN_COLOR = "#f0904a"
 
 const samePlace = (stop: MapStop) => `${stop.latitude.toFixed(5)},${stop.longitude.toFixed(5)}`
 
@@ -65,9 +64,9 @@ export const TravelBookMapCanvas = ({ stops }: { stops: MapStop[] }) => {
       new mapboxgl.Marker({
         element: buildMarker(
           group.map((stop) => stop.title).join(" ; "),
-          PIN_COLOR,
+          MAP_COLORS.amber,
           size,
-          "#fff",
+          MAP_COLORS.cream,
           label
         ),
       })
