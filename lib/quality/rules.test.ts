@@ -217,6 +217,10 @@ describe("detectIssues", () => {
       expect(codes({ pricingType: "UNKNOWN" })).toEqual(["PRICING_UNKNOWN"])
       expect(codes({ pricingType: "UNKNOWN", pricingFr: "5 €" })).toEqual(["PRICING_TYPE_UNSET"])
     })
+
+    it("only advises on an unknown price", () => {
+      expect(issue({ pricingType: "UNKNOWN" }, "PRICING_UNKNOWN")?.severity).toBe("INFO")
+    })
   })
 
   describe("contact", () => {
@@ -249,6 +253,10 @@ describe("detectIssues", () => {
     it("asks for a picture and its text alternative", () => {
       expect(codes({ coverImage: null })).toEqual(["COVER_MISSING"])
       expect(codes({ coverImageAltFr: " " })).toEqual(["COVER_ALT_MISSING"])
+    })
+
+    it("only advises on a missing text alternative", () => {
+      expect(issue({ coverImageAltFr: null }, "COVER_ALT_MISSING")?.severity).toBe("INFO")
     })
   })
 

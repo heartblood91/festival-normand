@@ -85,7 +85,9 @@ export const QUALITY_RULES = {
     labelFr: "Date hors de l'édition",
   },
   TIME_MISSING: { severity: "INFO", field: "timeStart", labelFr: "Horaire non renseigné" },
-  PRICING_UNKNOWN: { severity: "WARNING", field: "pricingType", labelFr: "Tarif inconnu" },
+  // Advice only (product decision): hundreds of v1 events have no price, and the
+  // count drowned the real errors.
+  PRICING_UNKNOWN: { severity: "INFO", field: "pricingType", labelFr: "Tarif inconnu" },
   PRICING_TYPE_UNSET: {
     severity: "INFO",
     field: "pricingType",
@@ -96,8 +98,9 @@ export const QUALITY_RULES = {
   PHONE_INVALID: { severity: "INFO", field: "phone", labelFr: "Téléphone invalide" },
   WEBSITE_INVALID: { severity: "WARNING", field: "website", labelFr: "Adresse du site invalide" },
   COVER_MISSING: { severity: "WARNING", field: "coverImage", labelFr: "Image absente" },
+  // Advice on the overview; publishing with a cover still requires it (publishBlocker).
   COVER_ALT_MISSING: {
-    severity: "ERROR",
+    severity: "INFO",
     field: "coverImageAltFr",
     labelFr: "Texte alternatif absent",
   },
