@@ -49,6 +49,29 @@ test.describe("Event page v2", () => {
     await expect(essential(page, "Accessibilité")).toHaveText("Non renseignée")
   })
 
+  test("at 1366×768 a two-line title and the whole essentials line fit above the fold", async ({
+    page,
+  }) => {
+    const event = await create({
+      startInDays: 20,
+      lengthDays: 2,
+      images: PHOTOS,
+      title: "Visite nocturne aux lanternes de l'Abbaye aux Hommes et de ses jardins",
+    })
+    await page.setViewportSize({ width: 1366, height: 768 })
+    await page.goto(event.url)
+    const title = page.getByRole("heading", { level: 1 })
+    const lineHeight = await title.evaluate((h1) => parseFloat(getComputedStyle(h1).lineHeight))
+    expect(Math.round((await title.boundingBox())!.height / lineHeight)).toBe(2)
+
+    const values = page.getByTestId("event-essentials").locator("dd")
+    await expect(values).toHaveCount(4)
+    for (const value of await values.all()) {
+      const box = await value.boundingBox()
+      expect(box!.y + box!.height).toBeLessThanOrEqual(768)
+    }
+  })
+
   test("the price never shows an unknown price as free", async ({ page }) => {
     const free = await create({
       startInDays: 20,

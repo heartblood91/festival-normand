@@ -171,8 +171,10 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
       </nav>
 
       <article className="pb-20 font-sans md:pb-24">
-        {/* Photo first: the place is what visitors recognise. Credits stay visible on every photo. */}
-        <figure className="relative mt-4 aspect-[16/10] w-full overflow-hidden sm:aspect-[2/1] md:mt-4 md:aspect-auto md:h-[clamp(240px,34vh,520px)]">
+        {/* Photo first: the place is what visitors recognise. Credits stay visible on every photo.
+            From lg the photo yields to the window height, so a two-line title and the essentials
+            (when, where, price, access) still fit above the fold at 1366×768. */}
+        <figure className="relative mt-4 aspect-[16/10] w-full overflow-hidden sm:aspect-[2/1] md:mt-4 md:aspect-auto md:h-[clamp(240px,34vh,520px)] lg:h-[clamp(200px,min(34vh,calc(100svh-548px)),520px)]">
           <Image
             src={hero.url}
             alt={hero.alt}

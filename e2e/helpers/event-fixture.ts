@@ -12,6 +12,8 @@ type EventFixture = {
   /** Children's amount in euros, shown when the children's price is PAID. */
   childrenPrice?: number | null
   images?: string[]
+  /** Defaults to a short unique title. */
+  title?: string
 }
 
 /**
@@ -26,6 +28,7 @@ export const createEvent = async ({
   childrenPricingType = "UNKNOWN",
   childrenPrice = null,
   images = [],
+  title,
 }: EventFixture) => {
   const id = `e2e${randomUUID().replaceAll("-", "")}`
   const slug = `e2e-${id.slice(3, 15)}`
@@ -49,7 +52,7 @@ export const createEvent = async ({
     [
       id,
       slug,
-      `Visite e2e ${id.slice(3, 9)}`,
+      title ?? `Visite e2e ${id.slice(3, 9)}`,
       startInDays,
       lengthDays,
       images[0] ?? null,
