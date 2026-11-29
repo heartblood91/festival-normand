@@ -103,6 +103,6 @@ test.describe("motion: allowed", () => {
     await expect.poll(() => dot.evaluate((e) => getComputedStyle(e).transform)).not.toBe("none")
     await expect
       .poll(() => dot.evaluate((e) => getComputedStyle(e).boxShadow))
-      .toContain("rgba(245, 158, 11")
+      .toContain("rgba(240, 144, 74")
   })
 })
