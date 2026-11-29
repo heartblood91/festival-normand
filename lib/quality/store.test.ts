@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
+import { Prisma } from "@prisma/client"
 
 const { mockPrisma } = vi.hoisted(() => {
   const mockPrisma = {
@@ -146,5 +147,27 @@ describe("refreshAllQuality", () => {
       issues: 3,
       byCode: { CITY_SPELLING: 1, DUPLICATE: 2 },
     })
+  })
+
+  it("skips an event deleted during the scan instead of failing the whole run", async () => {
+    vi.clearAllMocks()
+    mockPrisma.event.findMany.mockResolvedValue([event, { ...event, id: "e2", city: "Bayeux" }])
+    mockPrisma.qualityIssue.findMany.mockResolvedValue([])
+    mockPrisma.qualityIssue.create.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError("foreign key", {
+        code: "P2003",
+        clientVersion: "7",
+      })
+    )
+    const result = await refreshAllQuality()
+    expect(result).toEqual({ events: 1, issues: 1, byCode: { DUPLICATE: 1 } })
+  })
+
+  it("still fails on other database errors", async () => {
+    vi.clearAllMocks()
+    mockPrisma.event.findMany.mockResolvedValue([event])
+    mockPrisma.qualityIssue.findMany.mockResolvedValue([])
+    mockPrisma.qualityIssue.create.mockRejectedValueOnce(new Error("db down"))
+    await expect(refreshAllQuality()).rejects.toThrow("db down")
   })
 })
