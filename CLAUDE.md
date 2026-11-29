@@ -72,7 +72,7 @@ Public site (night palette, tokens in `app/globals.css`):
 
 - All admin server actions (`lib/actions/{events,news,partners,pages,edition,department-settings,
 ai-publish,translate,registration-links,recovery,text-correction,surveys,gallery,reviews,community,
-site-settings}.ts`) call `requireRole("EDITOR")`
+site-settings,quality}.ts`) call `requireRole("EDITOR")`
   first — `"use server"` exposes them as public HTTP endpoints, so the guard is
   the real authorization boundary (middleware only protects page navigation).
   `lib/actions/users.ts` requires `ADMIN`. Keep this invariant when adding new
@@ -100,6 +100,10 @@ site-settings}.ts`) call `requireRole("EDITOR")`
 - `/admin/stats` calls `requireRole("EDITOR")` itself. Its PostHog reader
   (`lib/analytics/posthog-stats.ts`) uses a server-only personal key
   (`POSTHOG_PERSONAL_API_KEY`, read scope); never expose it with a `NEXT_PUBLIC_` prefix.
+- Content quality (`lib/quality/`): `lib/actions/quality.ts` applies only the suggestion the
+  rule engine recomputes on the current event (city, postal code, website), never a value
+  sent by the client. Detection (`lib/quality/store.ts`) runs after editor saves and sync
+  writes, and is fail-safe: it must never block a save or a sync.
 - `app/api/upload` checks `getAuthenticatedUser()` and returns 401 for anonymous
   callers before touching storage.
 - `app/media/[key]` is public on purpose: it streams uploaded images from the private
