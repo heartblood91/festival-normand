@@ -319,15 +319,25 @@ export const getProposalsOverview = async (filters: ProposalFilters) => {
       where,
       select: {
         ...PROPOSAL_SELECT,
-        event: { select: { id: true, titleFr: true, city: true, published: true } },
+        event: {
+          select: { id: true, titleFr: true, city: true, department: true, published: true },
+        },
       },
       orderBy: [{ confidence: "desc" }, { createdAt: "asc" }, { id: "asc" }],
-      skip: (Math.max(1, filters.page) - 1) * PAGE_SIZE,
+      skip: (filters.page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
     }),
   ])
-  const fieldTotals = Object.fromEntries(byField.map((row) => [row.field, row._count._all]))
-  return { total, fieldTotals, proposals, pageSize: PAGE_SIZE }
+  const fieldTotals = Object.fromEntries(
+    byField.map((row) => [row.field, row._count._all])
+  ) as Record<string, number>
+  return {
+    total,
+    fieldTotals,
+    proposals,
+    page: filters.page,
+    totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
+  }
 }
 
 export type ProposalsOverview = Awaited<ReturnType<typeof getProposalsOverview>>

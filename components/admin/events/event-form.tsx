@@ -23,7 +23,9 @@ import {
 import { useFormDraft } from "@/components/admin/shared/use-form-draft"
 import { TiptapEditor } from "@/components/admin/tiptap-editor"
 import { EventQualityPanel } from "@/components/admin/quality/event-quality-panel"
+import { EventProposalsPanel } from "@/components/admin/quality/event-proposals-panel"
 import { TourinsoftChangesPanel } from "@/components/admin/tourinsoft/tourinsoft-changes-panel"
+import type { AgentSettings, EventProposal } from "@/lib/actions/quality-agent"
 import type { EventTourinsoftChange } from "@/lib/actions/tourinsoft-changes"
 import { createEvent, updateEvent } from "@/lib/actions/events"
 import { draftKey } from "@/lib/admin/form-draft"
@@ -45,6 +47,7 @@ import type { ThemeOption } from "@/lib/actions/themes"
 import type { FundraisingSuggestionItem } from "@/lib/actions/fundraising"
 import type { EventQualityIssue } from "@/lib/actions/quality"
 import type { SuggestionField } from "@/lib/quality/fields"
+import { isSearchableIssue } from "@/lib/quality/agent/targets"
 import { descriptionToEditorHtml } from "@/lib/events/description"
 import type { Event } from "@prisma/client"
 
@@ -59,6 +62,9 @@ type EventFormProps = {
   qualityIssues?: EventQualityIssue[]
   /** Tourinsoft values waiting on fields the editor changed. */
   tourinsoftChanges?: EventTourinsoftChange[]
+  /** Values the quality assistant found, waiting for the editor. */
+  proposals?: EventProposal[]
+  agentSettings?: AgentSettings
 }
 
 const LOCALE_FIELDS = {
@@ -110,6 +116,8 @@ export const EventForm = ({
   fundraisingSuggestions,
   qualityIssues,
   tourinsoftChanges,
+  proposals,
+  agentSettings,
 }: EventFormProps) => {
   const router = useRouter()
   const locale = useLocale()
@@ -406,6 +414,16 @@ export const EventForm = ({
             issues={qualityIssues}
             onApply={applyQualitySuggestion}
             onRevealFields={() => setFormLocale("fr")}
+          />
+        )}
+
+        {event && proposals && agentSettings && (
+          <EventProposalsPanel
+            eventId={event.id}
+            proposals={proposals}
+            settings={agentSettings}
+            searchableIssues={(qualityIssues ?? []).filter(isSearchableIssue).length}
+            dirty={dirty}
           />
         )}
 

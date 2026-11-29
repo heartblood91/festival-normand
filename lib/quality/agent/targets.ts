@@ -68,6 +68,16 @@ export const AGENT_TARGETS: Record<string, AgentTarget> = {
 
 export const AGENT_CODES = Object.keys(AGENT_TARGETS)
 
+/** An open issue the assistant looks for; a rule's own suggestion is applied without it. */
+export const isSearchableIssue = (issue: {
+  code: string
+  suggestion: string | null
+  dismissedAt: Date | null
+}) => {
+  const target = AGENT_TARGETS[issue.code]
+  return Boolean(target) && !issue.dismissedAt && !(target.unlessSuggested && issue.suggestion)
+}
+
 /** Named sources that are not a web page. */
 export const SHEET_SOURCE = "Fiche de l'événement"
 export const COMMUNES_SOURCE = "Liste officielle des communes"
@@ -84,3 +94,10 @@ export const formatProposalValue = (field: string, value: string | null): string
 }
 
 export const isWebSource = (source: string) => /^https?:\/\//.test(source)
+
+/** Confidence in words, for editors who do not read probabilities. */
+export const confidenceLabel = (confidence: number) =>
+  confidence >= 0.8 ? "élevée" : confidence >= 0.6 ? "moyenne" : "faible"
+
+export const NO_AI_EXPLANATION =
+  "L'assistant IA n'est pas configuré (clé OpenRouter absente) : seule la liste officielle des communes est consultée. Les autres champs demandent une clé OPENROUTER_API_KEY sur le serveur."

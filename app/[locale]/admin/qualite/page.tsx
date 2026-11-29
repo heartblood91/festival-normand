@@ -8,12 +8,23 @@ import {
   countPendingTourinsoftChanges,
   getTourinsoftChangesOverview,
 } from "@/lib/actions/tourinsoft-changes"
+import {
+  countEventsToSearch,
+  countOpenProposals,
+  getAgentSettings,
+  getLatestAgentRun,
+  getProposalsOverview,
+} from "@/lib/actions/quality-agent"
 import { AdminQualityPage } from "@/components/admin/quality/admin-quality-page"
+import { AdminProposals } from "@/components/admin/quality/admin-proposals"
+import { AgentRunPanel } from "@/components/admin/quality/agent-run-panel"
 import { AdminTourinsoftChanges } from "@/components/admin/quality/admin-tourinsoft-changes"
 import { QualityViewTabs } from "@/components/admin/quality/quality-view-tabs"
 import { isTrackedField } from "@/lib/tourinsoft/tracked-fields"
 import { DEPARTMENTS } from "@/lib/festival/departments"
 import { QUALITY_RULE_CODES, QUALITY_RULES } from "@/lib/quality/rules"
+import { AGENT_CODES, AGENT_TARGETS, isProposalField } from "@/lib/quality/agent/targets"
+import { MAX_RUN_EVENTS } from "@/lib/quality/agent/runner"
 
 export const metadata = {
   title: "Qualité des fiches - Administration",
@@ -45,6 +56,12 @@ const RULES = QUALITY_RULE_CODES.map((code) => ({
   severity: QUALITY_RULES[code].severity,
 }))
 
+const AGENT_RULES = AGENT_CODES.filter((code) => code in QUALITY_RULES).map((code) => ({
+  code,
+  labelFr: QUALITY_RULES[code as keyof typeof QUALITY_RULES].labelFr,
+  aiOnly: !AGENT_TARGETS[code].communes,
+}))
+
 const AdminQualityRoute = async ({ searchParams }: Props) => {
   const params = await searchParams
   const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1)
@@ -52,12 +69,61 @@ const AdminQualityRoute = async ({ searchParams }: Props) => {
     (dept) => dept.code === params.departement
   )?.enum
 
+  if (params.vue === "propositions") {
+    const field = params.champ && isProposalField(params.champ) ? params.champ : undefined
+    const notFound = params.statut === "introuvable"
+    const [overview, openIssues, pendingChanges, openProposals, run, settings, eventsToSearch] =
+      await Promise.all([
+        getProposalsOverview({
+          status: notFound ? "NOT_FOUND" : "PROPOSED",
+          field,
+          department,
+          page,
+        }),
+        countOpenQualityIssues(),
+        countPendingTourinsoftChanges(),
+        countOpenProposals(),
+        getLatestAgentRun(),
+        getAgentSettings(),
+        countEventsToSearch({}),
+      ])
+    return (
+      <AdminProposals
+        overview={overview}
+        query={{
+          champ: field,
+          departement: department ? params.departement : undefined,
+          statut: notFound ? "introuvable" : undefined,
+        }}
+        tabs={
+          <QualityViewTabs
+            current="propositions"
+            openIssues={openIssues}
+            pendingChanges={pendingChanges}
+            openProposals={openProposals}
+          />
+        }
+        runPanel={
+          <AgentRunPanel
+            run={run}
+            aiConfigured={settings.aiConfigured}
+            model={settings.model}
+            rules={AGENT_RULES}
+            eventsToSearch={eventsToSearch}
+            maxEvents={MAX_RUN_EVENTS}
+          />
+        }
+      />
+    )
+  }
+
   if (params.vue === "tourinsoft") {
     const field = params.champ && isTrackedField(params.champ) ? params.champ : undefined
-    const [overview, openIssues, pendingChanges] = await Promise.all([
+    const [overview, openIssues, pendingChanges, openProposals] = await Promise.all([
       getTourinsoftChangesOverview({ field, department, page }),
       countOpenQualityIssues(),
       countPendingTourinsoftChanges(),
+      countOpenProposals(),
     ])
     return (
       <AdminTourinsoftChanges
@@ -68,6 +134,7 @@ const AdminQualityRoute = async ({ searchParams }: Props) => {
             current="tourinsoft"
             openIssues={openIssues}
             pendingChanges={pendingChanges}
+            openProposals={openProposals}
           />
         }
       />
@@ -79,10 +146,11 @@ const AdminQualityRoute = async ({ searchParams }: Props) => {
   const state = STATE_PARAMS[params.etat ?? ""] ?? "open"
   const published = PUBLISHED_PARAMS[params.publication ?? ""]
 
-  const [overview, openIssues, pendingChanges] = await Promise.all([
+  const [overview, openIssues, pendingChanges, openProposals] = await Promise.all([
     getQualityOverview({ severity, code, department, state, published, page }),
     countOpenQualityIssues(),
     countPendingTourinsoftChanges(),
+    countOpenProposals(),
   ])
 
   // Only the values that were understood are kept in links and the filter form.
@@ -104,6 +172,7 @@ const AdminQualityRoute = async ({ searchParams }: Props) => {
           current="signalements"
           openIssues={openIssues}
           pendingChanges={pendingChanges}
+          openProposals={openProposals}
         />
       }
     />

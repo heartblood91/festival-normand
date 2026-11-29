@@ -9,6 +9,7 @@ import { EventCommunityCard } from "@/components/admin/events/event-community-ca
 import { getEventCommunity } from "@/lib/actions/community"
 import { getEventQualityIssues } from "@/lib/actions/quality"
 import { getEventTourinsoftChanges } from "@/lib/actions/tourinsoft-changes"
+import { getAgentSettings, getEventProposals } from "@/lib/actions/quality-agent"
 
 export const metadata = {
   title: "Modifier l'événement - Administration",
@@ -29,15 +30,25 @@ const EditEventRoute = async ({ params }: Props) => {
   }
 
   const { id } = await params
-  const [event, themes, fundraisingSuggestions, community, qualityIssues, tourinsoftChanges] =
-    await Promise.all([
-      getAdminEventById(id),
-      getThemeOptions(),
-      getFundraisingSuggestions(id),
-      getEventCommunity(id),
-      getEventQualityIssues(id),
-      getEventTourinsoftChanges(id),
-    ])
+  const [
+    event,
+    themes,
+    fundraisingSuggestions,
+    community,
+    qualityIssues,
+    tourinsoftChanges,
+    proposals,
+    agentSettings,
+  ] = await Promise.all([
+    getAdminEventById(id),
+    getThemeOptions(),
+    getFundraisingSuggestions(id),
+    getEventCommunity(id),
+    getEventQualityIssues(id),
+    getEventTourinsoftChanges(id),
+    getEventProposals(id),
+    getAgentSettings(),
+  ])
 
   if (!event || !community) {
     notFound()
@@ -56,6 +67,8 @@ const EditEventRoute = async ({ params }: Props) => {
         fundraisingSuggestions={fundraisingSuggestions}
         qualityIssues={qualityIssues}
         tourinsoftChanges={tourinsoftChanges}
+        proposals={proposals}
+        agentSettings={agentSettings}
       />
       <EventCommunityCard eventId={event.id} community={community} />
     </div>

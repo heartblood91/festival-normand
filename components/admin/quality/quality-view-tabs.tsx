@@ -2,13 +2,19 @@ import { Link } from "@/lib/i18n/routing"
 import { cn } from "@/lib/utils"
 
 type QualityViewTabsProps = {
-  current: "signalements" | "tourinsoft"
+  current: "signalements" | "tourinsoft" | "propositions"
   openIssues: number
   pendingChanges: number
+  openProposals: number
 }
 
-/** Switches /admin/qualite between detected issues and pending Tourinsoft changes. */
-export const QualityViewTabs = ({ current, openIssues, pendingChanges }: QualityViewTabsProps) => {
+/** Switches /admin/qualite between issues, pending Tourinsoft changes and assistant proposals. */
+export const QualityViewTabs = ({
+  current,
+  openIssues,
+  pendingChanges,
+  openProposals,
+}: QualityViewTabsProps) => {
   const tabs = [
     { id: "signalements", href: "/admin/qualite", label: "Signalements", count: openIssues },
     {
@@ -16,6 +22,12 @@ export const QualityViewTabs = ({ current, openIssues, pendingChanges }: Quality
       href: "/admin/qualite?vue=tourinsoft",
       label: "Modifications Tourinsoft",
       count: pendingChanges,
+    },
+    {
+      id: "propositions",
+      href: "/admin/qualite?vue=propositions",
+      label: "Propositions IA",
+      count: openProposals,
     },
   ] as const
   return (
