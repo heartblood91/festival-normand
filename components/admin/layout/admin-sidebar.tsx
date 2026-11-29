@@ -10,6 +10,7 @@ import {
   ClipboardList,
   Images,
   MessageSquareQuote,
+  ListChecks,
   Newspaper,
   Handshake,
   FileText,
@@ -109,6 +110,11 @@ const AdminSidebar = ({
       href: `/${locale}/admin/gallery`,
       icon: Images,
       labelKey: "sidebar.gallery",
+    },
+    {
+      href: `/${locale}/admin/qualite`,
+      icon: ListChecks,
+      labelKey: "sidebar.quality",
     },
     {
       href: `/${locale}/admin/reviews`,
