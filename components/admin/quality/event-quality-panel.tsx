@@ -15,6 +15,7 @@ import {
 } from "@/lib/actions/quality"
 import {
   focusQualityTarget,
+  formatSuggestion,
   isQualityField,
   isSuggestionField,
   QUALITY_FIELDS,
@@ -144,7 +145,10 @@ export const EventQualityPanel = ({ issues, onApply, onRevealFields }: EventQual
                 <p className="text-sm text-white">{issue.messageFr}</p>
                 {issue.suggestion && (
                   <p className="text-muted-foreground text-sm">
-                    Proposition : <span className="text-white">« {issue.suggestion} »</span>
+                    Proposition :{" "}
+                    <span className="text-white">
+                      « {formatSuggestion(issue.field, issue.suggestion)} »
+                    </span>
                   </p>
                 )}
                 {isApplied && (

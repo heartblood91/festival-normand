@@ -185,6 +185,16 @@ describe("detectIssues", () => {
       )
     })
 
+    it("suggests an end date and explains the bulk move", () => {
+      const found = issue(
+        { dateStart: new Date("2026-05-29T00:00:00Z"), dateEnd: new Date("2025-05-17T22:00:00Z") },
+        "DATE_END_BEFORE_START"
+      )
+      // 22:00 UTC on the 17th is Sunday the 18th in Paris.
+      expect(found?.suggestion).toBe("2026-05-31")
+      expect(found?.messageFr).toContain("déplacement groupé")
+    })
+
     it("compares Paris days, not UTC instants", () => {
       // 23:30 UTC on the 20th is already the 21st in Paris.
       expect(

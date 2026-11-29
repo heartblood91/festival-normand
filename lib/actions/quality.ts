@@ -5,7 +5,7 @@ import type { Department, Prisma, QualitySeverity } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { requireRole } from "@/lib/rbac"
 import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
-import { isSuggestionField, SEVERITIES } from "@/lib/quality/fields"
+import { isSuggestionField, SEVERITIES, suggestionData } from "@/lib/quality/fields"
 import { detectIssues } from "@/lib/quality/rules"
 import { refreshAllQuality, refreshEventQuality } from "@/lib/quality/store"
 import { getEditionSettings } from "@/lib/queries/edition"
@@ -227,7 +227,10 @@ export const applyQualitySuggestions = async (ids: string[]): Promise<QualityAct
       if (!isSuggestionField(field) || field === "titleFr") continue
       const current = detectIssues(event, context).find((issue) => issue.key === key)
       if (!current?.suggestion) continue
-      await prisma.event.update({ where: { id: event.id }, data: { [field]: current.suggestion } })
+      await prisma.event.update({
+        where: { id: event.id },
+        data: suggestionData(field, current.suggestion),
+      })
       await refreshEventQuality(event.id)
       applied++
       eventIds.add(event.id)

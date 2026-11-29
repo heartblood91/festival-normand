@@ -237,10 +237,14 @@ export const EventForm = ({
     if (field === "titleFr") setTitleFr(value)
     if (field === "city") setCity(value)
     if (field === "postalCode") setPostalCode(value)
-    if (field === "website") {
-      // Uncontrolled input: FormData reads the DOM value on save.
-      const input = formRef.current?.elements.namedItem("website")
-      if (input instanceof HTMLInputElement) input.value = value
+    if (field === "website" || field === "dateEnd") {
+      // Uncontrolled input: FormData reads the DOM value on save, and the
+      // event lets the draft notice the change.
+      const input = formRef.current?.elements.namedItem(field)
+      if (input instanceof HTMLInputElement) {
+        input.value = value
+        input.dispatchEvent(new Event("input", { bubbles: true }))
+      }
     }
   }, [])
 

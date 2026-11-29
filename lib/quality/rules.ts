@@ -3,6 +3,7 @@ import { descriptionToPlainText } from "@/lib/events/description"
 import { distanceKm } from "@/lib/geo/distance"
 import { isInNormandyBounds } from "@/lib/geo/normandy"
 import { toLocalDateInput } from "@/lib/admin/form-status"
+import { explainEndBeforeStart } from "@/lib/quality/end-date"
 import { closestCommuneName, findCommune, nearestCommune } from "@/lib/quality/communes"
 import { frenchTitleCase } from "@/lib/quality/text"
 import type {
@@ -417,13 +418,9 @@ const checkDateEndBeforeStart: Check = (event) => {
   if (!event.dateEnd) return null
   const start = toLocalDateInput(event.dateStart)
   const end = toLocalDateInput(event.dateEnd)
-  return end < start
-    ? {
-        messageFr: `La date de fin (${formatDay(end)}) est avant la date de début (${formatDay(start)}).`,
-        messageEn: `The end date (${end}) is before the start date (${start}).`,
-        fingerprint: datesFingerprint(event),
-      }
-    : null
+  if (end >= start) return null
+  const { inference, messageFr, messageEn } = explainEndBeforeStart(start, end)
+  return { messageFr, messageEn, suggestion: inference.day, fingerprint: datesFingerprint(event) }
 }
 
 // Past editions are archives: only the current edition and later ones are checked.
@@ -471,7 +468,8 @@ const checkPricingTypeUnset: Check = (event) =>
 const checkContactMissing: Check = (event) =>
   blank(event.email) && blank(event.phone) && blank(event.website)
     ? {
-        messageFr: "Aucun e-mail, téléphone ni site web : les visiteurs ne peuvent pas se renseigner.",
+        messageFr:
+          "Aucun e-mail, téléphone ni site web : les visiteurs ne peuvent pas se renseigner.",
         messageEn: "No email, phone or website: visitors cannot ask for details.",
         fingerprint: "",
       }
@@ -601,10 +599,7 @@ const FIELD_VALUE: Record<QualityField, (event: QualityEventInput) => unknown> =
 }
 
 /** Runs every single-event rule. Duplicates need other events: see ./duplicates. */
-export const detectIssues = (
-  event: QualityEventInput,
-  context: QualityContext
-): DetectedIssue[] =>
+export const detectIssues = (event: QualityEventInput, context: QualityContext): DetectedIssue[] =>
   (Object.entries(CHECKS) as [Exclude<QualityRuleCode, "DUPLICATE">, Check][]).flatMap(
     ([code, check]) => {
       const finding = check(event, context)

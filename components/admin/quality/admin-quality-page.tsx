@@ -19,6 +19,7 @@ import {
 } from "@/lib/actions/quality"
 import { DEPARTMENTS, departmentByEnum } from "@/lib/festival/departments"
 import {
+  formatSuggestion,
   isQualityField,
   isSuggestionField,
   QUALITY_FIELDS,
@@ -438,7 +439,10 @@ export const AdminQualityPage = ({ overview, rules, query }: AdminQualityPagePro
                     <p className="text-sm break-words text-white/90">{issue.messageFr}</p>
                     {issue.suggestion && (
                       <p className="text-muted-foreground text-sm">
-                        Proposition : <span className="text-white">« {issue.suggestion} »</span>
+                        Proposition :{" "}
+                        <span className="text-white">
+                          « {formatSuggestion(issue.field, issue.suggestion)} »
+                        </span>
                         {issue.field === "titleFr" ? " (à reporter depuis la fiche)" : ""}
                       </p>
                     )}
