@@ -129,6 +129,11 @@ export const getQualityOverview = async (filters: QualityFilters) => {
   }
 }
 
+export const countOpenQualityIssues = async () => {
+  await requireRole("EDITOR")
+  return prisma.qualityIssue.count({ where: { dismissedAt: null } })
+}
+
 export type QualityOverview = Awaited<ReturnType<typeof getQualityOverview>>
 export type QualityOverviewIssue = QualityOverview["issues"][number]
 

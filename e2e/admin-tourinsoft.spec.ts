@@ -20,7 +20,7 @@ test.describe("Admin Tourinsoft events and unpublishing", () => {
     await expect(page.locator("tbody tr").filter({ hasText: "Tourinsoft" })).toHaveCount(0)
   })
 
-  test("a Tourinsoft event says which fields the sync overwrites", async ({ page }) => {
+  test("a Tourinsoft event says which fields the sync updates", async ({ page }) => {
     await page.goto("/fr/admin/events?source=tourinsoft")
     await page
       .getByRole("link", { name: /^Modifier / })
@@ -28,7 +28,7 @@ test.describe("Admin Tourinsoft events and unpublishing", () => {
       .click()
     const banner = page.getByRole("region", { name: "Fiche synchronisée depuis Tourinsoft" })
     await expect(banner).toBeVisible()
-    await banner.getByText("Champs remplacés par la synchronisation").click()
+    await banner.getByText("Champs mis à jour par la synchronisation").click()
     await expect(banner).toContainText("Titre (FR), Description (FR)")
   })
 

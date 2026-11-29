@@ -8,6 +8,7 @@ import { EventForm } from "@/components/admin/events/event-form"
 import { EventCommunityCard } from "@/components/admin/events/event-community-card"
 import { getEventCommunity } from "@/lib/actions/community"
 import { getEventQualityIssues } from "@/lib/actions/quality"
+import { getEventTourinsoftChanges } from "@/lib/actions/tourinsoft-changes"
 
 export const metadata = {
   title: "Modifier l'événement - Administration",
@@ -28,13 +29,15 @@ const EditEventRoute = async ({ params }: Props) => {
   }
 
   const { id } = await params
-  const [event, themes, fundraisingSuggestions, community, qualityIssues] = await Promise.all([
-    getAdminEventById(id),
-    getThemeOptions(),
-    getFundraisingSuggestions(id),
-    getEventCommunity(id),
-    getEventQualityIssues(id),
-  ])
+  const [event, themes, fundraisingSuggestions, community, qualityIssues, tourinsoftChanges] =
+    await Promise.all([
+      getAdminEventById(id),
+      getThemeOptions(),
+      getFundraisingSuggestions(id),
+      getEventCommunity(id),
+      getEventQualityIssues(id),
+      getEventTourinsoftChanges(id),
+    ])
 
   if (!event || !community) {
     notFound()
@@ -45,11 +48,14 @@ const EditEventRoute = async ({ params }: Props) => {
       <h1 className="mb-6 font-serif text-2xl font-bold text-amber-500">
         Modifier l&apos;événement
       </h1>
+      {/* Accepting a Tourinsoft value changes the event: remount to show it. */}
       <EventForm
+        key={event.updatedAt.toISOString()}
         event={event}
         themes={themes}
         fundraisingSuggestions={fundraisingSuggestions}
         qualityIssues={qualityIssues}
+        tourinsoftChanges={tourinsoftChanges}
       />
       <EventCommunityCard eventId={event.id} community={community} />
     </div>

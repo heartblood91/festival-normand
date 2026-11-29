@@ -41,6 +41,7 @@ type AdminQualityPageProps = {
   overview: QualityOverview
   rules: { code: string; labelFr: string; severity: QualitySeverityValue }[]
   query: QualityQuery
+  tabs: React.ReactNode
 }
 
 const SEVERITY_SLUGS: Record<QualitySeverityValue, string> = {
@@ -95,7 +96,7 @@ const canApply = (issue: QualityOverviewIssue) =>
   issue.field !== "titleFr"
 
 /** Every detected issue across events, with filters and bulk actions. */
-export const AdminQualityPage = ({ overview, rules, query }: AdminQualityPageProps) => {
+export const AdminQualityPage = ({ overview, rules, query, tabs }: AdminQualityPageProps) => {
   const router = useRouter()
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
@@ -191,6 +192,8 @@ export const AdminQualityPage = ({ overview, rules, query }: AdminQualityPagePro
           {scanning ? "Analyse en cours…" : "Relancer l'analyse"}
         </Button>
       </div>
+
+      {tabs}
 
       <nav aria-label="Gravité">
         <ul className="flex flex-wrap gap-2">

@@ -23,6 +23,8 @@ import {
 import { useFormDraft } from "@/components/admin/shared/use-form-draft"
 import { TiptapEditor } from "@/components/admin/tiptap-editor"
 import { EventQualityPanel } from "@/components/admin/quality/event-quality-panel"
+import { TourinsoftChangesPanel } from "@/components/admin/tourinsoft/tourinsoft-changes-panel"
+import type { EventTourinsoftChange } from "@/lib/actions/tourinsoft-changes"
 import { createEvent, updateEvent } from "@/lib/actions/events"
 import { draftKey } from "@/lib/admin/form-draft"
 import { localeTabStatus } from "@/lib/admin/form-status"
@@ -55,6 +57,8 @@ type EventFormProps = {
   fundraisingSuggestions?: FundraisingSuggestionItem[]
   /** Content-quality issues of an existing event. */
   qualityIssues?: EventQualityIssue[]
+  /** Tourinsoft values waiting on fields the editor changed. */
+  tourinsoftChanges?: EventTourinsoftChange[]
 }
 
 const LOCALE_FIELDS = {
@@ -105,6 +109,7 @@ export const EventForm = ({
   defaultDateStart = "",
   fundraisingSuggestions,
   qualityIssues,
+  tourinsoftChanges,
 }: EventFormProps) => {
   const router = useRouter()
   const locale = useLocale()
@@ -390,6 +395,10 @@ export const EventForm = ({
               correctedAt: event.textsCorrectedAt,
             }}
           />
+        )}
+
+        {tourinsoftChanges && tourinsoftChanges.length > 0 && (
+          <TourinsoftChangesPanel changes={tourinsoftChanges} dirty={dirty} />
         )}
 
         {qualityIssues && (
