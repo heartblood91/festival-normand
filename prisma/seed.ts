@@ -657,7 +657,7 @@ const seedRegistrationLinks = async () => {
     },
     {
       department: Department.EURE,
-      url: "https://cdt27.tourinsoft.com/questionnaire-web/1e94fd18-0214-4957-a60c-774f4fd8b96a/9f4c8742-a231-4367-9df5-4393cc3cbfc8/add.aspx",
+      url: "https://cdt27.tourinsoft.com/questionnaire-web/1e94fd18-0214-4957-a60c-774f4fd8b96a/e0f9b87b-c144-40ae-b8fd-b507aa482e86/add.aspx",
       order: 3,
     },
     {
