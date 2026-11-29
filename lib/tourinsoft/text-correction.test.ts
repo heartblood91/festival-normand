@@ -9,6 +9,7 @@ const { mockPrisma, mockCorrect, mockTranslate } = vi.hoisted(() => ({
 vi.mock("@/lib/prisma", () => ({ prisma: mockPrisma }))
 vi.mock("@/lib/ai/correct-texts", () => ({ correctImportedTexts: mockCorrect }))
 vi.mock("@/lib/tourinsoft/sync", () => ({ translateChangedFields: mockTranslate }))
+vi.mock("@/lib/quality/store", () => ({ refreshEventQualitySafely: vi.fn() }))
 
 import { correctPendingTexts } from "./text-correction"
 

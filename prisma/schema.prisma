@@ -84,6 +84,7 @@ model Event {
   fundraisingSuggestions         FundraisingSuggestion[]
   photos                         Photo[]
   reviews                        EventReview[]
+  qualityIssues                  QualityIssue[]
   themes                         Theme[]                 @relation("event_themes")
   tourinsoftId                   String?                 @unique @map("tourinsoft_id")
   tourinsoftCategories           String?                 @map("tourinsoft_categories")
@@ -484,4 +485,42 @@ model EventAssociation {
 
   @@index([eventId, order])
   @@map("event_associations")
+}
+
+enum QualitySeverity {
+  ERROR
+  WARNING
+  INFO
+}
+
+/// A content problem found on an event by lib/quality. Rows are rewritten on every
+/// detection; an editor dismissal ("ce n'est pas un problème") holds while the
+/// checked values keep the same hash.
+model QualityIssue {
+  id              String          @id @default(cuid())
+  eventId         String          @map("event_id")
+  event           Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  code            String
+  /// The code, plus the other event for duplicates: unique per event.
+  key             String
+  field           String
+  severity        QualitySeverity
+  messageFr       String          @map("message_fr")
+  messageEn       String          @map("message_en")
+  suggestion      String?
+  /// SHA-256 of the checked values when detected.
+  valueHash       String          @map("value_hash")
+  relatedEventId  String?         @map("related_event_id")
+  dismissedAt     DateTime?       @map("dismissed_at")
+  /// Kept as plain text so the trace survives the account.
+  dismissedById   String?         @map("dismissed_by_id")
+  dismissedByName String?         @map("dismissed_by_name")
+  dismissNote     String?         @map("dismiss_note")
+  detectedAt      DateTime        @default(now()) @map("detected_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  @@unique([eventId, key])
+  @@index([code])
+  @@index([severity, dismissedAt])
+  @@map("quality_issues")
 }

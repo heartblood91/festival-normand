@@ -3,6 +3,7 @@
 import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
 import { prisma } from "@/lib/prisma"
 import { requireRole } from "@/lib/rbac"
+import { refreshEventQualitySafely } from "@/lib/quality/store"
 import { eventSchema, type EventFormData } from "@/lib/schemas/event"
 import { searchEventIds } from "@/lib/search"
 import type { AdminEventListItem } from "@/lib/types/admin"
@@ -159,6 +160,7 @@ export const createEvent = async (formData: FormData): Promise<EventActionResult
     })
 
     revalidateEvents([event.slug])
+    await refreshEventQualitySafely(event.id)
 
     return {
       success: true,
@@ -256,6 +258,7 @@ export const updateEvent = async (id: string, formData: FormData): Promise<Event
     })
 
     revalidateEvents([event.slug])
+    await refreshEventQualitySafely(event.id)
 
     return {
       success: true,

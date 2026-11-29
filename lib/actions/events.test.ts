@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
-const { mockPrisma, mockRequireRole, mockUpdateTag } = vi.hoisted(() => ({
+const { mockPrisma, mockRequireRole, mockUpdateTag, mockRefreshQuality } = vi.hoisted(() => ({
+  mockRefreshQuality: vi.fn(),
   mockUpdateTag: vi.fn(),
   mockPrisma: {
     event: {
@@ -30,6 +31,8 @@ vi.mock("@/lib/rbac", () => ({
   requireRole: mockRequireRole,
   getAuthenticatedUser: mockRequireRole,
 }))
+
+vi.mock("@/lib/quality/store", () => ({ refreshEventQualitySafely: mockRefreshQuality }))
 
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
@@ -101,6 +104,7 @@ describe("createEvent", () => {
 
     expect(result.success).toBe(true)
     expect(result.eventId).toBe("test-id")
+    expect(mockRefreshQuality).toHaveBeenCalledWith("test-id")
     expect(mockPrisma.event.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -173,6 +177,7 @@ describe("updateEvent", () => {
 
     expect(result.success).toBe(true)
     expect(mockUpdateTag).toHaveBeenCalledWith("events")
+    expect(mockRefreshQuality).toHaveBeenCalledWith("test-id")
     expect(mockPrisma.event.update).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: "test-id" },

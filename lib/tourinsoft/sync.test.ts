@@ -1,25 +1,31 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import type { TourinsoftOffer } from "./types"
 
-const { mockPrisma, translateTextMock, requireRoleMock, correctMock, expireNowMock } = vi.hoisted(
-  () => ({
-    expireNowMock: vi.fn(),
-    mockPrisma: {
-      event: {
-        findMany: vi.fn(),
-        findUniqueOrThrow: vi.fn(),
-        create: vi.fn(),
-        update: vi.fn(),
-      },
-      photo: { deleteMany: vi.fn() },
-      syncRun: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
-      $transaction: vi.fn(),
+const {
+  mockPrisma,
+  translateTextMock,
+  requireRoleMock,
+  correctMock,
+  expireNowMock,
+  refreshQualityMock,
+} = vi.hoisted(() => ({
+  refreshQualityMock: vi.fn(),
+  expireNowMock: vi.fn(),
+  mockPrisma: {
+    event: {
+      findMany: vi.fn(),
+      findUniqueOrThrow: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
     },
-    translateTextMock: vi.fn(),
-    requireRoleMock: vi.fn(),
-    correctMock: vi.fn(),
-  })
-)
+    photo: { deleteMany: vi.fn() },
+    syncRun: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
+    $transaction: vi.fn(),
+  },
+  translateTextMock: vi.fn(),
+  requireRoleMock: vi.fn(),
+  correctMock: vi.fn(),
+}))
 
 vi.mock("@/lib/prisma", () => ({ prisma: mockPrisma }))
 vi.mock("@/lib/storage", () => ({
@@ -34,6 +40,7 @@ vi.mock("@/lib/ai/correct-texts", () => ({ correctImportedTexts: correctMock }))
 // The cron has no session: if the sync ever goes through an auth-guarded action again, this throws.
 vi.mock("@/lib/rbac", () => ({ requireRole: requireRoleMock }))
 vi.mock("@/lib/revalidate-public", () => ({ expirePublicDataNow: expireNowMock }))
+vi.mock("@/lib/quality/store", () => ({ refreshEventQualitySafely: refreshQualityMock }))
 
 import {
   correctChangedTexts,
@@ -65,7 +72,7 @@ describe("tourinsoft sync", () => {
     mockPrisma.syncRun.create.mockResolvedValue({ id: "run-1" })
     mockPrisma.syncRun.update.mockResolvedValue({})
     mockPrisma.event.findMany.mockResolvedValue([])
-    mockPrisma.event.create.mockResolvedValue({})
+    mockPrisma.event.create.mockResolvedValue({ id: "new-1" })
   })
 
   it("creates unknown offers with EN translations and no session", async () => {
@@ -88,6 +95,7 @@ describe("tourinsoft sync", () => {
     )
     // The new event shows on cached pages right away.
     expect(expireNowMock).toHaveBeenCalledWith("events")
+    expect(refreshQualityMock).toHaveBeenCalledWith("new-1")
   })
 
   it("never overlaps a live run", async () => {
@@ -156,6 +164,7 @@ describe("tourinsoft sync", () => {
       pricingType: "FREE",
       childrenPricingType: "FREE",
     })
+    expect(refreshQualityMock).toHaveBeenCalledWith("e1")
   })
 
   it("keeps a pricing type chosen by an editor", async () => {
@@ -221,6 +230,7 @@ describe("tourinsoft sync", () => {
       where: { id: "e1" },
       data: { childrenPricingType: "PAID", childrenPriceMin: 5, childrenPriceMax: 5 },
     })
+    expect(refreshQualityMock).toHaveBeenCalledWith("e1")
   })
 })
 
