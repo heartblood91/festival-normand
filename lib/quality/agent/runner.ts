@@ -128,10 +128,11 @@ export const processRun = async (runId: string, workerToken: string) => {
 }
 
 /** Takes a stopped or dead run back: a new worker token retires any old loop. */
-export const reviveRun = (runId: string) =>
+export const reviveRun = (runId: string, maxCostUsd?: number) =>
   prisma.qualityAgentRun.update({
     where: { id: runId },
     data: {
+      ...(maxCostUsd ? { maxCostUsd } : {}),
       status: "RUNNING",
       finishedAt: null,
       lastError: null,
