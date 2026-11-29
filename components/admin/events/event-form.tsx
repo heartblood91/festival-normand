@@ -22,6 +22,7 @@ import {
 } from "@/components/admin/shared/locale-tabs"
 import { useFormDraft } from "@/components/admin/shared/use-form-draft"
 import { TiptapEditor } from "@/components/admin/tiptap-editor"
+import { EventQualityPanel } from "@/components/admin/quality/event-quality-panel"
 import { createEvent, updateEvent } from "@/lib/actions/events"
 import { draftKey } from "@/lib/admin/form-draft"
 import { localeTabStatus } from "@/lib/admin/form-status"
@@ -40,6 +41,8 @@ import {
 } from "@/lib/schemas/event"
 import type { ThemeOption } from "@/lib/actions/themes"
 import type { FundraisingSuggestionItem } from "@/lib/actions/fundraising"
+import type { EventQualityIssue } from "@/lib/actions/quality"
+import type { SuggestionField } from "@/lib/quality/fields"
 import { descriptionToEditorHtml } from "@/lib/events/description"
 import type { Event } from "@prisma/client"
 
@@ -50,6 +53,8 @@ type EventFormProps = {
   /** yyyy-mm-dd prefilled for a new event: the edition's first night. */
   defaultDateStart?: string
   fundraisingSuggestions?: FundraisingSuggestionItem[]
+  /** Content-quality issues of an existing event. */
+  qualityIssues?: EventQualityIssue[]
 }
 
 const LOCALE_FIELDS = {
@@ -99,6 +104,7 @@ export const EventForm = ({
   themes = [],
   defaultDateStart = "",
   fundraisingSuggestions,
+  qualityIssues,
 }: EventFormProps) => {
   const router = useRouter()
   const locale = useLocale()
@@ -226,6 +232,17 @@ export const EventForm = ({
     },
     [autoSlug]
   )
+
+  const applyQualitySuggestion = useCallback((field: SuggestionField, value: string) => {
+    if (field === "titleFr") setTitleFr(value)
+    if (field === "city") setCity(value)
+    if (field === "postalCode") setPostalCode(value)
+    if (field === "website") {
+      // Uncontrolled input: FormData reads the DOM value on save.
+      const input = formRef.current?.elements.namedItem("website")
+      if (input instanceof HTMLInputElement) input.value = value
+    }
+  }, [])
 
   const handleSaveClick = useCallback(() => {
     formRef.current?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
@@ -371,6 +388,14 @@ export const EventForm = ({
           />
         )}
 
+        {qualityIssues && (
+          <EventQualityPanel
+            issues={qualityIssues}
+            onApply={applyQualitySuggestion}
+            onRevealFields={() => setFormLocale("fr")}
+          />
+        )}
+
         {/* Basic Info with global i18n toggle */}
         <Card className="border-white/10 bg-white/5">
           <CardHeader className="flex flex-row items-center justify-between">
@@ -411,7 +436,9 @@ export const EventForm = ({
                     <Label htmlFor="descriptionFr" className="text-muted-foreground mb-2 block">
                       Description *
                     </Label>
-                    <TiptapEditor content={descriptionFr} onChange={setDescriptionFr} />
+                    <div id="event-description-fr">
+                      <TiptapEditor content={descriptionFr} onChange={setDescriptionFr} />
+                    </div>
                     {errors.descriptionFr && (
                       <p id="descriptionFr-error" className="mt-1 text-sm text-red-400">
                         {errors.descriptionFr[0]}
@@ -827,7 +854,7 @@ export const EventForm = ({
         />
 
         {/* Image */}
-        <Card className="border-white/10 bg-white/5">
+        <Card id="event-cover" className="border-white/10 bg-white/5">
           <CardHeader>
             <CardTitle className="text-white">Image</CardTitle>
           </CardHeader>
