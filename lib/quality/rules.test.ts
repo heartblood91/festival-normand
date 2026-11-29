@@ -185,6 +185,16 @@ describe("detectIssues", () => {
       )
     })
 
+    it("suggests an end date and explains the bulk move", () => {
+      const found = issue(
+        { dateStart: new Date("2026-05-29T00:00:00Z"), dateEnd: new Date("2025-05-17T22:00:00Z") },
+        "DATE_END_BEFORE_START"
+      )
+      // 22:00 UTC on the 17th is Sunday the 18th in Paris.
+      expect(found?.suggestion).toBe("2026-05-31")
+      expect(found?.messageFr).toContain("déplacement groupé")
+    })
+
     it("compares Paris days, not UTC instants", () => {
       // 23:30 UTC on the 20th is already the 21st in Paris.
       expect(
@@ -216,6 +226,10 @@ describe("detectIssues", () => {
     it("tells an unknown price from an unchosen type", () => {
       expect(codes({ pricingType: "UNKNOWN" })).toEqual(["PRICING_UNKNOWN"])
       expect(codes({ pricingType: "UNKNOWN", pricingFr: "5 €" })).toEqual(["PRICING_TYPE_UNSET"])
+    })
+
+    it("only advises on an unknown price", () => {
+      expect(issue({ pricingType: "UNKNOWN" }, "PRICING_UNKNOWN")?.severity).toBe("INFO")
     })
   })
 
@@ -249,6 +263,10 @@ describe("detectIssues", () => {
     it("asks for a picture and its text alternative", () => {
       expect(codes({ coverImage: null })).toEqual(["COVER_MISSING"])
       expect(codes({ coverImageAltFr: " " })).toEqual(["COVER_ALT_MISSING"])
+    })
+
+    it("only advises on a missing text alternative", () => {
+      expect(issue({ coverImageAltFr: null }, "COVER_ALT_MISSING")?.severity).toBe("INFO")
     })
   })
 

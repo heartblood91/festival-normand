@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto"
-import type { Prisma } from "@prisma/client"
+import { Prisma } from "@prisma/client"
 import { toLocalDateInput } from "@/lib/admin/form-status"
 import { prisma } from "@/lib/prisma"
 import { getEditionSettings } from "@/lib/queries/edition"
@@ -7,7 +7,7 @@ import { detectDuplicates, duplicateIssue, isDuplicate } from "@/lib/quality/dup
 import { detectIssues } from "@/lib/quality/rules"
 import type { DetectedIssue, QualityContext, QualityEventInput } from "@/lib/quality/types"
 
-const EVENT_SELECT = {
+export const QUALITY_EVENT_SELECT = {
   id: true,
   titleFr: true,
   descriptionFr: true,
@@ -100,7 +100,7 @@ const sameNightCandidates = (event: QualityEventInput) =>
         lte: new Date(event.dateStart.getTime() + DAY_MS),
       },
     },
-    select: EVENT_SELECT,
+    select: QUALITY_EVENT_SELECT,
   })
 
 // Duplicates are symmetric: the other event gets (or loses) its own issue too.
@@ -121,7 +121,10 @@ const syncPartnerIssues = async (event: QualityEventInput, partners: QualityEven
 
 /** Re-runs every rule on one event and stores the result. */
 export const refreshEventQuality = async (eventId: string): Promise<void> => {
-  const event = await prisma.event.findUnique({ where: { id: eventId }, select: EVENT_SELECT })
+  const event = await prisma.event.findUnique({
+    where: { id: eventId },
+    select: QUALITY_EVENT_SELECT,
+  })
   if (!event) return
   const [context, candidates] = await Promise.all([loadContext(), sameNightCandidates(event)])
   const partners = candidates.filter((other) => isDuplicate(event, other))
@@ -155,10 +158,14 @@ const nightKey = (event: QualityEventInput) =>
   `${event.department}|${toLocalDateInput(event.dateStart)}`
 
 /** Checks every event: the backfill script and the admin "Relancer l'analyse" button. */
+// An event deleted while a full scan runs can no longer hold issues.
+const isDeletedEvent = (error: unknown) =>
+  error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003"
+
 export const refreshAllQuality = async (): Promise<QualityScanResult> => {
   const [context, events] = await Promise.all([
     loadContext(),
-    prisma.event.findMany({ select: EVENT_SELECT, orderBy: { id: "asc" } }),
+    prisma.event.findMany({ select: QUALITY_EVENT_SELECT, orderBy: { id: "asc" } }),
   ])
   const nights = new Map<string, QualityEventInput[]>()
   for (const event of events) {
@@ -166,14 +173,21 @@ export const refreshAllQuality = async (): Promise<QualityScanResult> => {
   }
   const byCode: Record<string, number> = {}
   let issues = 0
+  let checked = 0
   for (const event of events) {
     const detected = [
       ...detectIssues(event, context),
       ...detectDuplicates(event, nights.get(nightKey(event)) ?? []),
     ]
-    await saveIssues(event.id, detected)
+    try {
+      await saveIssues(event.id, detected)
+    } catch (error) {
+      if (isDeletedEvent(error)) continue
+      throw error
+    }
+    checked += 1
     issues += detected.length
     for (const issue of detected) byCode[issue.code] = (byCode[issue.code] ?? 0) + 1
   }
-  return { events: events.length, issues, byCode }
+  return { events: checked, issues, byCode }
 }

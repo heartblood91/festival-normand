@@ -5,10 +5,11 @@ import type { Department, Prisma, QualitySeverity } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { requireRole } from "@/lib/rbac"
 import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
-import { isSuggestionField, SEVERITIES } from "@/lib/quality/fields"
+import { isSuggestionField, SEVERITIES, suggestionData } from "@/lib/quality/fields"
 import { detectIssues } from "@/lib/quality/rules"
 import { refreshAllQuality, refreshEventQuality } from "@/lib/quality/store"
 import { getEditionSettings } from "@/lib/queries/edition"
+import { markEditorEdited } from "@/lib/tourinsoft/changes"
 
 export type QualityActionResult = { success: boolean; message: string }
 
@@ -128,6 +129,11 @@ export const getQualityOverview = async (filters: QualityFilters) => {
   }
 }
 
+export const countOpenQualityIssues = async () => {
+  await requireRole("EDITOR")
+  return prisma.qualityIssue.count({ where: { dismissedAt: null } })
+}
+
 export type QualityOverview = Awaited<ReturnType<typeof getQualityOverview>>
 export type QualityOverviewIssue = QualityOverview["issues"][number]
 
@@ -227,7 +233,12 @@ export const applyQualitySuggestions = async (ids: string[]): Promise<QualityAct
       if (!isSuggestionField(field) || field === "titleFr") continue
       const current = detectIssues(event, context).find((issue) => issue.key === key)
       if (!current?.suggestion) continue
-      await prisma.event.update({ where: { id: event.id }, data: { [field]: current.suggestion } })
+      await prisma.event.update({
+        where: { id: event.id },
+        data: suggestionData(field, current.suggestion),
+      })
+      // An editor's fix: the Tourinsoft sync must not undo it.
+      await markEditorEdited(event.id, [field])
       await refreshEventQuality(event.id)
       applied++
       eventIds.add(event.id)

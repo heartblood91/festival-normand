@@ -1,3 +1,4 @@
+import { formatLongDay } from "@/lib/quality/end-date"
 import type { QualityField, QualitySeverityValue } from "@/lib/quality/types"
 
 // Client-safe: no communes list here, the admin form imports it.
@@ -26,12 +27,20 @@ export const isQualityField = (value: string): value is QualityField =>
   Object.hasOwn(QUALITY_FIELDS, value)
 
 /** Fields whose suggestion an editor may apply in one click. */
-export const SUGGESTION_FIELDS = ["titleFr", "city", "postalCode", "website"] as const
+export const SUGGESTION_FIELDS = ["titleFr", "city", "postalCode", "website", "dateEnd"] as const
 
 export type SuggestionField = (typeof SUGGESTION_FIELDS)[number]
 
 export const isSuggestionField = (value: string): value is SuggestionField =>
   (SUGGESTION_FIELDS as readonly string[]).includes(value)
+
+/** Prisma data for a suggestion; dates are ISO days, saved like the form does. */
+export const suggestionData = (field: SuggestionField, value: string) =>
+  field === "dateEnd" ? { dateEnd: new Date(value) } : { [field]: value }
+
+/** How the panel and the overview show a suggestion. */
+export const formatSuggestion = (field: string, value: string) =>
+  field === "dateEnd" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? formatLongDay(value) : value
 
 export const SEVERITIES: QualitySeverityValue[] = ["ERROR", "WARNING", "INFO"]
 

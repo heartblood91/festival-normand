@@ -72,7 +72,7 @@ Public site (night palette, tokens in `app/globals.css`):
 
 - All admin server actions (`lib/actions/{events,news,partners,pages,edition,department-settings,
 ai-publish,translate,registration-links,recovery,text-correction,surveys,gallery,reviews,community,
-site-settings,quality}.ts`) call `requireRole("EDITOR")`
+site-settings,quality,quality-agent,tourinsoft-changes}.ts`) call `requireRole("EDITOR")`
   first — `"use server"` exposes them as public HTTP endpoints, so the guard is
   the real authorization boundary (middleware only protects page navigation).
   `lib/actions/users.ts` requires `ADMIN`. Keep this invariant when adding new
@@ -101,9 +101,19 @@ site-settings,quality}.ts`) call `requireRole("EDITOR")`
   (`lib/analytics/posthog-stats.ts`) uses a server-only personal key
   (`POSTHOG_PERSONAL_API_KEY`, read scope); never expose it with a `NEXT_PUBLIC_` prefix.
 - Content quality (`lib/quality/`): `lib/actions/quality.ts` applies only the suggestion the
-  rule engine recomputes on the current event (city, postal code, website), never a value
-  sent by the client. Detection (`lib/quality/store.ts`) runs after editor saves and sync
+  rule engine recomputes on the current event (city, postal code, website, end date), never a
+  value sent by the client. Detection (`lib/quality/store.ts`) runs after editor saves and sync
   writes, and is fail-safe: it must never block a save or a sync.
+- The quality assistant (`lib/actions/quality-agent.ts`) only proposes: a value is written when an
+  editor validates its proposal (`lib/quality/agent/apply.ts`, which marks the field editor-edited
+  and re-runs the rules). Its AI and source helpers live in `lib/quality/agent/`, not in
+  `"use server"` files; organiser websites go through `fetch-public-page.ts`, and a value is kept
+  only when its quote appears word for word in the cited source.
+- Tourinsoft editor-owned fields (`lib/tourinsoft/tracked-fields.ts`, `changes.ts`): a tracked
+  field the editor changed is listed in `Event.editorEditedFields` (pricing types use their
+  `…SetByEditor` locks). The sync never overwrites it: a new upstream value becomes a PENDING
+  `TourinsoftChange` the editor accepts or keeps. Any admin path that writes a tracked field
+  must mark it (`planEditorSave` in the form action, `markEditorEdited` elsewhere).
 - `app/api/upload` checks `getAuthenticatedUser()` and returns 401 for anonymous
   callers before touching storage.
 - `app/media/[key]` is public on purpose: it streams uploaded images from the private

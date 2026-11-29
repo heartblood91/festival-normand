@@ -23,6 +23,10 @@ import {
 import { useFormDraft } from "@/components/admin/shared/use-form-draft"
 import { TiptapEditor } from "@/components/admin/tiptap-editor"
 import { EventQualityPanel } from "@/components/admin/quality/event-quality-panel"
+import { EventProposalsPanel } from "@/components/admin/quality/event-proposals-panel"
+import { TourinsoftChangesPanel } from "@/components/admin/tourinsoft/tourinsoft-changes-panel"
+import type { AgentSettings, EventProposal } from "@/lib/actions/quality-agent"
+import type { EventTourinsoftChange } from "@/lib/actions/tourinsoft-changes"
 import { createEvent, updateEvent } from "@/lib/actions/events"
 import { draftKey } from "@/lib/admin/form-draft"
 import { localeTabStatus } from "@/lib/admin/form-status"
@@ -43,6 +47,7 @@ import type { ThemeOption } from "@/lib/actions/themes"
 import type { FundraisingSuggestionItem } from "@/lib/actions/fundraising"
 import type { EventQualityIssue } from "@/lib/actions/quality"
 import type { SuggestionField } from "@/lib/quality/fields"
+import { isSearchableIssue } from "@/lib/quality/agent/targets"
 import { descriptionToEditorHtml } from "@/lib/events/description"
 import type { Event } from "@prisma/client"
 
@@ -55,6 +60,11 @@ type EventFormProps = {
   fundraisingSuggestions?: FundraisingSuggestionItem[]
   /** Content-quality issues of an existing event. */
   qualityIssues?: EventQualityIssue[]
+  /** Tourinsoft values waiting on fields the editor changed. */
+  tourinsoftChanges?: EventTourinsoftChange[]
+  /** Values the quality assistant found, waiting for the editor. */
+  proposals?: EventProposal[]
+  agentSettings?: AgentSettings
 }
 
 const LOCALE_FIELDS = {
@@ -105,6 +115,9 @@ export const EventForm = ({
   defaultDateStart = "",
   fundraisingSuggestions,
   qualityIssues,
+  tourinsoftChanges,
+  proposals,
+  agentSettings,
 }: EventFormProps) => {
   const router = useRouter()
   const locale = useLocale()
@@ -237,10 +250,14 @@ export const EventForm = ({
     if (field === "titleFr") setTitleFr(value)
     if (field === "city") setCity(value)
     if (field === "postalCode") setPostalCode(value)
-    if (field === "website") {
-      // Uncontrolled input: FormData reads the DOM value on save.
-      const input = formRef.current?.elements.namedItem("website")
-      if (input instanceof HTMLInputElement) input.value = value
+    if (field === "website" || field === "dateEnd") {
+      // Uncontrolled input: FormData reads the DOM value on save, and the
+      // event lets the draft notice the change.
+      const input = formRef.current?.elements.namedItem(field)
+      if (input instanceof HTMLInputElement) {
+        input.value = value
+        input.dispatchEvent(new Event("input", { bubbles: true }))
+      }
     }
   }, [])
 
@@ -388,11 +405,25 @@ export const EventForm = ({
           />
         )}
 
+        {tourinsoftChanges && tourinsoftChanges.length > 0 && (
+          <TourinsoftChangesPanel changes={tourinsoftChanges} dirty={dirty} />
+        )}
+
         {qualityIssues && (
           <EventQualityPanel
             issues={qualityIssues}
             onApply={applyQualitySuggestion}
             onRevealFields={() => setFormLocale("fr")}
+          />
+        )}
+
+        {event && proposals && agentSettings && (
+          <EventProposalsPanel
+            eventId={event.id}
+            proposals={proposals}
+            settings={agentSettings}
+            searchableIssues={(qualityIssues ?? []).filter(isSearchableIssue).length}
+            dirty={dirty}
           />
         )}
 

@@ -11,6 +11,15 @@ import { geocodeNormandyAddress } from "@/lib/geo/geocode"
 import { isInNormandyBounds } from "@/lib/geo/normandy"
 import { expirePublicDataNow } from "@/lib/revalidate-public"
 import { refreshEventQualitySafely } from "@/lib/quality/store"
+import { recordUpstreamDecisions, TRACKED_SELECT } from "@/lib/tourinsoft/changes"
+import {
+  encodeTracked,
+  locallyEditedFields,
+  planUpstreamChanges,
+  readSnapshot,
+  type TrackedField,
+  type TrackedSnapshot,
+} from "@/lib/tourinsoft/tracked-fields"
 
 export const TOURINSOFT_SOURCE = "tourinsoft"
 
@@ -203,6 +212,7 @@ export const createEventFromOffer = async (
       ...texts,
       ...en,
       slug: uniqueSlug,
+      tourinsoftSnapshot: encodeTracked(mapped),
       published,
       publishedAt: published ? new Date() : null,
       coverImage: photos[0]?.url ?? null,
@@ -214,9 +224,6 @@ export const createEventFromOffer = async (
   return id
 }
 
-// Known offer that changed upstream → overwrite Tourinsoft-owned fields. The slug
-// is frozen (stable URLs) and `published` is never touched: editors unpublish,
-// the sync never deletes nor unpublishes.
 type PricingLocks = { pricingTypeSetByEditor: boolean; childrenPricingTypeSetByEditor: boolean }
 
 // An editor's explicit choice wins over the feed, for each audience separately. The
@@ -230,7 +237,73 @@ export const pricingPatch = (pricing: AudiencePricing, locks: PricingLocks) => (
   childrenPriceMax: pricing.childrenPriceMax,
 })
 
+// Event columns behind each tracked field, left out of the update while held.
+const HELD_COLUMNS: Partial<Record<TrackedField, (keyof MappedOffer)[]>> = {
+  coordinates: ["latitude", "longitude"],
+  // Texts and pricing types go through their own paths below.
+  titleFr: [],
+  descriptionFr: [],
+  pricingType: [],
+  childrenPricingType: [],
+}
+
+// The imported source is the texts' baseline: the public copy is AI-corrected.
+const syncBaseline = (current: {
+  tourinsoftSnapshot: unknown
+  sourceTitleFr: string | null
+  sourceDescriptionFr: string | null
+}): Partial<TrackedSnapshot> | null => {
+  const snapshot = readSnapshot(current.tourinsoftSnapshot)
+  const texts = {
+    ...(current.sourceTitleFr !== null ? { titleFr: current.sourceTitleFr.trim() } : {}),
+    ...(current.sourceDescriptionFr !== null
+      ? { descriptionFr: current.sourceDescriptionFr.trim() }
+      : {}),
+  }
+  return snapshot || Object.keys(texts).length ? { ...snapshot, ...texts } : null
+}
+
+// Known offer that changed upstream → overwrite Tourinsoft-owned fields, except
+// those an editor changed: a new upstream value for them waits for an editor's
+// choice (lib/tourinsoft/tracked-fields). The slug is frozen (stable URLs) and
+// `published` is never touched: editors unpublish, the sync never deletes nor unpublishes.
 const updateEvent = async (mapped: MappedOffer, eventId: string): Promise<void> => {
+  const current = await prisma.event.findUniqueOrThrow({
+    where: { id: eventId },
+    select: {
+      ...TRACKED_SELECT,
+      titleEn: true,
+      descriptionEn: true,
+      pricingEn: true,
+      sourceTitleFr: true,
+      sourceDescriptionFr: true,
+      textsCorrectedAt: true,
+      tourinsoftSnapshot: true,
+    },
+  })
+  const upstream = encodeTracked(mapped)
+  const decisions = planUpstreamChanges({
+    current: encodeTracked(current),
+    upstream,
+    baseline: syncBaseline(current),
+    markers: current,
+  })
+  const held = new Set(
+    decisions.filter((decision) => decision.action !== "apply").map((decision) => decision.field)
+  )
+  const heldColumns = new Set(
+    [...held].flatMap((field) => HELD_COLUMNS[field] ?? [field as keyof MappedOffer])
+  )
+  // Held fields keep their current value everywhere: in the update, the proofreading
+  // and the translation (an unchanged French text keeps its English copy).
+  const effective: MappedOffer = {
+    ...mapped,
+    ...Object.fromEntries([...heldColumns].map((column) => [column, current[column as never]])),
+    ...(held.has("titleFr") ? { titleFr: current.sourceTitleFr ?? mapped.titleFr } : {}),
+    ...(held.has("descriptionFr")
+      ? { descriptionFr: current.sourceDescriptionFr ?? mapped.descriptionFr }
+      : {}),
+  }
   const {
     photos: rawPhotos,
     slug: _frozenSlug,
@@ -239,27 +312,19 @@ const updateEvent = async (mapped: MappedOffer, eventId: string): Promise<void> 
     childrenPriceMin,
     childrenPriceMax,
     ...data
-  } = mapped
-  const current = await prisma.event.findUniqueOrThrow({
-    where: { id: eventId },
-    select: {
-      pricingTypeSetByEditor: true,
-      childrenPricingTypeSetByEditor: true,
-      titleFr: true,
-      titleEn: true,
-      descriptionFr: true,
-      descriptionEn: true,
-      pricingFr: true,
-      pricingEn: true,
-      sourceTitleFr: true,
-      sourceDescriptionFr: true,
-      textsCorrectedAt: true,
-    },
-  })
+  } = effective
   // English is translated from the corrected French, not from the raw import.
   const correctThenTranslate = async () => {
-    const texts = await correctChangedTexts(mapped, current)
-    return { texts, en: await translateChangedFields({ ...mapped, ...texts }, current) }
+    const corrected = await correctChangedTexts(effective, current)
+    // The editor's copy stays; the source moves on so the next sync knows this value.
+    const texts = {
+      ...corrected,
+      ...(held.has("titleFr") ? { titleFr: current.titleFr } : {}),
+      ...(held.has("descriptionFr") ? { descriptionFr: current.descriptionFr } : {}),
+      sourceTitleFr: mapped.titleFr,
+      sourceDescriptionFr: mapped.descriptionFr,
+    }
+    return { texts, en: await translateChangedFields({ ...effective, ...texts }, current) }
   }
   const [photos, { texts, en }] = await Promise.all([
     persistPhotos(rawPhotos),
@@ -277,15 +342,38 @@ const updateEvent = async (mapped: MappedOffer, eventId: string): Promise<void> 
         ),
         ...texts,
         ...en,
+        tourinsoftSnapshot: upstream,
         coverImage: photos[0]?.url ?? null,
         photos: { create: photos },
       },
     }),
   ])
+  await recordUpstreamDecisions(eventId, decisions)
   await refreshEventQualitySafely(eventId)
 }
 
 type StoredPricing = AudiencePricing & PricingLocks & { id: string }
+
+type StoredOffer = StoredPricing &
+  Parameters<typeof encodeTracked>[0] & {
+    editorEditedFields: string[]
+    tourinsoftSnapshot: unknown
+  }
+
+// Events imported before the markers existed have no baseline. An unchanged offer
+// gives one for free: any difference with the feed was made in the admin.
+const seedBaseline = async (mapped: MappedOffer, current: StoredOffer): Promise<void> => {
+  if (current.tourinsoftSnapshot) return
+  const upstream = encodeTracked(mapped)
+  const edited = locallyEditedFields(encodeTracked(current), upstream)
+  await prisma.event.update({
+    where: { id: current.id },
+    data: {
+      tourinsoftSnapshot: upstream,
+      editorEditedFields: [...new Set([...current.editorEditedFields, ...edited])],
+    },
+  })
+}
 
 // Unchanged offers still get their prices recomputed: the derivation from the
 // tariffs can improve without Tourinsoft touching the offer. Writes only on change.
@@ -310,13 +398,11 @@ export const reconcileOffers = async (
   const existing = await prisma.event.findMany({
     where: { tourinsoftId: { not: null } },
     select: {
+      ...TRACKED_SELECT,
       id: true,
       tourinsoftId: true,
       tourinsoftUpdatedAt: true,
-      pricingType: true,
-      pricingTypeSetByEditor: true,
-      childrenPricingType: true,
-      childrenPricingTypeSetByEditor: true,
+      tourinsoftSnapshot: true,
       childrenPriceMin: true,
       childrenPriceMax: true,
     },
@@ -338,6 +424,7 @@ export const reconcileOffers = async (
         mapped.tourinsoftUpdatedAt &&
         mapped.tourinsoftUpdatedAt <= current.tourinsoftUpdatedAt
       ) {
+        await seedBaseline(mapped, current)
         await refreshPricing(mapped, current)
         stats.skipped++
       } else {

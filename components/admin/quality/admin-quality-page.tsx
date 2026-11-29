@@ -19,6 +19,7 @@ import {
 } from "@/lib/actions/quality"
 import { DEPARTMENTS, departmentByEnum } from "@/lib/festival/departments"
 import {
+  formatSuggestion,
   isQualityField,
   isSuggestionField,
   QUALITY_FIELDS,
@@ -40,6 +41,7 @@ type AdminQualityPageProps = {
   overview: QualityOverview
   rules: { code: string; labelFr: string; severity: QualitySeverityValue }[]
   query: QualityQuery
+  tabs: React.ReactNode
 }
 
 const SEVERITY_SLUGS: Record<QualitySeverityValue, string> = {
@@ -94,7 +96,7 @@ const canApply = (issue: QualityOverviewIssue) =>
   issue.field !== "titleFr"
 
 /** Every detected issue across events, with filters and bulk actions. */
-export const AdminQualityPage = ({ overview, rules, query }: AdminQualityPageProps) => {
+export const AdminQualityPage = ({ overview, rules, query, tabs }: AdminQualityPageProps) => {
   const router = useRouter()
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
@@ -190,6 +192,8 @@ export const AdminQualityPage = ({ overview, rules, query }: AdminQualityPagePro
           {scanning ? "Analyse en cours…" : "Relancer l'analyse"}
         </Button>
       </div>
+
+      {tabs}
 
       <nav aria-label="Gravité">
         <ul className="flex flex-wrap gap-2">
@@ -438,7 +442,10 @@ export const AdminQualityPage = ({ overview, rules, query }: AdminQualityPagePro
                     <p className="text-sm break-words text-white/90">{issue.messageFr}</p>
                     {issue.suggestion && (
                       <p className="text-muted-foreground text-sm">
-                        Proposition : <span className="text-white">« {issue.suggestion} »</span>
+                        Proposition :{" "}
+                        <span className="text-white">
+                          « {formatSuggestion(issue.field, issue.suggestion)} »
+                        </span>
                         {issue.field === "titleFr" ? " (à reporter depuis la fiche)" : ""}
                       </p>
                     )}

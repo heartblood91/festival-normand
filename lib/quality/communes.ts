@@ -58,6 +58,10 @@ export const findCommune = (city: string, hints: Hints = {}): Commune | null => 
   return candidates ? best(candidates, hints) : null
 }
 
+/** Current communes (not former delegated ones) served by a postal code. */
+export const communesOfPostalCode = (postalCode: string): Commune[] =>
+  COMMUNES.filter((commune) => !commune.delegated && commune.postalCodes.includes(postalCode))
+
 /** Closest name among the communes of a postal code, for typos ("Grangue" → "Grangues"). */
 export const closestCommuneName = (city: string, postalCode: string): Commune | null => {
   const key = comparisonKey(city)
