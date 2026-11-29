@@ -7,6 +7,7 @@ import { getFundraisingSuggestions } from "@/lib/actions/fundraising"
 import { EventForm } from "@/components/admin/events/event-form"
 import { EventCommunityCard } from "@/components/admin/events/event-community-card"
 import { getEventCommunity } from "@/lib/actions/community"
+import { getEventQualityIssues } from "@/lib/actions/quality"
 
 export const metadata = {
   title: "Modifier l'événement - Administration",
@@ -27,11 +28,12 @@ const EditEventRoute = async ({ params }: Props) => {
   }
 
   const { id } = await params
-  const [event, themes, fundraisingSuggestions, community] = await Promise.all([
+  const [event, themes, fundraisingSuggestions, community, qualityIssues] = await Promise.all([
     getAdminEventById(id),
     getThemeOptions(),
     getFundraisingSuggestions(id),
     getEventCommunity(id),
+    getEventQualityIssues(id),
   ])
 
   if (!event || !community) {
@@ -43,7 +45,12 @@ const EditEventRoute = async ({ params }: Props) => {
       <h1 className="mb-6 font-serif text-2xl font-bold text-amber-500">
         Modifier l&apos;événement
       </h1>
-      <EventForm event={event} themes={themes} fundraisingSuggestions={fundraisingSuggestions} />
+      <EventForm
+        event={event}
+        themes={themes}
+        fundraisingSuggestions={fundraisingSuggestions}
+        qualityIssues={qualityIssues}
+      />
       <EventCommunityCard eventId={event.id} community={community} />
     </div>
   )

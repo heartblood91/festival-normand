@@ -10,6 +10,7 @@ import { correctImportedTexts } from "@/lib/ai/correct-texts"
 import { geocodeNormandyAddress } from "@/lib/geo/geocode"
 import { isInNormandyBounds } from "@/lib/geo/normandy"
 import { expirePublicDataNow } from "@/lib/revalidate-public"
+import { refreshEventQualitySafely } from "@/lib/quality/store"
 
 export const TOURINSOFT_SOURCE = "tourinsoft"
 
@@ -188,7 +189,7 @@ export type CreateEventOptions = {
 export const createEventFromOffer = async (
   mapped: MappedOffer,
   { published = true, downloadPhotos = true, translate = true }: CreateEventOptions = {}
-): Promise<void> => {
+): Promise<string> => {
   const { photos: rawPhotos, slug, ...data } = mapped
   const [photos, texts, uniqueSlug] = await Promise.all([
     downloadPhotos ? persistPhotos(rawPhotos) : [],
@@ -196,7 +197,7 @@ export const createEventFromOffer = async (
     ensureUniqueSlug(slug),
   ])
   const en = translate ? await translateChangedFields({ ...mapped, ...texts }, null) : {}
-  await prisma.event.create({
+  const { id } = await prisma.event.create({
     data: {
       ...data,
       ...texts,
@@ -207,7 +208,10 @@ export const createEventFromOffer = async (
       coverImage: photos[0]?.url ?? null,
       photos: { create: photos },
     },
+    select: { id: true },
   })
+  await refreshEventQualitySafely(id)
+  return id
 }
 
 // Known offer that changed upstream → overwrite Tourinsoft-owned fields. The slug
@@ -278,6 +282,7 @@ const updateEvent = async (mapped: MappedOffer, eventId: string): Promise<void> 
       },
     }),
   ])
+  await refreshEventQualitySafely(eventId)
 }
 
 type StoredPricing = AudiencePricing & PricingLocks & { id: string }
@@ -289,7 +294,9 @@ const refreshPricing = async (mapped: MappedOffer, current: StoredPricing): Prom
   const changed = (Object.keys(patch) as (keyof typeof patch)[]).some(
     (key) => patch[key] !== current[key]
   )
-  if (changed) await prisma.event.update({ where: { id: current.id }, data: patch })
+  if (!changed) return
+  await prisma.event.update({ where: { id: current.id }, data: patch })
+  await refreshEventQualitySafely(current.id)
 }
 
 // Reconcile the feed with our DB by `tourinsoftId`:

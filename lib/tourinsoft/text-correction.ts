@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { correctImportedTexts } from "@/lib/ai/correct-texts"
 import { translateChangedFields } from "@/lib/tourinsoft/sync"
+import { refreshEventQualitySafely } from "@/lib/quality/store"
 
 // Imported events (Tourinsoft or v1 recovery) whose texts were never proofread.
 const PENDING: Prisma.EventWhereInput = { tourinsoftId: { not: null }, textsCorrectedAt: null }
@@ -70,6 +71,7 @@ export const correctPendingTexts = async (limit: number): Promise<TextCorrection
           textsCorrectedAt: new Date(),
         },
       })
+      await refreshEventQualitySafely(event.id)
       if (changed) {
         report.corrected++
         report.slugs.push(event.slug)
