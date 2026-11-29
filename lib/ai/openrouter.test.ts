@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
-import { chatCompletion, extractJson, getAiModel, translateText } from "./openrouter"
+import {
+  chatCompletion,
+  chatCompletionWithUsage,
+  extractJson,
+  getAiModel,
+  translateText,
+} from "./openrouter"
 
 const okResponse = (content: string) =>
   new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status: 200 })
@@ -34,6 +40,32 @@ describe("openrouter client", () => {
     await chatCompletion([{ role: "user", content: "hi" }])
     const body = JSON.parse(fetchMock.mock.calls[0][1].body)
     expect(body.model).toBe("custom/model")
+  })
+
+  it("reports usage and cost, and follows OPENROUTER_BASE_URL", async () => {
+    vi.stubEnv("OPENROUTER_BASE_URL", "http://127.0.0.1:4010/api/v1/")
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          model: "google/gemini-3.5-flash-lite",
+          choices: [{ message: { content: "ok" } }],
+          usage: { prompt_tokens: 120, completion_tokens: 30, cost: 0.00042 },
+        }),
+        { status: 200 }
+      )
+    )
+    const result = await chatCompletionWithUsage([{ role: "user", content: "hi" }])
+    expect(fetchMock.mock.calls[0][0]).toBe("http://127.0.0.1:4010/api/v1/chat/completions")
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).usage).toEqual({ include: true })
+    expect(result).toEqual({
+      content: "ok",
+      usage: {
+        model: "google/gemini-3.5-flash-lite",
+        promptTokens: 120,
+        completionTokens: 30,
+        costUsd: 0.00042,
+      },
+    })
   })
 
   it("translates without any session (usable from the cron)", async () => {

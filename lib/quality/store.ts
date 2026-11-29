@@ -7,7 +7,7 @@ import { detectDuplicates, duplicateIssue, isDuplicate } from "@/lib/quality/dup
 import { detectIssues } from "@/lib/quality/rules"
 import type { DetectedIssue, QualityContext, QualityEventInput } from "@/lib/quality/types"
 
-const EVENT_SELECT = {
+export const QUALITY_EVENT_SELECT = {
   id: true,
   titleFr: true,
   descriptionFr: true,
@@ -100,7 +100,7 @@ const sameNightCandidates = (event: QualityEventInput) =>
         lte: new Date(event.dateStart.getTime() + DAY_MS),
       },
     },
-    select: EVENT_SELECT,
+    select: QUALITY_EVENT_SELECT,
   })
 
 // Duplicates are symmetric: the other event gets (or loses) its own issue too.
@@ -121,7 +121,7 @@ const syncPartnerIssues = async (event: QualityEventInput, partners: QualityEven
 
 /** Re-runs every rule on one event and stores the result. */
 export const refreshEventQuality = async (eventId: string): Promise<void> => {
-  const event = await prisma.event.findUnique({ where: { id: eventId }, select: EVENT_SELECT })
+  const event = await prisma.event.findUnique({ where: { id: eventId }, select: QUALITY_EVENT_SELECT })
   if (!event) return
   const [context, candidates] = await Promise.all([loadContext(), sameNightCandidates(event)])
   const partners = candidates.filter((other) => isDuplicate(event, other))
@@ -158,7 +158,7 @@ const nightKey = (event: QualityEventInput) =>
 export const refreshAllQuality = async (): Promise<QualityScanResult> => {
   const [context, events] = await Promise.all([
     loadContext(),
-    prisma.event.findMany({ select: EVENT_SELECT, orderBy: { id: "asc" } }),
+    prisma.event.findMany({ select: QUALITY_EVENT_SELECT, orderBy: { id: "asc" } }),
   ])
   const nights = new Map<string, QualityEventInput[]>()
   for (const event of events) {

@@ -85,6 +85,7 @@ model Event {
   photos                         Photo[]
   reviews                        EventReview[]
   qualityIssues                  QualityIssue[]
+  qualityProposals               QualityProposal[]
   themes                         Theme[]                 @relation("event_themes")
   tourinsoftId                   String?                 @unique @map("tourinsoft_id")
   tourinsoftCategories           String?                 @map("tourinsoft_categories")
@@ -561,4 +562,88 @@ model TourinsoftChange {
   @@index([eventId, status])
   @@index([status, field])
   @@map("tourinsoft_changes")
+}
+
+enum QualityProposalStatus {
+  PROPOSED
+  ACCEPTED
+  REJECTED
+  /// The field changed since the proposal: it can no longer be applied.
+  STALE
+  /// The assistant looked and found no source: nothing to apply.
+  NOT_FOUND
+}
+
+/// A value the quality assistant proposes for one field; applied only by an editor.
+model QualityProposal {
+  id            String                @id @default(cuid())
+  eventId       String                @map("event_id")
+  event         Event                 @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  /// The quality issue it answers (QualityIssue.key) and its rule code.
+  issueKey      String                @map("issue_key")
+  issueCode     String                @map("issue_code")
+  field         String
+  value         String?               @db.Text
+  /// English copy for bilingual fields (alt text).
+  valueEn       String?               @map("value_en") @db.Text
+  /// Where the value comes from: a URL, "fiche" (the event's own text) or a named list.
+  source        String
+  /// The words of the source that support the value.
+  sourceQuote   String?               @map("source_quote") @db.Text
+  /// 0 to 1.
+  confidence    Float
+  rationale     String?               @db.Text
+  /// The AI model, or null for a deterministic proposal.
+  model         String?
+  /// SHA-256 of the field value when proposed: a later edit makes it stale.
+  baseHash      String                @map("base_hash")
+  status        QualityProposalStatus @default(PROPOSED)
+  runId         String?               @map("run_id")
+  decidedAt     DateTime?             @map("decided_at")
+  decidedById   String?               @map("decided_by_id")
+  decidedByName String?               @map("decided_by_name")
+  createdAt     DateTime              @default(now()) @map("created_at")
+  updatedAt     DateTime              @updatedAt @map("updated_at")
+
+  @@index([eventId, status])
+  @@index([status, field])
+  @@index([runId])
+  @@map("quality_proposals")
+}
+
+enum QualityAgentRunStatus {
+  RUNNING
+  DONE
+  CANCELLED
+  FAILED
+}
+
+/// One pass of the quality assistant over a list of events, with usage and cost.
+model QualityAgentRun {
+  id               String                @id @default(cuid())
+  status           QualityAgentRunStatus @default(RUNNING)
+  /// false for the search of one event from its edit page.
+  batch            Boolean               @default(true)
+  eventIds         String[]              @map("event_ids")
+  processedIds     String[]              @default([]) @map("processed_ids")
+  proposalCount    Int                   @default(0) @map("proposal_count")
+  notFoundCount    Int                   @default(0) @map("not_found_count")
+  failureCount     Int                   @default(0) @map("failure_count")
+  aiCalls          Int                   @default(0) @map("ai_calls")
+  promptTokens     Int                   @default(0) @map("prompt_tokens")
+  completionTokens Int                   @default(0) @map("completion_tokens")
+  costUsd          Float                 @default(0) @map("cost_usd")
+  maxCostUsd       Float                 @map("max_cost_usd")
+  model            String?
+  lastError        String?               @map("last_error")
+  startedById      String?               @map("started_by_id")
+  startedByName    String?               @map("started_by_name")
+  /// The process working on it: a resumed run takes over, the old loop stops.
+  workerToken      String?               @map("worker_token")
+  heartbeatAt      DateTime              @default(now()) @map("heartbeat_at")
+  startedAt        DateTime              @default(now()) @map("started_at")
+  finishedAt       DateTime?             @map("finished_at")
+
+  @@index([status])
+  @@map("quality_agent_runs")
 }
