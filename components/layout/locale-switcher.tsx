@@ -4,8 +4,14 @@ import type { MouseEvent } from "react"
 import { useLocale, useTranslations } from "next-intl"
 import { Globe } from "lucide-react"
 import { Link, usePathname, useRouter } from "@/lib/i18n/routing"
+import { cn } from "@/lib/utils"
 
-const LocaleSwitcher = () => {
+type LocaleSwitcherProps = {
+  /** 44px tall with tighter padding: the header bar from lg. */
+  compact?: boolean
+}
+
+const LocaleSwitcher = ({ compact = false }: LocaleSwitcherProps) => {
   const locale = useLocale()
   const t = useTranslations("locale")
   const pathname = usePathname()
@@ -26,7 +32,10 @@ const LocaleSwitcher = () => {
       hrefLang={next}
       lang={next}
       onClick={keepQuery}
-      className="text-ed-bone hover:text-primary text-ev-label inline-flex min-h-10 items-center gap-2 font-sans font-medium transition-colors"
+      className={cn(
+        "hover:text-primary text-ev-label inline-flex items-center gap-2 font-sans font-medium transition-colors",
+        compact ? "text-foreground min-h-11 px-2" : "text-ed-bone min-h-10"
+      )}
     >
       <Globe className="size-4" aria-hidden="true" />
       {t(next)}

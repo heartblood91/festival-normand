@@ -238,8 +238,9 @@ html.high-contrast:has([data-public-layout]) {
   }
 }
 
-/* Sticky header (components/layout/header.tsx): only the main bar stays on screen. On md+ the
-   utility strip (44px) scrolls away, unless focus is inside it. */
+/* Sticky header (components/layout/header.tsx): only the main bar stays on screen. From md to lg
+   the utility strip (44px) scrolls away, unless focus is inside it; from lg it is merged into the
+   main bar. */
 :root {
   --header-offset: calc(3.75rem + 1px);
 }
@@ -254,7 +255,7 @@ html {
 [data-site-header] {
   top: 0;
 }
-@media (min-width: 48rem) {
+@media (min-width: 48rem) and (max-width: 63.999rem) {
   [data-site-header] {
     top: -2.75rem;
   }

@@ -1,10 +1,10 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { useTranslations, useLocale } from "next-intl"
 import { Link } from "@/lib/i18n/routing"
-import { Menu, Search } from "lucide-react"
+import { Menu, Search, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { NAV_ITEMS, CTA_HREF } from "@/lib/navigation"
 import { BUTTON_SECONDARY, CONTAINER } from "@/lib/ui/classes"
@@ -15,7 +15,7 @@ import { LocaleSwitcher } from "@/components/layout/locale-switcher"
 import { LanternLogo } from "@/components/editorial/lantern-logo"
 import { TravelBookLink } from "@/components/travel-book/travel-book-link"
 
-const HeaderSearch = () => {
+const HeaderSearch = ({ autoFocus = false }: { autoFocus?: boolean }) => {
   const t = useTranslations()
   const locale = useLocale()
   const router = useRouter()
@@ -40,6 +40,7 @@ const HeaderSearch = () => {
         onChange={(e) => setValue(e.target.value)}
         placeholder={t("editorial.searchPlaceholder")}
         aria-label={t("search.ariaLabel")}
+        autoFocus={autoFocus}
         className="text-foreground placeholder:text-ed-mute text-ev-meta w-44 min-w-0 bg-transparent py-1.5 pl-3 font-sans outline-none xl:w-56 [&::-webkit-search-cancel-button]:appearance-none"
       />
       <button
@@ -50,6 +51,57 @@ const HeaderSearch = () => {
         <span className="sr-only">{t("search.submit")}</span>
       </button>
     </form>
+  )
+}
+
+/** lg+: the search field opens under the header bar, so the bar keeps a single row. */
+const HeaderSearchToggle = () => {
+  const t = useTranslations()
+  const [open, setOpen] = useState(false)
+  const toggleRef = useRef<HTMLButtonElement>(null)
+
+  const close = (restoreFocus: boolean) => {
+    setOpen(false)
+    if (restoreFocus) toggleRef.current?.focus()
+  }
+
+  return (
+    <div
+      className="relative"
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && open) close(true)
+      }}
+      onBlur={(e) => {
+        if (open && !e.currentTarget.contains(e.relatedTarget)) close(false)
+      }}
+    >
+      <button
+        ref={toggleRef}
+        type="button"
+        onClick={() => (open ? close(false) : setOpen(true))}
+        aria-expanded={open}
+        aria-controls="header-search-panel"
+        title={t("search.ariaLabel")}
+        className={cn(
+          "hover:text-primary inline-flex size-11 items-center justify-center transition-colors",
+          open ? "text-primary" : "text-foreground"
+        )}
+      >
+        {open ? (
+          <X className="size-5" aria-hidden="true" />
+        ) : (
+          <Search className="size-5" aria-hidden="true" />
+        )}
+        <span className="sr-only">{t("search.ariaLabel")}</span>
+      </button>
+      <div
+        id="header-search-panel"
+        hidden={!open}
+        className="border-primary/25 bg-ed-bg-deep absolute top-full right-0 mt-2.5 border p-3 shadow-lg"
+      >
+        {open ? <HeaderSearch autoFocus /> : null}
+      </div>
+    </div>
   )
 }
 
@@ -71,8 +123,11 @@ const Header = ({ kicker }: HeaderProps) => {
       data-site-header
       className="border-primary/25 bg-ed-bg-deep/85 sticky z-50 w-full border-b backdrop-blur-xl print:hidden"
     >
-      {/* Utility strip: contrast, language, search */}
-      <div data-header-utility className="border-primary/15 hidden border-b md:block md:h-11">
+      {/* Tablet utility strip: contrast, language, search. From lg they sit in the main bar. */}
+      <div
+        data-header-utility
+        className="border-primary/15 hidden border-b md:block md:h-11 lg:hidden"
+      >
         <div className={cn(CONTAINER, "flex h-full items-center justify-between gap-4")}>
           <div className="flex items-center gap-6">
             <ContrastToggle />
@@ -130,6 +185,14 @@ const Header = ({ kicker }: HeaderProps) => {
         </nav>
 
         <div className="flex items-center gap-2">
+          <div
+            data-header-controls
+            className="border-primary/25 hidden items-center gap-1 border-r pr-2 lg:flex"
+          >
+            <ContrastToggle compact />
+            <LocaleSwitcher compact />
+            {isProgramme ? null : <HeaderSearchToggle />}
+          </div>
           <TravelBookLink active={/^\/[a-z]{2}\/parcours(\/|$)/.test(pathname)} />
           <Link href={CTA_HREF} className={cn(BUTTON_SECONDARY, "hidden xl:inline-flex")}>
             {t("nav.register")}
