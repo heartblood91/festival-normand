@@ -1,12 +1,17 @@
 import { describe, it, expect, vi, afterEach } from "vitest"
 
-const { findFirst, runSync } = vi.hoisted(() => ({ findFirst: vi.fn(), runSync: vi.fn() }))
+const { findFirst, runSync, fillAlts } = vi.hoisted(() => ({
+  findFirst: vi.fn(),
+  runSync: vi.fn(),
+  fillAlts: vi.fn(),
+}))
 
 vi.mock("@/lib/prisma", () => ({ prisma: { syncRun: { findFirst } } }))
 vi.mock("@/lib/tourinsoft/sync", () => ({
   runTourinsoftSync: runSync,
   TOURINSOFT_SOURCE: "tourinsoft",
 }))
+vi.mock("@/lib/images/auto-alt", () => ({ fillAltsAfterSync: fillAlts }))
 
 import { getSchedulerIntervalMinutes, msUntilDue, startTourinsoftScheduler } from "./scheduler"
 
@@ -45,6 +50,7 @@ describe("tourinsoft scheduler", () => {
     findFirst.mockResolvedValue({ startedAt: new Date("2026-11-07T07:00:00Z") })
     runSync.mockImplementation(async () => {
       findFirst.mockResolvedValue({ startedAt: new Date() })
+      return { status: "SUCCESS" }
     })
 
     expect(startTourinsoftScheduler()).toBe(true)
@@ -53,6 +59,8 @@ describe("tourinsoft scheduler", () => {
 
     await vi.advanceTimersByTimeAsync(HOUR_MS)
     expect(runSync).toHaveBeenCalledTimes(1)
+    // The new covers and photos are described right after the sync.
+    expect(fillAlts).toHaveBeenCalledTimes(1)
     expect(findFirst).toHaveBeenCalledTimes(2)
 
     // The sync ran at 13:00 and the clock is at 13:01: no query before 19:00.

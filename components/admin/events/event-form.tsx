@@ -13,7 +13,7 @@ import { FundraisingSection } from "@/components/admin/events/fundraising-sectio
 import { PassPatrimoineSection } from "@/components/admin/events/pass-patrimoine-section"
 import { PublishWizard, type PublishWizardResult } from "@/components/admin/publish/publish-wizard"
 import { FormActionBar } from "@/components/admin/shared/form-action-bar"
-import { CoverImageField } from "@/components/admin/shared/cover-image-field"
+import { CoverImageField, type CoverAlt } from "@/components/admin/shared/cover-image-field"
 import { DraftBanner } from "@/components/admin/shared/draft-banner"
 import {
   LocaleTabs,
@@ -153,9 +153,10 @@ export const EventForm = ({
   const [longitude, setLongitude] = useState(event?.longitude ?? 0)
   const [showPublishWizard, setShowPublishWizard] = useState(false)
   const [coverImage, setCoverImage] = useState(event?.coverImage ?? "")
-  const [coverAlt, setCoverAlt] = useState({
+  const [coverAlt, setCoverAlt] = useState<CoverAlt>({
     fr: event?.coverImageAltFr ?? "",
     en: event?.coverImageAltEn ?? "",
+    byAi: event?.coverImageAltByAi ?? false,
   })
   const [minDateEnd, setMinDateEnd] = useState(
     formatDateForInput(event?.dateStart) || defaultDateStart
@@ -188,6 +189,7 @@ export const EventForm = ({
     coverImage,
     coverImageAltFr: coverAlt.fr,
     coverImageAltEn: coverAlt.en,
+    coverImageAltByAi: String(coverAlt.byAi),
     featured: String(featured),
     accessible: String(accessible),
     themeIds: themeIds.join(","),
@@ -218,7 +220,11 @@ export const EventForm = ({
       setLatitude(Number(values.latitude) || 0)
       setLongitude(Number(values.longitude) || 0)
       setCoverImage(values.coverImage ?? "")
-      setCoverAlt({ fr: values.coverImageAltFr ?? "", en: values.coverImageAltEn ?? "" })
+      setCoverAlt({
+        fr: values.coverImageAltFr ?? "",
+        en: values.coverImageAltEn ?? "",
+        byAi: values.coverImageAltByAi === "true",
+      })
       setFeatured(values.featured === "true")
       setAccessible(values.accessible === "true")
       if (values.themeIds !== undefined) setThemeIds(splitIds(values.themeIds))
@@ -894,8 +900,7 @@ export const EventForm = ({
             <CoverImageField
               value={coverImage}
               onChange={setCoverImage}
-              altFr={coverAlt.fr}
-              altEn={coverAlt.en}
+              alt={coverAlt}
               onAltChange={setCoverAlt}
               context={titleFr}
               errors={errors}

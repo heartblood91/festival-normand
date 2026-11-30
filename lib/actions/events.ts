@@ -1,8 +1,10 @@
 "use server"
 
+import { after } from "next/server"
 import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
 import { prisma } from "@/lib/prisma"
 import { requireRole } from "@/lib/rbac"
+import { fillEventAlts } from "@/lib/images/auto-alt"
 import { refreshEventQualitySafely } from "@/lib/quality/store"
 import {
   markHumanAction,
@@ -94,7 +96,7 @@ const revalidateEvents = (slugs: string[]) => {
 
 export const createEvent = async (formData: FormData): Promise<EventActionResult> => {
   try {
-    await requireRole("EDITOR")
+    const user = await requireRole("EDITOR")
     const raw = extractFormData(formData)
     const result = eventSchema.safeParse(raw)
 
@@ -150,6 +152,7 @@ export const createEvent = async (formData: FormData): Promise<EventActionResult
         coverImage: data.coverImage || null,
         coverImageAltFr: data.coverImageAltFr?.trim() || null,
         coverImageAltEn: data.coverImageAltEn?.trim() || null,
+        coverImageAltByAi: altByAi(formData, data),
         featured: data.featured,
         accessible: data.accessible,
         published: data.published,
@@ -168,6 +171,7 @@ export const createEvent = async (formData: FormData): Promise<EventActionResult
 
     revalidateEvents([event.slug])
     await refreshEventQualitySafely(event.id)
+    describeCoverLater(event.id, data, user.id)
 
     return {
       success: true,
@@ -213,7 +217,7 @@ export const updateEvent = async (id: string, formData: FormData): Promise<Event
     // Check if publishing state changed
     const current = await prisma.event.findUnique({
       where: { id },
-      select: { published: true, ...TRACKED_SELECT },
+      select: { published: true, coverImage: true, ...TRACKED_SELECT },
     })
     const isPublishing = !current?.published && data.published
     const isUnpublishing = current?.published && !data.published
@@ -289,6 +293,11 @@ export const updateEvent = async (id: string, formData: FormData): Promise<Event
         coverImage: data.coverImage || null,
         coverImageAltFr: data.coverImageAltFr?.trim() || null,
         coverImageAltEn: data.coverImageAltEn?.trim() || null,
+        coverImageAltByAi: altByAi(formData, data),
+        // A new cover or a written alt is a fresh start for the automatic description.
+        ...(data.coverImageAltFr?.trim() || (data.coverImage || null) !== current?.coverImage
+          ? { coverImageAltFailedAt: null }
+          : {}),
         featured: data.featured,
         accessible: data.accessible,
         published: data.published,
@@ -308,6 +317,7 @@ export const updateEvent = async (id: string, formData: FormData): Promise<Event
     await edits?.commit(user)
     revalidateEvents([event.slug])
     await refreshEventQualitySafely(event.id)
+    describeCoverLater(event.id, data, user.id)
 
     return {
       success: true,
@@ -320,6 +330,23 @@ export const updateEvent = async (id: string, formData: FormData): Promise<Event
       message: "Une erreur est survenue lors de la mise à jour de l'événement.",
     }
   }
+}
+
+// The form marks a text the AI wrote and the editor left as is.
+const altByAi = (formData: FormData, data: EventFormData) =>
+  formData.get("coverImageAltByAi") === "true" && Boolean(data.coverImageAltFr?.trim())
+
+// The form describes a new cover itself; this catches a save made before it
+// answered, and records the failure that makes the missing-alt issue show.
+const describeCoverLater = (eventId: string, data: EventFormData, userId: string) => {
+  if (!data.coverImage || data.coverImageAltFr?.trim()) return
+  after(async () => {
+    try {
+      await fillEventAlts(eventId, { userId })
+    } catch (error) {
+      console.error(`Automatic alt text of event ${eventId} failed:`, error)
+    }
+  })
 }
 
 // Changing the pricing type in the admin is an explicit editor choice: lock it so

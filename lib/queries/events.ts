@@ -292,7 +292,7 @@ export const getEventBySlug = async (slug: string, locale: Locale = "fr") => {
         include: {
           photos: {
             orderBy: { order: "asc" },
-            select: { url: true, credit: true, title: true, order: true },
+            select: { url: true, credit: true, title: true, order: true, altFr: true, altEn: true },
           },
           themes: {
             where: activeThemeWhere(year),
@@ -309,6 +309,10 @@ export const getEventBySlug = async (slug: string, locale: Locale = "fr") => {
       if (!event) return null
       return {
         ...localizeEntity(event, locale, ["title", "description", "pricing", "coverImageAlt"]),
+        photos: event.photos.map(({ altFr, altEn, ...photo }) => ({
+          ...photo,
+          alt: (locale === "en" && altEn) || altFr,
+        })),
         themes: event.themes.map((theme) => ({
           slug: theme.slug,
           name: localizeEntity(theme, locale, ["name"]).name,
@@ -320,7 +324,7 @@ export const getEventBySlug = async (slug: string, locale: Locale = "fr") => {
         updatedAt: event.updatedAt.toISOString(),
       }
     },
-    ["event-detail", "v2", slug, locale, String(year)],
+    ["event-detail", "v3", slug, locale, String(year)],
     { revalidate: 1800, tags: ["events", "themes"] }
   )()
 }

@@ -41,6 +41,8 @@ export type QualityEventInput = {
   longitude: number | null
   coverImage: string | null
   coverImageAltFr: string | null
+  /** Last failed automatic description of the cover. */
+  coverImageAltFailedAt: Date | null
   tourinsoftId: string | null
   textsCorrectedAt: Date | null
 }
@@ -48,6 +50,8 @@ export type QualityEventInput = {
 export type QualityContext = {
   /** Current festival edition, ISO Paris days. */
   edition: { year: number; dateStart: string; dateEnd: string }
+  /** Whether an AI provider can describe images on this server. */
+  aiAvailable: boolean
 }
 
 export type DetectedIssue = {

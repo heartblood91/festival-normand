@@ -6,14 +6,24 @@
 //
 // Every answer quotes the sheet written by e2e/quality-assistant.spec.ts; the
 // app keeps only the fields it asked for and the quotes it finds in the sheet.
-// Other AI calls (publish review, translation) get a 503, as during an
-// OpenRouter outage, so the other specs can share the server.
+// Image descriptions (alt texts) get a fixed FR/EN text, or a 422 when the page
+// context contains ALT_FAILURE_MARKER. Other AI calls (publish review,
+// translation) get a 503, as during an OpenRouter outage, so the other specs
+// can share the server.
 import { createServer } from "node:http"
 
 const port = Number(process.argv[2] ?? 4011)
 
 // Written in the quality assistant's request (lib/quality/agent/ai.ts).
 const QUALITY_PROMPT_MARKER = "Champs à trouver"
+// Written in the alt text request (lib/ai/alt-text.ts).
+const ALT_PROMPT_MARKER = "textes alternatifs d'une image"
+const ALT_FAILURE_MARKER = "[alt-ko]"
+
+export const MOCK_ALT = {
+  fr: "Façade de pierre illuminée de nuit par des projections dorées",
+  en: "Stone facade lit at night by golden projections",
+}
 
 const ANSWER = {
   proposals: [
@@ -53,7 +63,23 @@ createServer((request, response) => {
   const chunks = []
   request.on("data", (chunk) => chunks.push(chunk))
   request.on("end", () => {
-    if (!Buffer.concat(chunks).toString("utf8").includes(QUALITY_PROMPT_MARKER)) {
+    const body = Buffer.concat(chunks).toString("utf8")
+    if (body.includes(ALT_PROMPT_MARKER)) {
+      if (body.includes(ALT_FAILURE_MARKER)) {
+        response.writeHead(422).end()
+        return
+      }
+      response.writeHead(200, { "Content-Type": "application/json" })
+      response.end(
+        JSON.stringify({
+          model: "mock/alt-text",
+          choices: [{ message: { content: JSON.stringify(MOCK_ALT) } }],
+          usage: { prompt_tokens: 850, completion_tokens: 60, cost: 0.0004 },
+        })
+      )
+      return
+    }
+    if (!body.includes(QUALITY_PROMPT_MARKER)) {
       response.writeHead(503).end()
       return
     }

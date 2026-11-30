@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { TiptapEditor } from "@/components/admin/tiptap-editor"
 import { FormActionBar } from "@/components/admin/shared/form-action-bar"
-import { CoverImageField } from "@/components/admin/shared/cover-image-field"
+import { CoverImageField, type CoverAlt } from "@/components/admin/shared/cover-image-field"
 import { DraftBanner } from "@/components/admin/shared/draft-banner"
 import {
   LocaleTabs,
@@ -62,9 +62,10 @@ export const NewsForm = ({ article }: NewsFormProps) => {
   const [excerptFr, setExcerptFr] = useState(article?.excerptFr ?? "")
   const [excerptEn, setExcerptEn] = useState(article?.excerptEn ?? "")
   const [coverImage, setCoverImage] = useState(article?.coverImage ?? "")
-  const [coverAlt, setCoverAlt] = useState({
+  const [coverAlt, setCoverAlt] = useState<CoverAlt>({
     fr: article?.coverImageAltFr ?? "",
     en: article?.coverImageAltEn ?? "",
+    byAi: article?.coverImageAltByAi ?? false,
   })
   const wasPublished = article?.published ?? false
   const [published, setPublished] = useState(wasPublished)
@@ -81,6 +82,7 @@ export const NewsForm = ({ article }: NewsFormProps) => {
     coverImage,
     coverImageAltFr: coverAlt.fr,
     coverImageAltEn: coverAlt.en,
+    coverImageAltByAi: String(coverAlt.byAi),
   }
 
   const { dirty, draft, restoreDraft, discardDraft, markSaved } = useFormDraft({
@@ -96,7 +98,11 @@ export const NewsForm = ({ article }: NewsFormProps) => {
       setExcerptFr(values.excerptFr ?? "")
       setExcerptEn(values.excerptEn ?? "")
       setCoverImage(values.coverImage ?? "")
-      setCoverAlt({ fr: values.coverImageAltFr ?? "", en: values.coverImageAltEn ?? "" })
+      setCoverAlt({
+        fr: values.coverImageAltFr ?? "",
+        en: values.coverImageAltEn ?? "",
+        byAi: values.coverImageAltByAi === "true",
+      })
     },
   })
 
@@ -378,8 +384,7 @@ export const NewsForm = ({ article }: NewsFormProps) => {
             <CoverImageField
               value={coverImage}
               onChange={setCoverImage}
-              altFr={coverAlt.fr}
-              altEn={coverAlt.en}
+              alt={coverAlt}
               onAltChange={setCoverAlt}
               context={titleFr}
               errors={errors}

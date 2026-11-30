@@ -370,6 +370,16 @@ const mockEventDetail = {
   longitude: -0.3726,
   coverImage: "/images/abbaye.jpg",
   images: [],
+  photos: [
+    {
+      url: "/media/nef.webp",
+      credit: null,
+      title: null,
+      order: 0,
+      altFr: "Nef illuminée",
+      altEn: "Lit nave",
+    },
+  ],
   featured: true,
   accessible: true,
   published: true,
@@ -379,18 +389,29 @@ const mockEventDetail = {
 }
 
 describe("getEventBySlug", () => {
+  it("gives each photo the text alternative of the page's language", async () => {
+    prismaMock.event.findFirst.mockResolvedValue(mockEventDetail)
+
+    const result = await getEventBySlug("illumination-abbaye", "en")
+
+    expect(result?.photos[0].alt).toBe("Lit nave")
+  })
+
   it("returns event by slug with published filter", async () => {
     prismaMock.event.findFirst.mockResolvedValue(mockEventDetail)
 
     const result = await getEventBySlug("illumination-abbaye", "fr")
 
     expect(result?.themes).toEqual([{ slug: "millennium", name: "Millénaire", color: "#d97706" }])
+    expect(result?.photos).toEqual([
+      { url: "/media/nef.webp", credit: null, title: null, order: 0, alt: "Nef illuminée" },
+    ])
     expect(prismaMock.event.findFirst).toHaveBeenCalledWith({
       where: { published: true, slug: "illumination-abbaye" },
       include: {
         photos: {
           orderBy: { order: "asc" },
-          select: { url: true, credit: true, title: true, order: true },
+          select: { url: true, credit: true, title: true, order: true, altFr: true, altEn: true },
         },
         themes: {
           where: { OR: [{ years: { isEmpty: true } }, { years: { has: 2027 } }] },
@@ -425,7 +446,7 @@ describe("getEventBySlug", () => {
       include: {
         photos: {
           orderBy: { order: "asc" },
-          select: { url: true, credit: true, title: true, order: true },
+          select: { url: true, credit: true, title: true, order: true, altFr: true, altEn: true },
         },
         themes: {
           where: { OR: [{ years: { isEmpty: true } }, { years: { has: 2027 } }] },

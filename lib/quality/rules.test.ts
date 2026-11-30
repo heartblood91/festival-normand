@@ -4,6 +4,7 @@ import type { QualityContext, QualityEventInput } from "./types"
 
 const context: QualityContext = {
   edition: { year: 2027, dateStart: "2027-05-21", dateEnd: "2027-05-23" },
+  aiAvailable: true,
 }
 
 // A complete, correct event: every test changes one thing.
@@ -28,6 +29,7 @@ const clean: QualityEventInput = {
   longitude: -0.7025,
   coverImage: "events/cathedrale.jpg",
   coverImageAltFr: "La cathédrale illuminée",
+  coverImageAltFailedAt: null,
   tourinsoftId: null,
   textsCorrectedAt: null,
 }
@@ -260,13 +262,26 @@ describe("detectIssues", () => {
   })
 
   describe("cover", () => {
-    it("asks for a picture and its text alternative", () => {
+    const failed = { coverImageAltFailedAt: new Date("2026-11-30T10:00:00Z") }
+
+    it("asks for a picture, and for its text alternative once the AI could not write it", () => {
       expect(codes({ coverImage: null })).toEqual(["COVER_MISSING"])
-      expect(codes({ coverImageAltFr: " " })).toEqual(["COVER_ALT_MISSING"])
+      expect(codes({ coverImageAltFr: " ", ...failed })).toEqual(["COVER_ALT_MISSING"])
+    })
+
+    it("leaves a missing alt to the AI while it can still write it", () => {
+      expect(codes({ coverImageAltFr: null })).toEqual([])
+      expect(
+        detectIssues({ ...clean, coverImageAltFr: null }, { ...context, aiAvailable: false }).map(
+          (entry) => entry.code
+        )
+      ).toEqual(["COVER_ALT_MISSING"])
     })
 
     it("only advises on a missing text alternative", () => {
-      expect(issue({ coverImageAltFr: null }, "COVER_ALT_MISSING")?.severity).toBe("INFO")
+      expect(issue({ coverImageAltFr: null, ...failed }, "COVER_ALT_MISSING")?.severity).toBe(
+        "INFO"
+      )
     })
   })
 

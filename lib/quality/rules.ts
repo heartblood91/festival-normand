@@ -539,8 +539,11 @@ const checkCoverMissing: Check = (event) =>
       }
     : null
 
-const checkCoverAltMissing: Check = (event) =>
-  !blank(event.coverImage) && blank(event.coverImageAltFr)
+// The AI writes the alt on import and upload: the issue only shows when it could not.
+const checkCoverAltMissing: Check = (event, context) =>
+  !blank(event.coverImage) &&
+  blank(event.coverImageAltFr) &&
+  (event.coverImageAltFailedAt !== null || !context.aiAvailable)
     ? {
         messageFr: "L'image n'a pas de texte alternatif (obligatoire RGAA).",
         messageEn: "The picture has no text alternative (required by RGAA).",

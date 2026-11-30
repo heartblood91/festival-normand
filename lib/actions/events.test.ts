@@ -8,7 +8,11 @@ const {
   mockPlanEditorSave,
   mockMarkHuman,
   mockSettle,
+  mockAfter,
+  mockFillEventAlts,
 } = vi.hoisted(() => ({
+  mockAfter: vi.fn(),
+  mockFillEventAlts: vi.fn(),
   mockPlanEditorSave: vi.fn(),
   mockSettle: vi.fn(),
   mockMarkHuman: vi.fn(),
@@ -56,6 +60,8 @@ vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
   updateTag: mockUpdateTag,
 }))
+vi.mock("next/server", () => ({ after: mockAfter }))
+vi.mock("@/lib/images/auto-alt", () => ({ fillEventAlts: mockFillEventAlts }))
 
 import * as eventActions from "./events"
 
@@ -229,6 +235,46 @@ describe("updateEvent", () => {
         where: { id: "test-id" },
       })
     )
+  })
+
+  it("has the AI describe a cover saved without text alternative, after the response", async () => {
+    mockPrisma.event.findFirst.mockResolvedValue(null)
+    mockPrisma.event.findUnique.mockResolvedValue({ published: false, coverImage: "/media/a.webp" })
+    mockPrisma.event.update.mockResolvedValue({ id: "test-id", slug: "x" })
+
+    await updateEvent(
+      "test-id",
+      createFormData({ ...validEventData, coverImage: "/media/b.webp", published: "false" })
+    )
+
+    const { data } = mockPrisma.event.update.mock.calls[0][0]
+    // A new cover clears the last failure: the AI gets a fresh try.
+    expect(data).toMatchObject({ coverImageAltByAi: false, coverImageAltFailedAt: null })
+    expect(mockFillEventAlts).not.toHaveBeenCalled()
+    await mockAfter.mock.calls[0][0]()
+    expect(mockFillEventAlts).toHaveBeenCalledWith("test-id", { userId: "admin-1" })
+  })
+
+  it("keeps the AI mark of an untouched generated alt and asks nothing more", async () => {
+    mockPrisma.event.findFirst.mockResolvedValue(null)
+    mockPrisma.event.findUnique.mockResolvedValue({ published: true, coverImage: "/media/a.webp" })
+    mockPrisma.event.update.mockResolvedValue({ id: "test-id", slug: "x" })
+
+    await updateEvent(
+      "test-id",
+      createFormData({
+        ...validEventData,
+        coverImage: "/media/a.webp",
+        coverImageAltFr: "Façade du château illuminée",
+        coverImageAltByAi: "true",
+      })
+    )
+
+    expect(mockPrisma.event.update.mock.calls[0][0].data).toMatchObject({
+      coverImageAltFr: "Façade du château illuminée",
+      coverImageAltByAi: true,
+    })
+    expect(mockAfter).not.toHaveBeenCalled()
   })
 
   it("locks the pricing type against the sync when an editor changes it", async () => {

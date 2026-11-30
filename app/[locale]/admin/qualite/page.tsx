@@ -1,6 +1,7 @@
 import type { Department, QualitySeverity } from "@prisma/client"
 import {
   countOpenQualityIssues,
+  getMissingAltSummary,
   getQualityOverview,
   type QualityState,
 } from "@/lib/actions/quality"
@@ -146,11 +147,12 @@ const AdminQualityRoute = async ({ searchParams }: Props) => {
   const state = STATE_PARAMS[params.etat ?? ""] ?? "open"
   const published = PUBLISHED_PARAMS[params.publication ?? ""]
 
-  const [overview, openIssues, pendingChanges, openProposals] = await Promise.all([
+  const [overview, openIssues, pendingChanges, openProposals, missingAlts] = await Promise.all([
     getQualityOverview({ severity, code, department, state, published, page }),
     countOpenQualityIssues(),
     countPendingTourinsoftChanges(),
     countOpenProposals(),
+    getMissingAltSummary(),
   ])
 
   // Only the values that were understood are kept in links and the filter form.
@@ -165,6 +167,7 @@ const AdminQualityRoute = async ({ searchParams }: Props) => {
   return (
     <AdminQualityPage
       overview={overview}
+      missingAlts={missingAlts}
       rules={RULES}
       query={query}
       tabs={

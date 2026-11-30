@@ -1,14 +1,21 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { after } from "next/server"
 import type { Department, Prisma, QualitySeverity } from "@prisma/client"
+import { getAiStatus } from "@/lib/ai/client"
+import {
+  countMissingAlts,
+  defaultAltMaxCostUsd,
+  fillMissingAlts,
+  MAX_ALT_EVENTS,
+} from "@/lib/images/auto-alt"
 import { prisma } from "@/lib/prisma"
 import { requireRole } from "@/lib/rbac"
 import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
 import { isSuggestionField, SEVERITIES, suggestionData } from "@/lib/quality/fields"
 import { detectIssues } from "@/lib/quality/rules"
-import { refreshAllQuality, refreshEventQuality } from "@/lib/quality/store"
-import { getEditionSettings } from "@/lib/queries/edition"
+import { loadQualityContext, refreshAllQuality, refreshEventQuality } from "@/lib/quality/store"
 import { markEditorEdited, markHumanAction } from "@/lib/tourinsoft/changes"
 
 export type QualityActionResult = { success: boolean; message: string }
@@ -220,14 +227,13 @@ export const applyQualitySuggestions = async (ids: string[]): Promise<QualityAct
   try {
     await requireRole("EDITOR")
     if (!validIds(ids)) return { success: false, message: "Aucun signalement sélectionné." }
-    const [issues, { year, dateStart, dateEnd }] = await Promise.all([
+    const [issues, context] = await Promise.all([
       prisma.qualityIssue.findMany({
         where: { id: { in: ids }, suggestion: { not: null } },
         select: { key: true, field: true, event: true },
       }),
-      getEditionSettings(),
+      loadQualityContext(),
     ])
-    const context = { edition: { year, dateStart, dateEnd } }
     const slugs = new Set<string>()
     const eventIds = new Set<string>()
     let applied = 0
@@ -278,6 +284,65 @@ export const rescanQuality = async (): Promise<QualityActionResult> => {
       message: `Analyse terminée : ${plural(issues, "signalement", "signalements")} sur ${plural(events, "événement", "événements")}.`,
     }
   } catch (error) {
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Une erreur est survenue.",
+    }
+  }
+}
+
+// One batch per server process; a second click while it runs is refused.
+let altBatchRunning = false
+
+export const getMissingAltSummary = async () => {
+  await requireRole("EDITOR")
+  const counts = await countMissingAlts()
+  return {
+    ...counts,
+    aiEnabled: getAiStatus().enabled,
+    running: altBatchRunning,
+  }
+}
+
+/** Has the AI describe the images still without text alternative, failed ones included. */
+export const generateMissingAlts = async (): Promise<QualityActionResult> => {
+  try {
+    const user = await requireRole("EDITOR")
+    const ai = getAiStatus()
+    if (!ai.enabled) {
+      return {
+        success: false,
+        message: `L'IA n'est pas disponible (${ai.reason ?? "non configurée"}) : les textes alternatifs manquants restent signalés.`,
+      }
+    }
+    if (altBatchRunning) {
+      return { success: false, message: "Une génération de textes alternatifs est déjà en cours." }
+    }
+    const { events, gallery, news } = await countMissingAlts()
+    if (events + gallery + news === 0) {
+      return { success: true, message: "Toutes les images ont un texte alternatif." }
+    }
+    altBatchRunning = true
+    after(async () => {
+      try {
+        await fillMissingAlts({ userId: user.id, retryFailed: true })
+      } catch (error) {
+        console.error("[quality] missing alt batch failed", error)
+      } finally {
+        altBatchRunning = false
+      }
+    })
+    const parts = [
+      events ? plural(events, "fiche", "fiches") : "",
+      gallery ? plural(gallery, "photo de galerie", "photos de galerie") : "",
+      news ? plural(news, "actualité", "actualités") : "",
+    ].filter(Boolean)
+    return {
+      success: true,
+      message: `Génération lancée pour ${parts.join(", ")} (au plus ${MAX_ALT_EVENTS} fiches et ${defaultAltMaxCostUsd()} $ par lot). Rechargez la page dans quelques minutes.`,
+    }
+  } catch (error) {
+    altBatchRunning = false
     return {
       success: false,
       message: error instanceof Error ? error.message : "Une erreur est survenue.",

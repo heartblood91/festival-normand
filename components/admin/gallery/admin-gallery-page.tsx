@@ -3,7 +3,7 @@
 import { useRef, useState } from "react"
 import Image from "next/image"
 import { useRouter } from "next/navigation"
-import { ArrowDown, ArrowUp, ImagePlus, Loader2, Trash2 } from "lucide-react"
+import { ArrowDown, ArrowUp, ImagePlus, Loader2, Sparkles, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -157,6 +157,11 @@ const PhotoCard = ({ photo, index, count, onMove, onDeleted }: PhotoCardProps) =
   const [isSaving, setIsSaving] = useState(false)
   const label = `Photo ${index + 1} de ${photo.year}`
   const isLive = photo.altFr.trim().length > 0
+  const status = isLive
+    ? "En ligne"
+    : photo.altFailedAt
+      ? "Texte alternatif manquant"
+      : "Description par l'IA en cours"
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -196,8 +201,14 @@ const PhotoCard = ({ photo, index, count, onMove, onDeleted }: PhotoCardProps) =
             isLive ? "bg-emerald-900/90 text-emerald-200" : "bg-amber-900/90 text-amber-200"
           )}
         >
-          {isLive ? "En ligne" : "Texte alternatif manquant"}
+          {status}
         </span>
+        {photo.altByAi && isLive && (
+          <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-md bg-black/80 px-2 py-1 text-xs font-medium text-amber-200">
+            <Sparkles className="size-3" aria-hidden="true" />
+            Généré par IA
+          </span>
+        )}
       </div>
       <form onSubmit={handleSave} className="space-y-4 p-4" aria-label={label}>
         <AltTextField

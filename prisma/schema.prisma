@@ -67,6 +67,10 @@ model Event {
   /// Text alternative of the cover (RGAA); required to publish with a cover.
   coverImageAltFr                String?                 @map("cover_image_alt_fr")
   coverImageAltEn                String?                 @map("cover_image_alt_en")
+  /// The cover alt was written by the AI and no editor has changed it since.
+  coverImageAltByAi              Boolean                 @default(false) @map("cover_image_alt_by_ai")
+  /// Last failed AI attempt on the cover alt; the missing-alt issue only shows then.
+  coverImageAltFailedAt          DateTime?               @map("cover_image_alt_failed_at")
   images                         String[]                @default([])
   /// Fondation du patrimoine collect for this site (public CTA and card badge).
   fundraisingUrl                 String?                 @map("fundraising_url")
@@ -182,16 +186,21 @@ model Theme {
 }
 
 model Photo {
-  id        String   @id @default(cuid())
-  url       String
+  id          String    @id @default(cuid())
+  url         String
   /// Tourinsoft URL the photo was downloaded from, to compare with the feed without downloading.
-  sourceUrl String?  @map("source_url")
-  credit    String?
-  title     String?
-  order     Int      @default(0)
-  eventId   String   @map("event_id")
-  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now()) @map("created_at")
+  sourceUrl   String?   @map("source_url")
+  credit      String?
+  title       String?
+  /// Text alternative written by the AI (or an editor); the page falls back to the title.
+  altFr       String?   @map("alt_fr")
+  altEn       String?   @map("alt_en")
+  altByAi     Boolean   @default(false) @map("alt_by_ai")
+  altFailedAt DateTime? @map("alt_failed_at")
+  order       Int       @default(0)
+  eventId     String    @map("event_id")
+  event       Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now()) @map("created_at")
 
   @@index([eventId])
   @@map("photos")
@@ -224,23 +233,25 @@ model SyncRun {
 }
 
 model News {
-  id              String    @id @default(cuid())
-  titleFr         String    @map("title_fr")
-  titleEn         String?   @map("title_en")
-  slug            String    @unique
-  excerptFr       String?   @map("excerpt_fr")
-  excerptEn       String?   @map("excerpt_en")
-  contentFr       String    @map("content_fr") @db.Text
-  contentEn       String?   @map("content_en") @db.Text
-  coverImage      String?   @map("cover_image")
+  id                    String    @id @default(cuid())
+  titleFr               String    @map("title_fr")
+  titleEn               String?   @map("title_en")
+  slug                  String    @unique
+  excerptFr             String?   @map("excerpt_fr")
+  excerptEn             String?   @map("excerpt_en")
+  contentFr             String    @map("content_fr") @db.Text
+  contentEn             String?   @map("content_en") @db.Text
+  coverImage            String?   @map("cover_image")
   /// Text alternative of the cover (RGAA); required to publish with a cover.
-  coverImageAltFr String?   @map("cover_image_alt_fr")
-  coverImageAltEn String?   @map("cover_image_alt_en")
-  published       Boolean   @default(false)
-  publishedAt     DateTime? @map("published_at")
-  unpublishedAt   DateTime? @map("unpublished_at")
-  createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
+  coverImageAltFr       String?   @map("cover_image_alt_fr")
+  coverImageAltEn       String?   @map("cover_image_alt_en")
+  coverImageAltByAi     Boolean   @default(false) @map("cover_image_alt_by_ai")
+  coverImageAltFailedAt DateTime? @map("cover_image_alt_failed_at")
+  published             Boolean   @default(false)
+  publishedAt           DateTime? @map("published_at")
+  unpublishedAt         DateTime? @map("unpublished_at")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
 
   @@map("news")
 }
@@ -442,15 +453,17 @@ model SurveyResponse {
 }
 
 model GalleryPhoto {
-  id        String   @id @default(cuid())
-  url       String
-  /// Empty until an editor writes it; photos without a text alternative stay hidden.
-  altFr     String   @default("") @map("alt_fr")
-  altEn     String?  @map("alt_en")
-  credit    String?
-  year      Int
-  order     Int      @default(0)
-  createdAt DateTime @default(now()) @map("created_at")
+  id          String    @id @default(cuid())
+  url         String
+  /// Written by the AI on upload, or by an editor; photos without a text alternative stay hidden.
+  altFr       String    @default("") @map("alt_fr")
+  altEn       String?   @map("alt_en")
+  altByAi     Boolean   @default(false) @map("alt_by_ai")
+  altFailedAt DateTime? @map("alt_failed_at")
+  credit      String?
+  year        Int
+  order       Int       @default(0)
+  createdAt   DateTime  @default(now()) @map("created_at")
 
   @@index([year, order])
   @@map("gallery_photos")

@@ -1,3 +1,4 @@
+import { fillAltsAfterSync } from "@/lib/images/auto-alt"
 import { prisma } from "@/lib/prisma"
 import { runTourinsoftSync, TOURINSOFT_SOURCE } from "@/lib/tourinsoft/sync"
 
@@ -31,7 +32,8 @@ const tick = async (intervalMinutes: number): Promise<number> => {
   })
   const wait = msUntilDue(last?.startedAt ?? null, intervalMinutes, new Date())
   if (wait > 0) return wait
-  await runTourinsoftSync({ trigger: "scheduler" })
+  const result = await runTourinsoftSync({ trigger: "scheduler" })
+  if (result.status !== "skipped") await fillAltsAfterSync()
   return intervalMinutes * MINUTE_MS
 }
 
