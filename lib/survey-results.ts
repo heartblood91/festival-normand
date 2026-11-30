@@ -1,3 +1,4 @@
+import { toCsv } from "@/lib/csv"
 import {
   RATING_VALUES,
   formatAnswer,
@@ -53,12 +54,6 @@ export const summarizeResponses = (
     return { question, answered: answers.length, kind: "choice", counts }
   })
 
-const csvCell = (value: string) => {
-  // A leading =, +, - or @ would run as a formula in a spreadsheet.
-  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value
-  return /[";\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe
-}
-
 /**
  * One row per response, one column per question, semicolon-separated with a
  * BOM so Excel in French opens accents and columns correctly.
@@ -70,5 +65,5 @@ export const buildSurveyCsv = (questions: SurveyQuestion[], responses: StoredRes
     response.locale,
     ...questions.map((question) => formatAnswer(question, response.answers[question.id])),
   ])
-  return `﻿${[header, ...rows].map((row) => row.map(csvCell).join(";")).join("\r\n")}\r\n`
+  return toCsv([header, ...rows])
 }

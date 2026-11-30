@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl"
 import {
   LayoutDashboard,
   ChartColumn,
+  Coins,
   Calendar,
   Tags,
   ClipboardList,
@@ -115,6 +116,11 @@ const AdminSidebar = ({
       href: `/${locale}/admin/qualite`,
       icon: ListChecks,
       labelKey: "sidebar.quality",
+    },
+    {
+      href: `/${locale}/admin/ia`,
+      icon: Coins,
+      labelKey: "sidebar.aiUsage",
     },
     {
       href: `/${locale}/admin/reviews`,
