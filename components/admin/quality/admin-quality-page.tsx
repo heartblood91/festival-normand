@@ -511,7 +511,7 @@ export const AdminQualityPage = ({
                     <p className="font-medium break-words text-white">
                       <Link
                         href={editHref(issue)}
-                        className="text-amber-300 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none"
+                        className="text-amber-300 underline decoration-amber-300/40 underline-offset-4 hover:decoration-amber-300 focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none"
                       >
                         {issue.event.titleFr}
                       </Link>

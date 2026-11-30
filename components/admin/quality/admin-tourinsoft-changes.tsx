@@ -251,7 +251,7 @@ export const AdminTourinsoftChanges = ({ overview, query, tabs }: AdminTourinsof
                       <p className="font-medium break-words text-white">
                         <Link
                           href={`/admin/events/${change.event.id}/edit#modifications-tourinsoft`}
-                          className="text-amber-300 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none"
+                          className="text-amber-300 underline decoration-amber-300/40 underline-offset-4 hover:decoration-amber-300 focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none"
                         >
                           {change.event.titleFr}
                         </Link>
