@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { after } from "next/server"
+import { getAiStatus } from "@/lib/ai/client"
 import { fillGalleryAlts } from "@/lib/images/auto-alt"
 import { prisma } from "@/lib/prisma"
 import { requireRole } from "@/lib/rbac"
@@ -69,7 +70,11 @@ export const addGalleryPhotos = async (
     const count = created.length
     return {
       success: true,
-      message: `${count} photo${count > 1 ? "s ajoutées" : " ajoutée"}. L'IA rédige le texte alternatif qui la met en ligne : rechargez la page dans une minute.`,
+      message: `${count} photo${count > 1 ? "s ajoutées" : " ajoutée"}. ${
+        getAiStatus().enabled
+          ? "L'IA rédige le texte alternatif qui la met en ligne : rechargez la page dans une minute."
+          : "Rédigez le texte alternatif pour la publier."
+      }`,
     }
   } catch {
     return { success: false, message: "Une erreur est survenue lors de l'ajout des photos." }

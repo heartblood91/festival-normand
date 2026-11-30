@@ -34,6 +34,8 @@ import { cn } from "@/lib/utils"
 type AdminGalleryPageProps = {
   photos: AdminGalleryPhoto[]
   defaultYear: number
+  /** Whether the server has an AI provider to describe new photos. */
+  aiEnabled: boolean
 }
 
 const uploadFile = async (file: File): Promise<string> => {
@@ -145,9 +147,10 @@ type PhotoCardProps = {
   count: number
   onMove: (id: string, offset: -1 | 1) => void
   onDeleted: (id: string) => void
+  aiEnabled: boolean
 }
 
-const PhotoCard = ({ photo, index, count, onMove, onDeleted }: PhotoCardProps) => {
+const PhotoCard = ({ photo, index, count, onMove, onDeleted, aiEnabled }: PhotoCardProps) => {
   const router = useRouter()
   const [altFr, setAltFr] = useState(photo.altFr)
   const [altEn, setAltEn] = useState(photo.altEn ?? "")
@@ -159,9 +162,9 @@ const PhotoCard = ({ photo, index, count, onMove, onDeleted }: PhotoCardProps) =
   const isLive = photo.altFr.trim().length > 0
   const status = isLive
     ? "En ligne"
-    : photo.altFailedAt
-      ? "Texte alternatif manquant"
-      : "Description par l'IA en cours"
+    : aiEnabled && !photo.altFailedAt
+      ? "Description par l'IA en cours"
+      : "Texte alternatif manquant"
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -320,7 +323,11 @@ const PhotoCard = ({ photo, index, count, onMove, onDeleted }: PhotoCardProps) =
   )
 }
 
-export const AdminGalleryPage = ({ photos: initialPhotos, defaultYear }: AdminGalleryPageProps) => {
+export const AdminGalleryPage = ({
+  photos: initialPhotos,
+  defaultYear,
+  aiEnabled,
+}: AdminGalleryPageProps) => {
   const router = useRouter()
   const [photos, setPhotos] = useState(initialPhotos)
   const [syncedFrom, setSyncedFrom] = useState(initialPhotos)
@@ -391,6 +398,7 @@ export const AdminGalleryPage = ({ photos: initialPhotos, defaultYear }: AdminGa
                     count={group.length}
                     onMove={(id, offset) => handleMove(year, id, offset)}
                     onDeleted={(id) => setPhotos((list) => list.filter((p) => p.id !== id))}
+                    aiEnabled={aiEnabled}
                   />
                 ))}
               </ul>
