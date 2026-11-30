@@ -1,6 +1,12 @@
 import { descriptionToPlainText } from "@/lib/events/description"
 import { formatLongDay } from "@/lib/quality/end-date"
-import { isTrackedField, TRACKED_FIELD_LABELS } from "@/lib/tourinsoft/tracked-fields"
+import { CATEGORY_OPTIONS } from "@/lib/schemas/event"
+import {
+  isTrackedField,
+  parseChildrenPrice,
+  parsePhotos,
+  TRACKED_FIELD_LABELS,
+} from "@/lib/tourinsoft/tracked-fields"
 
 const PRICING_LABELS: Record<string, string> = {
   FREE: "Gratuit",
@@ -9,6 +15,17 @@ const PRICING_LABELS: Record<string, string> = {
 }
 
 export const EMPTY_VALUE = "(vide)"
+
+const euros = (amount: number) => amount.toLocaleString("fr-FR", { maximumFractionDigits: 2 })
+
+// The file name reads better than a long CDN address; the full URL stays in the link.
+export const photoName = (url: string) => {
+  try {
+    return decodeURIComponent(new URL(url).pathname.split("/").filter(Boolean).at(-1) ?? url)
+  } catch {
+    return url
+  }
+}
 
 export const changeFieldLabel = (field: string) =>
   isTrackedField(field) ? TRACKED_FIELD_LABELS[field] : field
@@ -23,6 +40,26 @@ export const formatChangeValue = (field: string, value: string | null): string =
     return PRICING_LABELS[value] ?? value
   }
   if (field === "descriptionFr") return descriptionToPlainText(value)
+  if (field === "category") {
+    return CATEGORY_OPTIONS.find((option) => option.value === value)?.label ?? value
+  }
+  if (field === "childrenPrice") {
+    const { childrenPriceMin: min, childrenPriceMax: max } = parseChildrenPrice(value)
+    if (min === null) return value
+    return max === null || max === min ? `${euros(min)} €` : `de ${euros(min)} à ${euros(max)} €`
+  }
+  if (field === "photos") {
+    const photos = parsePhotos(value)
+    if (!photos.length) return EMPTY_VALUE
+    return photos
+      .map((photo, index) => {
+        const caption = [photo.title, photo.credit && `© ${photo.credit}`]
+          .filter(Boolean)
+          .join(", ")
+        return `${index + 1}. ${photoName(photo.url)}${caption ? ` (${caption})` : ""}`
+      })
+      .join("\n")
+  }
   return value
 }
 

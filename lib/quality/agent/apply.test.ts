@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { mockPrisma, mockMark, mockRefresh, mockAiConfigured, mockTranslate } = vi.hoisted(() => ({
+const { mockPrisma, mockMark, mockMarkHuman, mockRefresh, mockAiConfigured, mockTranslate } = vi.hoisted(() => ({
   mockPrisma: {
     event: { findUnique: vi.fn(), update: vi.fn() },
     qualityIssue: { findMany: vi.fn() },
@@ -8,13 +8,17 @@ const { mockPrisma, mockMark, mockRefresh, mockAiConfigured, mockTranslate } = v
     $transaction: vi.fn(),
   },
   mockMark: vi.fn(),
+  mockMarkHuman: vi.fn(),
   mockRefresh: vi.fn(),
   mockAiConfigured: vi.fn(),
   mockTranslate: vi.fn(),
 }))
 
 vi.mock("@/lib/prisma", () => ({ prisma: mockPrisma }))
-vi.mock("@/lib/tourinsoft/changes", () => ({ markEditorEdited: mockMark }))
+vi.mock("@/lib/tourinsoft/changes", () => ({
+  markEditorEdited: mockMark,
+  markHumanAction: mockMarkHuman,
+}))
 vi.mock("@/lib/quality/store", () => ({
   QUALITY_EVENT_SELECT: {},
   refreshEventQuality: mockRefresh,
@@ -123,5 +127,7 @@ describe("rejectProposals", () => {
       data: expect.objectContaining({ status: "REJECTED", decidedById: "u1" }),
     })
     expect(result).toEqual({ rejected: 1, eventIds: ["e1"] })
+    // A refusal is an editor's choice too: later Tourinsoft changes wait.
+    expect(mockMarkHuman).toHaveBeenCalledWith(["e1"])
   })
 })

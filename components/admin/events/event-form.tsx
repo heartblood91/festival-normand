@@ -397,6 +397,7 @@ export const EventForm = ({
         {event?.tourinsoftId && (
           <TourinsoftBanner
             updatedAt={event.tourinsoftUpdatedAt}
+            humanActionAt={event.humanActionAt}
             source={{
               title: event.sourceTitleFr,
               description: event.sourceDescriptionFr,

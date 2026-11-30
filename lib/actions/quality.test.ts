@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
-const { mockPrisma, mockRequireRole, mockRefresh, mockRefreshAll, mockUpdateTag, mockMark } =
+const { mockPrisma, mockRequireRole, mockRefresh, mockRefreshAll, mockUpdateTag, mockMark, mockMarkHuman } =
   vi.hoisted(() => ({
     mockPrisma: {
       qualityIssue: { findMany: vi.fn(), updateMany: vi.fn() },
@@ -11,6 +11,7 @@ const { mockPrisma, mockRequireRole, mockRefresh, mockRefreshAll, mockUpdateTag,
     mockRefreshAll: vi.fn(),
     mockUpdateTag: vi.fn(),
     mockMark: vi.fn(),
+    mockMarkHuman: vi.fn(),
   }))
 
 vi.mock("@/lib/prisma", () => ({ prisma: mockPrisma }))
@@ -22,7 +23,10 @@ vi.mock("@/lib/quality/store", () => ({
 vi.mock("@/lib/queries/edition", () => ({
   getEditionSettings: async () => ({ year: 2027, dateStart: "2027-05-21", dateEnd: "2027-05-23" }),
 }))
-vi.mock("@/lib/tourinsoft/changes", () => ({ markEditorEdited: mockMark }))
+vi.mock("@/lib/tourinsoft/changes", () => ({
+  markEditorEdited: mockMark,
+  markHumanAction: mockMarkHuman,
+}))
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: mockUpdateTag }))
 
 import {
@@ -91,6 +95,7 @@ describe("quality actions", () => {
         dismissNote: "Lieu-dit connu",
       },
     })
+    expect(mockMarkHuman).toHaveBeenCalledWith(["e1"])
   })
 
   it("refuses empty or oversized selections", async () => {

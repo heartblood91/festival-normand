@@ -6,6 +6,7 @@ const { mockPrisma, mockRequireRole, mockFetchPublicPage } = vi.hoisted(() => ({
       findUnique: vi.fn(),
       findMany: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
       count: vi.fn(),
     },
     eventAssociation: {

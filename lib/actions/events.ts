@@ -4,7 +4,7 @@ import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
 import { prisma } from "@/lib/prisma"
 import { requireRole } from "@/lib/rbac"
 import { refreshEventQualitySafely } from "@/lib/quality/store"
-import { planEditorSave, TRACKED_SELECT } from "@/lib/tourinsoft/changes"
+import { markHumanAction, planEditorSave, TRACKED_SELECT } from "@/lib/tourinsoft/changes"
 import { eventSchema, type EventFormData } from "@/lib/schemas/event"
 import { searchEventIds } from "@/lib/search"
 import type { AdminEventListItem } from "@/lib/types/admin"
@@ -149,6 +149,7 @@ export const createEvent = async (formData: FormData): Promise<EventActionResult
         accessible: data.accessible,
         published: data.published,
         publishedAt: data.published ? new Date() : null,
+        humanActionAt: new Date(),
         ...(data.themeIds?.length
           ? { themes: { connect: data.themeIds.map((themeId) => ({ id: themeId })) } }
           : {}),
@@ -226,6 +227,7 @@ export const updateEvent = async (id: string, formData: FormData): Promise<Event
             city: data.city,
             postalCode: data.postalCode,
             department: data.department,
+            category: data.category as Category,
             latitude: data.latitude ?? null,
             longitude: data.longitude ?? null,
             dateStart: new Date(data.dateStart),
@@ -236,10 +238,14 @@ export const updateEvent = async (id: string, formData: FormData): Promise<Event
             pricingType: pricingType.pricingType ?? current.pricingType,
             childrenPricingType:
               childrenPricingType.childrenPricingType ?? current.childrenPricingType,
+            // Not in the form: amounts and photos only change through Tourinsoft.
+            childrenPriceMin: current.childrenPriceMin,
+            childrenPriceMax: current.childrenPriceMax,
             organizer: data.organizer || null,
             email: data.email || null,
             phone: data.phone || null,
             website: data.website || null,
+            photos: current.photos,
           },
           submittedDays: { dateStart: data.dateStart, dateEnd: data.dateEnd ?? "" },
         })
@@ -267,6 +273,8 @@ export const updateEvent = async (id: string, formData: FormData): Promise<Event
         ...pricingType,
         ...childrenPricingType,
         ...(edits ? { editorEditedFields: edits.editorEditedFields } : {}),
+        // From now on Tourinsoft updates wait for an editor's choice.
+        ...(current?.humanActionAt ? {} : { humanActionAt: new Date() }),
         organizer: data.organizer || null,
         email: data.email || null,
         phone: data.phone || null,
@@ -344,6 +352,7 @@ export const unpublishEvents = async (ids: string[]): Promise<EventActionResult>
       where: { id: { in: ids }, published: true },
       data: { published: false, unpublishedAt: new Date() },
     })
+    await markHumanAction(ids)
 
     revalidateEvents(events.map((event) => event.slug))
 
@@ -459,6 +468,7 @@ export const publishEvents = async (ids: string[]): Promise<EventActionResult> =
       where: { id: { in: ready.map((event) => event.id) }, published: false },
       data: { published: true, publishedAt: new Date(), unpublishedAt: null },
     })
+    await markHumanAction(ready.map((event) => event.id))
     revalidateEvents(ready.map((event) => event.slug))
 
     return {
@@ -486,6 +496,7 @@ export const setEventsFeatured = async (
       where: { id: { in: ids } },
       data: { featured },
     })
+    await markHumanAction(ids)
     revalidateEvents(events.map((event) => event.slug))
 
     return {

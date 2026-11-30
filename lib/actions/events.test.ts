@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
-const { mockPrisma, mockRequireRole, mockUpdateTag, mockRefreshQuality, mockPlanEditorSave } =
+const { mockPrisma, mockRequireRole, mockUpdateTag, mockRefreshQuality, mockPlanEditorSave, mockMarkHuman } =
   vi.hoisted(() => ({
     mockPlanEditorSave: vi.fn(),
+    mockMarkHuman: vi.fn(),
     mockRefreshQuality: vi.fn(),
     mockUpdateTag: vi.fn(),
     mockPrisma: {
@@ -39,6 +40,7 @@ vi.mock("@/lib/quality/store", () => ({ refreshEventQualitySafely: mockRefreshQu
 vi.mock("@/lib/tourinsoft/changes", () => ({
   TRACKED_SELECT: {},
   planEditorSave: mockPlanEditorSave,
+  markHumanAction: mockMarkHuman,
 }))
 
 vi.mock("next/cache", () => ({
@@ -120,6 +122,7 @@ describe("createEvent", () => {
           department: "CALVADOS",
           category: "ILLUMINATIONS",
           accessible: true,
+          humanActionAt: expect.any(Date),
         }),
       })
     )
@@ -194,6 +197,8 @@ describe("updateEvent", () => {
       })
     )
     expect(mockPrisma.event.update.mock.calls[0][0].data.editorEditedFields).toEqual(["city"])
+    // The first save marks the event: Tourinsoft changes wait for a choice from now on.
+    expect(mockPrisma.event.update.mock.calls[0][0].data.humanActionAt).toEqual(expect.any(Date))
     expect(commit).toHaveBeenCalledWith(expect.objectContaining({ id: "admin-1", name: "Admin" }))
   })
 
@@ -376,6 +381,7 @@ describe("unpublishEvents", () => {
       where: { id: { in: ["1", "2", "3"] }, published: true },
       data: { published: false, unpublishedAt: expect.any(Date) },
     })
+    expect(mockMarkHuman).toHaveBeenCalledWith(["1", "2", "3"])
   })
 
   it("refuses an empty selection", async () => {
@@ -436,6 +442,8 @@ describe("publishEvents", () => {
       where: { id: { in: ["1"] }, published: false },
       data: { published: true, publishedAt: expect.any(Date), unpublishedAt: null },
     })
+    // Only the published one: the refused draft keeps following Tourinsoft.
+    expect(mockMarkHuman).toHaveBeenCalledWith(["1"])
     expect(result).toEqual({
       success: true,
       message:
@@ -478,6 +486,7 @@ describe("setEventsFeatured", () => {
       where: { id: { in: ["1", "2"] } },
       data: { featured: true },
     })
+    expect(mockMarkHuman).toHaveBeenCalledWith(["1", "2"])
     expect(result).toEqual({ success: true, message: "2 événements mis à la une." })
   })
 

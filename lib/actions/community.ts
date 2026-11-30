@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { prisma } from "@/lib/prisma"
+import { markHumanAction } from "@/lib/tourinsoft/changes"
 import { requireRole } from "@/lib/rbac"
 import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
 import { associationSchema, type AssociationInput } from "@/lib/schemas/community"
@@ -79,6 +80,7 @@ export const saveSocialLinks = async (
       return { success: false, message: `${MAX_SOCIAL_LINKS} réseaux au maximum.` }
     }
     await prisma.event.update({ where: { id: eventId }, data: { socialLinks: valid } })
+    await markHumanAction(eventId)
     await revalidateEvent(eventId)
     return { success: true, message: "Réseaux sociaux enregistrés." }
   } catch {
@@ -237,6 +239,7 @@ export const addAssociation = async (
     await prisma.eventAssociation.create({
       data: { ...parsed.data, eventId, order: (last?.order ?? -1) + 1 },
     })
+    await markHumanAction(eventId)
     await revalidateEvent(eventId)
     return { success: true, message: "Association ajoutée." }
   } catch {
@@ -257,6 +260,7 @@ export const updateAssociation = async (
       data: parsed.data,
       select: { eventId: true },
     })
+    await markHumanAction(association.eventId)
     await revalidateEvent(association.eventId)
     return { success: true, message: "Association mise à jour." }
   } catch {
@@ -271,6 +275,7 @@ export const deleteAssociation = async (id: string): Promise<CommunityActionResu
       where: { id },
       select: { eventId: true },
     })
+    await markHumanAction(association.eventId)
     await revalidateEvent(association.eventId)
     return { success: true, message: "Association retirée." }
   } catch {

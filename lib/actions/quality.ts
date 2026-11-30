@@ -9,7 +9,7 @@ import { isSuggestionField, SEVERITIES, suggestionData } from "@/lib/quality/fie
 import { detectIssues } from "@/lib/quality/rules"
 import { refreshAllQuality, refreshEventQuality } from "@/lib/quality/store"
 import { getEditionSettings } from "@/lib/queries/edition"
-import { markEditorEdited } from "@/lib/tourinsoft/changes"
+import { markEditorEdited, markHumanAction } from "@/lib/tourinsoft/changes"
 
 export type QualityActionResult = { success: boolean; message: string }
 
@@ -171,6 +171,7 @@ export const dismissQualityIssues = async (
         dismissNote: cleanNote,
       },
     })
+    await markHumanAction(issues.map((issue) => issue.eventId))
     revalidateQuality(issues.map((issue) => issue.eventId))
     return {
       success: true,
@@ -196,6 +197,7 @@ export const restoreQualityIssues = async (ids: string[]): Promise<QualityAction
       where: { id: { in: issues.map((issue) => issue.id) } },
       data: { dismissedAt: null, dismissedById: null, dismissedByName: null, dismissNote: null },
     })
+    await markHumanAction(issues.map((issue) => issue.eventId))
     revalidateQuality(issues.map((issue) => issue.eventId))
     return {
       success: true,

@@ -8,7 +8,7 @@ const { mockPrisma, mockRequireRole, mockUpdateTag } = vi.hoisted(() => ({
       findUnique: vi.fn(),
       update: vi.fn(),
     },
-    event: { update: vi.fn() },
+    event: { update: vi.fn(), updateMany: vi.fn() },
     $transaction: vi.fn(),
   },
   mockRequireRole: vi.fn(),

@@ -1,4 +1,4 @@
-import type { PricingType } from "@prisma/client"
+import type { Category, PricingType } from "@prisma/client"
 import { descriptionToPlainText } from "@/lib/events/description"
 import { toLocalDateInput } from "@/lib/admin/form-status"
 
@@ -6,6 +6,7 @@ import { toLocalDateInput } from "@/lib/admin/form-status"
  * Fields the editor can own against Tourinsoft. Once an editor changes one, the
  * sync stops overwriting it and records a pending change when the feed changes
  * it too. The pricing types use their existing `…SetByEditor` locks as markers.
+ * After an editor's first action on the event (`humanActionAt`), they own them all.
  */
 export const TRACKED_FIELDS = [
   "titleFr",
@@ -14,6 +15,7 @@ export const TRACKED_FIELDS = [
   "city",
   "postalCode",
   "department",
+  "category",
   "coordinates",
   "dateStart",
   "dateEnd",
@@ -22,10 +24,12 @@ export const TRACKED_FIELDS = [
   "pricingFr",
   "pricingType",
   "childrenPricingType",
+  "childrenPrice",
   "organizer",
   "email",
   "phone",
   "website",
+  "photos",
 ] as const
 
 export type TrackedField = (typeof TRACKED_FIELDS)[number]
@@ -50,6 +54,7 @@ export const TRACKED_FIELD_LABELS: Record<TrackedField, string> = {
   city: "Ville",
   postalCode: "Code postal",
   department: "Département",
+  category: "Catégorie",
   coordinates: "Position sur la carte",
   dateStart: "Date de début",
   dateEnd: "Date de fin",
@@ -58,10 +63,21 @@ export const TRACKED_FIELD_LABELS: Record<TrackedField, string> = {
   pricingFr: "Tarifs",
   pricingType: "Tarif tout public",
   childrenPricingType: "Tarif enfants",
+  childrenPrice: "Montant du tarif enfants",
   organizer: "Organisateur",
   email: "E-mail",
   phone: "Téléphone",
   website: "Site web",
+  photos: "Photos",
+}
+
+/** A photo as the feed gives it: our copy compares by the URL it was downloaded from. */
+export type TrackedPhoto = {
+  url: string
+  sourceUrl?: string | null
+  credit: string | null
+  title: string | null
+  order?: number
 }
 
 /** The tracked columns of an event, as stored. */
@@ -72,6 +88,7 @@ export type TrackedValues = {
   city: string
   postalCode: string
   department: string
+  category: Category
   latitude: number | null
   longitude: number | null
   dateStart: Date
@@ -81,16 +98,20 @@ export type TrackedValues = {
   pricingFr: string | null
   pricingType: PricingType
   childrenPricingType: PricingType
+  childrenPriceMin: number | null
+  childrenPriceMax: number | null
   organizer: string | null
   email: string | null
   phone: string | null
   website: string | null
+  photos: TrackedPhoto[]
 }
 
 export type TrackedMarkers = {
   editorEditedFields: string[]
   pricingTypeSetByEditor: boolean
   childrenPricingTypeSetByEditor: boolean
+  humanActionAt: Date | null
 }
 
 /** One display string per tracked field; "" stands for no value. */
@@ -104,6 +125,53 @@ const coordinates = (latitude: number | null, longitude: number | null) =>
     ? ""
     : `${latitude}, ${longitude}`
 
+const childrenPrice = (min: number | null, max: number | null) =>
+  min === null ? "" : max === null || max === min ? `${min}` : `${min}-${max}`
+
+export const parseChildrenPrice = (value: string) => {
+  const [min, max] = value.split("-").map((part) => Number(part.trim()))
+  if (!value.trim() || !Number.isFinite(min)) {
+    return { childrenPriceMin: null, childrenPriceMax: null }
+  }
+  return { childrenPriceMin: min, childrenPriceMax: Number.isFinite(max) ? max : min }
+}
+
+type StoredPhoto = { url: string; credit: string | null; title: string | null }
+
+// Photos are stored as JSON so credits and titles survive any character.
+const encodePhotos = (photos: TrackedPhoto[]) => {
+  const list: StoredPhoto[] = [...photos]
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    .map((photo) => ({
+      url: photo.sourceUrl || photo.url,
+      credit: text(photo.credit) || null,
+      title: text(photo.title) || null,
+    }))
+  return list.length ? JSON.stringify(list) : ""
+}
+
+/** The photos of an encoded value, in order; [] for no photo or an unreadable value. */
+export const parsePhotos = (value: string): StoredPhoto[] => {
+  if (!value) return []
+  try {
+    const list: unknown = JSON.parse(value)
+    if (!Array.isArray(list)) return []
+    return list.flatMap((photo) =>
+      photo && typeof photo.url === "string"
+        ? [
+            {
+              url: photo.url,
+              credit: typeof photo.credit === "string" ? photo.credit : null,
+              title: typeof photo.title === "string" ? photo.title : null,
+            },
+          ]
+        : []
+    )
+  } catch {
+    return []
+  }
+}
+
 /** Display strings of the tracked fields; dates are Paris days (yyyy-mm-dd). */
 export const encodeTracked = (values: TrackedValues): TrackedSnapshot => ({
   titleFr: text(values.titleFr),
@@ -112,6 +180,7 @@ export const encodeTracked = (values: TrackedValues): TrackedSnapshot => ({
   city: text(values.city),
   postalCode: text(values.postalCode),
   department: values.department,
+  category: values.category,
   coordinates: coordinates(values.latitude, values.longitude),
   dateStart: toLocalDateInput(values.dateStart),
   dateEnd: values.dateEnd ? toLocalDateInput(values.dateEnd) : "",
@@ -120,10 +189,12 @@ export const encodeTracked = (values: TrackedValues): TrackedSnapshot => ({
   pricingFr: text(values.pricingFr),
   pricingType: values.pricingType,
   childrenPricingType: values.childrenPricingType,
+  childrenPrice: childrenPrice(values.childrenPriceMin, values.childrenPriceMax),
   organizer: text(values.organizer),
   email: text(values.email),
   phone: text(values.phone),
   website: text(values.website),
+  photos: encodePhotos(values.photos),
 })
 
 const COORDINATE_TOLERANCE = 1e-6
@@ -140,6 +211,12 @@ export const sameTrackedValue = (field: TrackedField, a: string, b: string): boo
   if (field === "descriptionFr") {
     return collapse(descriptionToPlainText(a)) === collapse(descriptionToPlainText(b))
   }
+  if (field === "photos") {
+    // A new title alone does not change what visitors see: only images and credits count.
+    const key = (value: string) =>
+      JSON.stringify(parsePhotos(value).map((photo) => [photo.url, photo.credit]))
+    return key(a) === key(b)
+  }
   if (field === "coordinates") {
     if (a === "" || b === "") return a === b
     const pinA = parseCoordinates(a)
@@ -154,7 +231,18 @@ export const sameTrackedValue = (field: TrackedField, a: string, b: string): boo
 }
 
 export const isEditorEdited = (markers: TrackedMarkers, field: TrackedField): boolean =>
-  isLockField(field) ? markers[LOCK_FIELDS[field]] : markers.editorEditedFields.includes(field)
+  markers.humanActionAt !== null ||
+  (isLockField(field) ? markers[LOCK_FIELDS[field]] : markers.editorEditedFields.includes(field))
+
+// Fields that always followed the feed before the markers: no baseline is needed
+// to let them follow it while the event is untouched.
+const FOLLOWS_FEED: TrackedField[] = [
+  "pricingType",
+  "childrenPricingType",
+  "childrenPrice",
+  "category",
+  "photos",
+]
 
 /** Tracked fields whose value differs between two encodings. */
 export const changedTrackedFields = (
@@ -211,8 +299,9 @@ export const planUpstreamChanges = ({
       return { field, action: edited ? "in-sync" : "apply" }
     }
     const known = baseline?.[field]
-    // An unlocked pricing type always follows the feed, even before a baseline.
-    if (!edited && (known !== undefined || isLockField(field))) return { field, action: "apply" }
+    if (!edited && (known !== undefined || FOLLOWS_FEED.includes(field))) {
+      return { field, action: "apply" }
+    }
     if (known !== undefined && sameTrackedValue(field, known, upstream[field])) {
       return { field, action: "keep" }
     }
@@ -227,7 +316,8 @@ export const planUpstreamChanges = ({
 
 // Texts differ from the feed once proofread by AI: their markers come from the
 // migration (copy ≠ source and never corrected). Pricing types have their locks.
-const TEXT_FIELDS: TrackedField[] = ["titleFr", "descriptionFr"]
+// Photos and child amounts cannot be edited in the admin; old photos have no source URL.
+const NOT_LOCAL: TrackedField[] = ["titleFr", "descriptionFr", "photos", "childrenPrice"]
 
 /**
  * Fields an unchanged offer proves were edited locally: the feed did not move
@@ -239,5 +329,5 @@ export const locallyEditedFields = (
   upstream: TrackedSnapshot
 ): TrackedField[] =>
   changedTrackedFields(upstream, current).filter(
-    (field) => !isLockField(field) && !TEXT_FIELDS.includes(field)
+    (field) => !isLockField(field) && !NOT_LOCAL.includes(field)
   )
