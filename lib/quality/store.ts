@@ -31,6 +31,7 @@ export const QUALITY_EVENT_SELECT = {
   coverImageAltFailedAt: true,
   tourinsoftId: true,
   textsCorrectedAt: true,
+  spellingCheck: true,
 } satisfies Prisma.EventSelect
 
 const DAY_MS = 24 * 60 * 60 * 1000

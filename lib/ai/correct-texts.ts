@@ -15,7 +15,7 @@ Réponds uniquement en JSON : {"title": "...", "description": "..."}`
 const MIN_LENGTH_RATIO = 0.8
 const MAX_LENGTH_RATIO = 1.25
 
-const keepsLength = (before: string, after: string) => {
+export const keepsLength = (before: string, after: string) => {
   if (!before) return !after
   const ratio = after.length / before.length
   return ratio >= MIN_LENGTH_RATIO && ratio <= MAX_LENGTH_RATIO

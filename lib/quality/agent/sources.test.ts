@@ -29,6 +29,7 @@ const event = {
   coverImageAltFailedAt: null,
   tourinsoftId: null,
   textsCorrectedAt: null,
+  spellingCheck: null,
   organizer: "Mairie",
 } satisfies AgentEvent
 

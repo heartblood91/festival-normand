@@ -5,6 +5,7 @@ import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
 import { prisma } from "@/lib/prisma"
 import { requireRole } from "@/lib/rbac"
 import { fillEventAlts } from "@/lib/images/auto-alt"
+import { reviewEventSpelling } from "@/lib/quality/spelling-review"
 import { refreshEventQualitySafely } from "@/lib/quality/store"
 import {
   markHumanAction,
@@ -172,6 +173,7 @@ export const createEvent = async (formData: FormData): Promise<EventActionResult
     revalidateEvents([event.slug])
     await refreshEventQualitySafely(event.id)
     describeCoverLater(event.id, data, user.id)
+    reviewSpellingLater(event.id, user.id)
 
     return {
       success: true,
@@ -318,6 +320,7 @@ export const updateEvent = async (id: string, formData: FormData): Promise<Event
     revalidateEvents([event.slug])
     await refreshEventQualitySafely(event.id)
     describeCoverLater(event.id, data, user.id)
+    reviewSpellingLater(event.id, user.id)
 
     return {
       success: true,
@@ -348,6 +351,17 @@ const describeCoverLater = (eventId: string, data: EventFormData, userId: string
     }
   })
 }
+
+// The AI proofreads what the editor validated; its correction only becomes a
+// TEXT_SPELLING issue, applied when the editor clicks.
+const reviewSpellingLater = (eventId: string, userId: string) =>
+  after(async () => {
+    try {
+      await reviewEventSpelling(eventId, { userId })
+    } catch (error) {
+      console.error(`Spelling review of event ${eventId} failed:`, error)
+    }
+  })
 
 // Changing the pricing type in the admin is an explicit editor choice: lock it so
 // the Tourinsoft sync stops overwriting it. Saving the form unchanged keeps the lock as is.

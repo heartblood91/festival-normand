@@ -5,6 +5,7 @@ import { isInNormandyBounds } from "@/lib/geo/normandy"
 import { toLocalDateInput } from "@/lib/admin/form-status"
 import { explainEndBeforeStart } from "@/lib/quality/end-date"
 import { closestCommuneName, findCommune, nearestCommune } from "@/lib/quality/communes"
+import { formatSpellingChanges, pendingSpelling, spellingChanges } from "@/lib/quality/spelling"
 import { frenchTitleCase } from "@/lib/quality/text"
 import type {
   DetectedIssue,
@@ -25,6 +26,11 @@ export const QUALITY_RULES = {
   TITLE_PAST_YEAR: { severity: "WARNING", field: "titleFr", labelFr: "Année passée dans le titre" },
   TITLE_UPPERCASE: { severity: "INFO", field: "titleFr", labelFr: "Mots en majuscules (titre)" },
   TEXT_NOT_PROOFREAD: { severity: "INFO", field: "titleFr", labelFr: "Texte importé non relu" },
+  TEXT_SPELLING: {
+    severity: "WARNING",
+    field: "descriptionFr",
+    labelFr: "Fautes d'orthographe",
+  },
   DESCRIPTION_MISSING: {
     severity: "ERROR",
     field: "descriptionFr",
@@ -234,6 +240,21 @@ const checkTextNotProofread: Check = (event) =>
         fingerprint: `${event.titleFr}\n${event.descriptionFr}`,
       }
     : null
+
+// The AI read the editor's texts after a save; the correction waits for their click.
+const checkTextSpelling: Check = (event) => {
+  const corrected = pendingSpelling(event)
+  if (!corrected) return null
+  const changes = spellingChanges(event, corrected)
+  if (!changes.length) return null
+  const count = changes.length
+  return {
+    messageFr: `L'IA propose ${count} correction${count > 1 ? "s" : ""} d'orthographe dans le titre ou la description. Rien n'est modifié sans votre accord.`,
+    messageEn: `The AI suggests ${count} spelling fix${count > 1 ? "es" : ""} in the title or description.`,
+    suggestion: formatSpellingChanges(changes),
+    fingerprint: JSON.stringify([event.titleFr, event.descriptionFr, corrected]),
+  }
+}
 
 const descriptionText = (event: QualityEventInput) => descriptionToPlainText(event.descriptionFr)
 
@@ -555,6 +576,7 @@ const CHECKS: Record<Exclude<QualityRuleCode, "DUPLICATE">, Check> = {
   TITLE_PAST_YEAR: checkTitlePastYear,
   TITLE_UPPERCASE: checkTitleUppercase,
   TEXT_NOT_PROOFREAD: checkTextNotProofread,
+  TEXT_SPELLING: checkTextSpelling,
   DESCRIPTION_MISSING: checkDescriptionMissing,
   DESCRIPTION_TOO_SHORT: checkDescriptionTooShort,
   LOCATION_MISSING: checkLocationMissing,

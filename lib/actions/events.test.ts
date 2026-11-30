@@ -10,8 +10,10 @@ const {
   mockSettle,
   mockAfter,
   mockFillEventAlts,
+  mockReviewSpelling,
 } = vi.hoisted(() => ({
   mockAfter: vi.fn(),
+  mockReviewSpelling: vi.fn(),
   mockFillEventAlts: vi.fn(),
   mockPlanEditorSave: vi.fn(),
   mockSettle: vi.fn(),
@@ -62,6 +64,7 @@ vi.mock("next/cache", () => ({
 }))
 vi.mock("next/server", () => ({ after: mockAfter }))
 vi.mock("@/lib/images/auto-alt", () => ({ fillEventAlts: mockFillEventAlts }))
+vi.mock("@/lib/quality/spelling-review", () => ({ reviewEventSpelling: mockReviewSpelling }))
 
 import * as eventActions from "./events"
 
@@ -251,7 +254,7 @@ describe("updateEvent", () => {
     // A new cover clears the last failure: the AI gets a fresh try.
     expect(data).toMatchObject({ coverImageAltByAi: false, coverImageAltFailedAt: null })
     expect(mockFillEventAlts).not.toHaveBeenCalled()
-    await mockAfter.mock.calls[0][0]()
+    for (const [task] of mockAfter.mock.calls) await task()
     expect(mockFillEventAlts).toHaveBeenCalledWith("test-id", { userId: "admin-1" })
   })
 
@@ -274,7 +277,21 @@ describe("updateEvent", () => {
       coverImageAltFr: "Façade du château illuminée",
       coverImageAltByAi: true,
     })
-    expect(mockAfter).not.toHaveBeenCalled()
+    for (const [task] of mockAfter.mock.calls) await task()
+    expect(mockFillEventAlts).not.toHaveBeenCalled()
+  })
+
+  it("has the AI proofread the saved texts after the response, without changing them", async () => {
+    mockPrisma.event.findFirst.mockResolvedValue(null)
+    mockPrisma.event.findUnique.mockResolvedValue({ published: false, coverImage: null })
+    mockPrisma.event.update.mockResolvedValue({ id: "test-id", slug: "x" })
+
+    await updateEvent("test-id", createFormData({ ...validEventData, titleFr: "Le chateau" }))
+
+    expect(mockPrisma.event.update.mock.calls[0][0].data).toMatchObject({ titleFr: "Le chateau" })
+    expect(mockReviewSpelling).not.toHaveBeenCalled()
+    for (const [task] of mockAfter.mock.calls) await task()
+    expect(mockReviewSpelling).toHaveBeenCalledWith("test-id", { userId: "admin-1" })
   })
 
   it("locks the pricing type against the sync when an editor changes it", async () => {

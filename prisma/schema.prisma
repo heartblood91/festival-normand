@@ -99,6 +99,9 @@ model Event {
   sourceTitleFr                  String?                 @map("source_title_fr")
   sourceDescriptionFr            String?                 @map("source_description_fr") @db.Text
   textsCorrectedAt               DateTime?               @map("texts_corrected_at")
+  /// AI proofreading of the editor's French texts (lib/quality/spelling.ts): the texts it
+  /// read and its corrected copy. Never applied on its own; an editor clicks to apply it.
+  spellingCheck                  Json?                   @map("spelling_check")
   /// Fields an editor changed in the admin (lib/tourinsoft/tracked-fields). The sync no
   /// longer overwrites them: an upstream change becomes a pending Tourinsoft change.
   editorEditedFields             String[]                @default([]) @map("editor_edited_fields")

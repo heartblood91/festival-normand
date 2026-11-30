@@ -15,6 +15,8 @@ import { requireRole } from "@/lib/rbac"
 import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
 import { isSuggestionField, SEVERITIES, suggestionData } from "@/lib/quality/fields"
 import { detectIssues } from "@/lib/quality/rules"
+import { pendingSpelling } from "@/lib/quality/spelling"
+import { appliedSpellingCheck } from "@/lib/quality/spelling-review"
 import { loadQualityContext, refreshAllQuality, refreshEventQuality } from "@/lib/quality/store"
 import { markEditorEdited, markHumanAction } from "@/lib/tourinsoft/changes"
 
@@ -223,6 +225,19 @@ export const restoreQualityIssues = async (ids: string[]): Promise<QualityAction
  * re-run on the current event, never from the client; titles are left to the
  * edit form since their English translation must follow.
  */
+// The corrected copy replaces the French texts only while they are the ones the AI read.
+const applySpelling = async (event: Parameters<typeof pendingSpelling>[0] & { id: string }) => {
+  const corrected = pendingSpelling(event)
+  if (!corrected) return false
+  const { count } = await prisma.event.updateMany({
+    where: { id: event.id, titleFr: event.titleFr, descriptionFr: event.descriptionFr },
+    data: { ...corrected, spellingCheck: appliedSpellingCheck(corrected) },
+  })
+  if (!count) return false
+  await markEditorEdited(event.id, ["titleFr", "descriptionFr"])
+  return true
+}
+
 export const applyQualitySuggestions = async (ids: string[]): Promise<QualityActionResult> => {
   try {
     await requireRole("EDITOR")
@@ -238,15 +253,19 @@ export const applyQualitySuggestions = async (ids: string[]): Promise<QualityAct
     const eventIds = new Set<string>()
     let applied = 0
     for (const { key, field, event } of issues) {
-      if (!isSuggestionField(field) || field === "titleFr") continue
       const current = detectIssues(event, context).find((issue) => issue.key === key)
       if (!current?.suggestion) continue
-      await prisma.event.update({
-        where: { id: event.id },
-        data: suggestionData(field, current.suggestion),
-      })
-      // An editor's fix: the Tourinsoft sync must not undo it.
-      await markEditorEdited(event.id, [field])
+      if (key === "TEXT_SPELLING") {
+        if (!(await applySpelling(event))) continue
+      } else {
+        if (!isSuggestionField(field) || field === "titleFr") continue
+        await prisma.event.update({
+          where: { id: event.id },
+          data: suggestionData(field, current.suggestion),
+        })
+        // An editor's fix: the Tourinsoft sync must not undo it.
+        await markEditorEdited(event.id, [field])
+      }
       await refreshEventQuality(event.id)
       applied++
       eventIds.add(event.id)

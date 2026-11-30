@@ -25,6 +25,7 @@ const event = (overrides: Partial<QualityEventInput>): QualityEventInput => ({
   coverImageAltFailedAt: null,
   tourinsoftId: null,
   textsCorrectedAt: null,
+  spellingCheck: null,
   ...overrides,
 })
 

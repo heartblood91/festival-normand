@@ -45,6 +45,8 @@ export type QualityEventInput = {
   coverImageAltFailedAt: Date | null
   tourinsoftId: string | null
   textsCorrectedAt: Date | null
+  /** Stored AI proofreading of the editor's texts (lib/quality/spelling.ts). */
+  spellingCheck: unknown
 }
 
 export type QualityContext = {

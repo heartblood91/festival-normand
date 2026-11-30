@@ -54,6 +54,7 @@ const event = {
   coverImageAltFr: null,
   tourinsoftId: null,
   textsCorrectedAt: null,
+  spellingCheck: null,
   organizer: null,
 }
 const usage = {

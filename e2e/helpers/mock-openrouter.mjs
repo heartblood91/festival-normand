@@ -7,7 +7,8 @@
 // Every answer quotes the sheet written by e2e/quality-assistant.spec.ts; the
 // app keeps only the fields it asked for and the quotes it finds in the sheet.
 // Image descriptions (alt texts) get a fixed FR/EN text, or a 422 when the page
-// context contains ALT_FAILURE_MARKER. Other AI calls (publish review,
+// context contains ALT_FAILURE_MARKER. The spelling review fixes the words of
+// SPELLING_FIXES in the texts it gets. Other AI calls (publish review,
 // translation) get a 503, as during an OpenRouter outage, so the other specs
 // can share the server.
 import { createServer } from "node:http"
@@ -19,6 +20,23 @@ const QUALITY_PROMPT_MARKER = "Champs à trouver"
 // Written in the alt text request (lib/ai/alt-text.ts).
 const ALT_PROMPT_MARKER = "textes alternatifs d'une image"
 const ALT_FAILURE_MARKER = "[alt-ko]"
+// Written in the spelling review request (lib/ai/spelling.ts).
+const SPELLING_PROMPT_MARKER = "rédigés par un éditeur"
+
+export const SPELLING_FIXES = { chateau: "château", Chateau: "Château", batiment: "bâtiment" }
+
+const fixSpelling = (text) =>
+  Object.entries(SPELLING_FIXES).reduce(
+    (fixed, [wrong, right]) =>
+      fixed.replace(new RegExp(`(?<!\\p{L})${wrong}(?!\\p{L})`, "gu"), right),
+    text
+  )
+
+const spellingAnswer = (body) => {
+  const { messages } = JSON.parse(body)
+  const { title, description } = JSON.parse(messages.at(-1).content)
+  return { title: fixSpelling(title), description: fixSpelling(description) }
+}
 
 export const MOCK_ALT = {
   fr: "Façade de pierre illuminée de nuit par des projections dorées",
@@ -75,6 +93,17 @@ createServer((request, response) => {
           model: "mock/alt-text",
           choices: [{ message: { content: JSON.stringify(MOCK_ALT) } }],
           usage: { prompt_tokens: 850, completion_tokens: 60, cost: 0.0004 },
+        })
+      )
+      return
+    }
+    if (body.includes(SPELLING_PROMPT_MARKER)) {
+      response.writeHead(200, { "Content-Type": "application/json" })
+      response.end(
+        JSON.stringify({
+          model: "mock/spelling",
+          choices: [{ message: { content: JSON.stringify(spellingAnswer(body)) } }],
+          usage: { prompt_tokens: 420, completion_tokens: 90, cost: 0.0002 },
         })
       )
       return

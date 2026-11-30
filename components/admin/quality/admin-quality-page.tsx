@@ -113,8 +113,7 @@ const editHref = (issue: QualityOverviewIssue) => {
 const canApply = (issue: QualityOverviewIssue) =>
   !issue.dismissedAt &&
   Boolean(issue.suggestion) &&
-  isSuggestionField(issue.field) &&
-  issue.field !== "titleFr"
+  (issue.code === "TEXT_SPELLING" || (isSuggestionField(issue.field) && issue.field !== "titleFr"))
 
 /** Every detected issue across events, with filters and bulk actions. */
 export const AdminQualityPage = ({
@@ -522,7 +521,12 @@ export const AdminQualityPage = ({
                       </span>
                     </p>
                     <p className="text-sm break-words text-white/90">{issue.messageFr}</p>
-                    {issue.suggestion && (
+                    {issue.suggestion && issue.code === "TEXT_SPELLING" && (
+                      <p className="text-muted-foreground text-sm break-words">
+                        Corrections : <span className="text-white">{issue.suggestion}</span>
+                      </p>
+                    )}
+                    {issue.suggestion && issue.code !== "TEXT_SPELLING" && (
                       <p className="text-muted-foreground text-sm">
                         Proposition :{" "}
                         <span className="text-white">

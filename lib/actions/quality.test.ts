@@ -11,7 +11,7 @@ const {
 } = vi.hoisted(() => ({
   mockPrisma: {
     qualityIssue: { findMany: vi.fn(), updateMany: vi.fn() },
-    event: { update: vi.fn() },
+    event: { update: vi.fn(), updateMany: vi.fn() },
   },
   mockRequireRole: vi.fn(),
   mockRefresh: vi.fn(),
@@ -171,6 +171,49 @@ describe("quality actions", () => {
       "0 correction appliquée. 2 signalements sans correction automatique."
     )
     expect(mockPrisma.event.update).not.toHaveBeenCalled()
+  })
+
+  it("applies the AI spelling correction to the French texts, only on the texts it read", async () => {
+    const checked = { titleFr: "Le chateau illuminé", descriptionFr: "<p>Une soirée magique.</p>" }
+    const corrected = { titleFr: "Le château illuminé", descriptionFr: checked.descriptionFr }
+    const spellingCheck = { checked, corrected, checkedAt: "2026-11-30T10:00:00.000Z" }
+    mockPrisma.qualityIssue.findMany.mockResolvedValue([
+      { key: "TEXT_SPELLING", field: "descriptionFr", event: { ...event, ...checked, spellingCheck } },
+    ])
+    mockPrisma.event.updateMany.mockResolvedValue({ count: 1 })
+
+    const result = await applyQualitySuggestions(["q1"])
+
+    expect(result).toEqual({ success: true, message: "1 correction appliquée." })
+    expect(mockPrisma.event.updateMany).toHaveBeenCalledWith({
+      where: { id: "e1", ...checked },
+      data: {
+        ...corrected,
+        spellingCheck: { checked: corrected, corrected, checkedAt: expect.any(String) },
+      },
+    })
+    expect(mockMark).toHaveBeenCalledWith("e1", ["titleFr", "descriptionFr"])
+    expect(mockRefresh).toHaveBeenCalledWith("e1")
+  })
+
+  it("leaves a spelling correction the editor's later edit made stale", async () => {
+    const checked = { titleFr: "Le chateau illuminé", descriptionFr: "<p>Une soirée.</p>" }
+    const spellingCheck = {
+      checked,
+      corrected: { ...checked, titleFr: "Le château illuminé" },
+      checkedAt: "2026-11-30T10:00:00.000Z",
+    }
+    mockPrisma.qualityIssue.findMany.mockResolvedValue([
+      {
+        key: "TEXT_SPELLING",
+        field: "descriptionFr",
+        event: { ...event, ...checked, titleFr: "Le Chateau", spellingCheck },
+      },
+    ])
+
+    expect((await applyQualitySuggestions(["q1"])).success).toBe(false)
+    expect(mockPrisma.event.updateMany).not.toHaveBeenCalled()
+    expect(mockMark).not.toHaveBeenCalled()
   })
 
   it("reports the rescan totals", async () => {

@@ -32,6 +32,7 @@ const clean: QualityEventInput = {
   coverImageAltFailedAt: null,
   tourinsoftId: null,
   textsCorrectedAt: null,
+  spellingCheck: null,
 }
 
 const codes = (changes: Partial<QualityEventInput>) =>
@@ -87,6 +88,29 @@ describe("detectIssues", () => {
     it("ignores Roman numerals and short acronyms", () => {
       expect(codes({ titleFr: "Le château de Louis XIV" })).not.toContain("TITLE_UPPERCASE")
       expect(codes({ titleFr: "Concert de l'EMI" })).not.toContain("TITLE_UPPERCASE")
+    })
+
+    it("offers the AI's spelling correction while the texts are the ones it read", () => {
+      const checked = { titleFr: clean.titleFr, descriptionFr: clean.descriptionFr }
+      const corrected = {
+        titleFr: clean.titleFr,
+        descriptionFr: clean.descriptionFr.replace("s'illumine", "s'illumine enfin"),
+      }
+      const spellingCheck = { checked, corrected, checkedAt: "2026-11-30T10:00:00.000Z" }
+
+      expect(issue({ spellingCheck }, "TEXT_SPELLING")).toMatchObject({
+        severity: "WARNING",
+        field: "descriptionFr",
+        suggestion: "ajout de « enfin »",
+      })
+      // An edit after the proofreading makes the correction stale.
+      expect(codes({ spellingCheck, titleFr: "Nuit à la cathédrale" })).not.toContain(
+        "TEXT_SPELLING"
+      )
+      // Nothing to offer once applied, or when the AI found nothing.
+      expect(
+        codes({ spellingCheck: { ...spellingCheck, corrected: checked } })
+      ).not.toContain("TEXT_SPELLING")
     })
 
     it("flags imported texts the proofreading has not seen", () => {

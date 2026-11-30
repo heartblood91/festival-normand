@@ -48,7 +48,8 @@ import type { FundraisingSuggestionItem } from "@/lib/actions/fundraising"
 import type { EventQualityIssue } from "@/lib/actions/quality"
 import type { SuggestionField } from "@/lib/quality/fields"
 import { isSearchableIssue } from "@/lib/quality/agent/targets"
-import { descriptionToEditorHtml } from "@/lib/events/description"
+import { descriptionToEditorHtml, descriptionToPlainText } from "@/lib/events/description"
+import { pendingSpelling } from "@/lib/quality/spelling"
 import type { Event } from "@prisma/client"
 
 type EventFormProps = {
@@ -267,6 +268,24 @@ export const EventForm = ({
     }
   }, [])
 
+  // Only while the form still shows the texts the AI read: a later edit would be lost.
+  const applySpellingCorrection = () => {
+    const corrected = event ? pendingSpelling(event) : null
+    const unchanged =
+      event &&
+      titleFr === event.titleFr &&
+      descriptionToPlainText(descriptionFr) === descriptionToPlainText(event.descriptionFr)
+    if (!corrected || !unchanged) {
+      toast.error(
+        "Le titre ou la description ont changé depuis la relecture : enregistrez la fiche, l'IA la relira."
+      )
+      return false
+    }
+    setTitleFr(corrected.titleFr)
+    setDescriptionFr(descriptionToEditorHtml(corrected.descriptionFr))
+    return true
+  }
+
   const handleSaveClick = useCallback(() => {
     formRef.current?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
   }, [])
@@ -420,6 +439,7 @@ export const EventForm = ({
           <EventQualityPanel
             issues={qualityIssues}
             onApply={applyQualitySuggestion}
+            onApplySpelling={applySpellingCorrection}
             onRevealFields={() => setFormLocale("fr")}
           />
         )}
