@@ -65,12 +65,12 @@ test.describe("Editor helpers: bulk pricing, AI alt texts, spelling, AI register
     await page.goto(`/fr/admin/events/${id}/edit`)
     const cover = page.locator("div", { has: page.getByText("Image de couverture") }).last()
     const altFr = page.getByLabel("Texte alternatif (FR) *")
-    // The file input only reacts once the form is hydrated.
+    const fileInput = cover.locator('input[type="file"]').first()
+    // The file input only reacts once the form is hydrated. A file set before
+    // that stays selected, and setting it again fires no change: clear it first.
     await expect(async () => {
-      await cover
-        .locator('input[type="file"]')
-        .first()
-        .setInputFiles("public/images/seed/haras-du-pin.jpg")
+      await fileInput.setInputFiles([])
+      await fileInput.setInputFiles("public/images/seed/haras-du-pin.jpg")
       await expect(altFr).toBeVisible({ timeout: 5_000 })
     }).toPass({ timeout: 30_000 })
 
