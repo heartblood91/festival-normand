@@ -59,7 +59,8 @@ export const TextCorrectionCard = ({ pending, aiConfigured }: TextCorrectionCard
           </Button>
         ) : (
           <p className="mt-3 text-sm text-amber-300">
-            Ajoutez la clé OpenRouter (OPENROUTER_API_KEY) sur le serveur pour lancer la relecture.
+            La relecture demande l&apos;IA, qui n&apos;est pas disponible sur ce serveur (passerelle
+            Terra ou connexion Codex).
           </p>
         ))}
       <p

@@ -2,12 +2,12 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 
 const { chatMock } = vi.hoisted(() => ({ chatMock: vi.fn() }))
 
-vi.mock("@/lib/ai/openrouter", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/ai/openrouter")>()),
+vi.mock("@/lib/ai/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/ai/client")>()),
   chatCompletion: chatMock,
 }))
 
-import { MODERATION_MODEL, moderateReview } from "./moderate-review"
+import { moderateReview } from "./moderate-review"
 
 const review = {
   eventTitle: "Château de Canon",
@@ -28,10 +28,10 @@ describe("moderateReview", () => {
       reason: "Critique polie.",
     })
     expect(chatMock).toHaveBeenCalledWith(expect.any(Array), {
+      feature: "review-moderation",
       temperature: 0,
-      model: MODERATION_MODEL,
+      json: true,
     })
-    expect(MODERATION_MODEL).toBe("typesafe/jev-router")
   })
 
   it("accepts a doubt verdict", async () => {

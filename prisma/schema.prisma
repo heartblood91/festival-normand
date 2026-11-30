@@ -647,3 +647,29 @@ model QualityAgentRun {
   @@index([status])
   @@map("quality_agent_runs")
 }
+
+/// One AI call: what it was for, who answered and what it would cost on a public API.
+model AiUsage {
+  id           String   @id @default(cuid())
+  createdAt    DateTime @default(now()) @map("created_at")
+  feature      String
+  provider     String
+  model        String
+  inputTokens  Int      @default(0) @map("input_tokens")
+  outputTokens Int      @default(0) @map("output_tokens")
+  cachedTokens Int      @default(0) @map("cached_tokens")
+  /// false when the provider gave no usage and the tokens were estimated from the text.
+  exact        Boolean
+  /// Public API price equivalent (USD), from the dated table in lib/ai/pricing.ts.
+  costUsd      Float    @default(0) @map("cost_usd")
+  durationMs   Int      @map("duration_ms")
+  success      Boolean
+  errorKind    String?  @map("error_kind")
+  eventId      String?  @map("event_id")
+  runId        String?  @map("run_id")
+  userId       String?  @map("user_id")
+
+  @@index([createdAt])
+  @@index([feature, createdAt])
+  @@map("ai_usage")
+}

@@ -33,7 +33,7 @@ vi.mock("@/lib/storage", () => ({
   uploadImageFromUrl: vi.fn(async (url: string) => `stored:${url}`),
 }))
 vi.mock("@/lib/geo/geocode", () => ({ geocodeNormandyAddress: vi.fn(async () => null) }))
-vi.mock("@/lib/ai/openrouter", () => ({
+vi.mock("@/lib/ai/client", () => ({
   isAiConfigured: () => true,
   translateText: translateTextMock,
 }))

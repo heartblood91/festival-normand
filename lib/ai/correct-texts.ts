@@ -1,4 +1,4 @@
-import { chatCompletion, extractJson } from "@/lib/ai/openrouter"
+import { chatCompletion, extractJson, type AiUsageContext } from "@/lib/ai/client"
 
 export type ImportedTexts = { title: string; description: string }
 
@@ -26,13 +26,16 @@ const keepsLength = (before: string, after: string) => {
  * so callers can retry later; returns the original texts when the model's
  * answer is unusable or changes the content too much.
  */
-export const correctImportedTexts = async (texts: ImportedTexts): Promise<ImportedTexts> => {
+export const correctImportedTexts = async (
+  texts: ImportedTexts,
+  usageContext: Omit<AiUsageContext, "feature"> = {}
+): Promise<ImportedTexts> => {
   const answer = await chatCompletion(
     [
       { role: "system", content: PROMPT },
       { role: "user", content: JSON.stringify(texts) },
     ],
-    { temperature: 0 }
+    { ...usageContext, feature: "import-correction", temperature: 0, json: true }
   )
 
   let corrected: Partial<ImportedTexts>

@@ -1,8 +1,4 @@
-import { chatCompletion, extractJson } from "@/lib/ai/openrouter"
-
-// Cédric's choice: an OpenRouter router model, kept apart from OPENROUTER_MODEL
-// so the proofreading model can change without touching moderation.
-export const MODERATION_MODEL = "typesafe/jev-router"
+import { chatCompletion, extractJson } from "@/lib/ai/client"
 
 export type ModerationVerdict = { verdict: "approve" | "reject" | "doubt"; reason: string }
 
@@ -45,7 +41,7 @@ export const moderateReview = async (
       { role: "system", content: PROMPT },
       { role: "user", content: JSON.stringify(review) },
     ],
-    { temperature: 0, model: MODERATION_MODEL }
+    { feature: "review-moderation", temperature: 0, json: true }
   )
 
   let parsed: Partial<ModerationVerdict>

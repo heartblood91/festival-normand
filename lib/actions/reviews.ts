@@ -5,7 +5,7 @@ import type { ReviewStatus } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { requireRole } from "@/lib/rbac"
 import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
-import { isAiConfigured } from "@/lib/ai/openrouter"
+import { isAiConfigured } from "@/lib/ai/client"
 import { adviseOnReview } from "@/lib/reviews/advise"
 
 export type ReviewActionResult = { success: boolean; message: string }
@@ -102,7 +102,7 @@ export const requestReviewAdvice = async (id: string): Promise<ReviewActionResul
   try {
     await requireRole("EDITOR")
     if (!isAiConfigured()) {
-      return { success: false, message: "La clé OpenRouter n'est pas configurée." }
+      return { success: false, message: "L'IA n'est pas disponible sur ce serveur." }
     }
     const advised = await adviseOnReview(id)
     revalidatePath("/[locale]/admin/reviews", "page")

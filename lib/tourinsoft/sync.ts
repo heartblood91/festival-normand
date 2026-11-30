@@ -5,7 +5,7 @@ import { mapOffer, type MappedOffer, type MappedPhoto } from "@/lib/tourinsoft/m
 import type { AudiencePricing } from "@/lib/events/pricing"
 import type { TourinsoftOffer } from "@/lib/tourinsoft/types"
 import { uploadImageFromUrl } from "@/lib/storage"
-import { isAiConfigured, translateText } from "@/lib/ai/openrouter"
+import { isAiConfigured, translateText } from "@/lib/ai/client"
 import { correctImportedTexts } from "@/lib/ai/correct-texts"
 import { geocodeNormandyAddress } from "@/lib/geo/geocode"
 import { isInNormandyBounds } from "@/lib/geo/normandy"

@@ -1,6 +1,6 @@
 import type { Department, Prisma, PricingType } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
-import { isAiConfigured, translateText } from "@/lib/ai/openrouter"
+import { isAiConfigured, translateText } from "@/lib/ai/client"
 import {
   changedTrackedFields,
   encodeTracked,

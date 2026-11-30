@@ -1,5 +1,5 @@
 import type { Prisma } from "@prisma/client"
-import { isAiConfigured, translateText } from "@/lib/ai/openrouter"
+import { isAiConfigured, translateText } from "@/lib/ai/client"
 import { descriptionToEditorHtml } from "@/lib/events/description"
 import { prisma } from "@/lib/prisma"
 import { AGENT_EVENT_SELECT, expireOutdatedProposals, fieldHash } from "@/lib/quality/agent/resolve"

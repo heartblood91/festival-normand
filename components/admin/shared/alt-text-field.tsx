@@ -81,7 +81,7 @@ export const AltTextField = ({
             size="sm"
             onClick={handlePropose}
             disabled={!aiAvailable || isProposing}
-            title={aiAvailable === false ? "Clé OpenRouter non configurée" : undefined}
+            title={aiAvailable === false ? "IA non disponible sur ce serveur" : undefined}
             className="shrink-0"
           >
             {isProposing ? (

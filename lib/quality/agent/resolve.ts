@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import type { Prisma, QualityProposalStatus } from "@prisma/client"
 import { toLocalDateInput } from "@/lib/admin/form-status"
-import { isAiConfigured, type ChatUsage } from "@/lib/ai/openrouter"
+import { AiError, describeAiError, isAiConfigured, type ChatUsage } from "@/lib/ai/client"
 import { departmentByEnum } from "@/lib/festival/departments"
 import { prisma } from "@/lib/prisma"
 import { proposeCoverAlt, proposeFromSources } from "@/lib/quality/agent/ai"
@@ -57,7 +57,7 @@ export type ResolveResult = {
   proposals: number
   notFound: number
   usage: ChatUsage[]
-  /** Fields left for the AI while no OpenRouter key is set. */
+  /** Fields left for the AI while no AI provider is available. */
   aiSkipped: number
   errors: string[]
 }
@@ -179,7 +179,11 @@ const LIST_NOT_FOUND = {
 }
 
 const errorText = (error: unknown) =>
-  error instanceof Error ? error.message.slice(0, 200) : "erreur inconnue"
+  error instanceof AiError
+    ? describeAiError(error)
+    : error instanceof Error
+      ? error.message.slice(0, 200)
+      : "erreur inconnue"
 
 /**
  * Looks for a value for each open issue the assistant handles: the communes list
@@ -226,10 +230,12 @@ export const resolveEventProposals = async (
       const { sources, websiteError } = await loadSources(event, true)
       const { year } = await getEditionSettings()
       try {
-        const answer = await proposeFromSources(fields, sources, {
-          ...validationContext(event),
-          editionYear: year,
-        })
+        const answer = await proposeFromSources(
+          fields,
+          sources,
+          { ...validationContext(event), editionYear: year },
+          { eventId, runId }
+        )
         result.usage.push(...answer.usage)
         const model = answer.usage[0]?.model
         const searched = {
@@ -250,7 +256,10 @@ export const resolveEventProposals = async (
     for (const need of visionNeeds) {
       if (!event.coverImage) continue
       try {
-        const answer = await proposeCoverAlt(event.coverImage, `${event.titleFr} — ${event.city}`)
+        const answer = await proposeCoverAlt(event.coverImage, `${event.titleFr} — ${event.city}`, {
+          eventId,
+          runId,
+        })
         result.usage.push(...answer.usage)
         outcomes.push({
           ...need,

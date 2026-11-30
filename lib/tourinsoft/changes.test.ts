@@ -11,7 +11,7 @@ const { mockPrisma, translateMock, aiConfigured } = vi.hoisted(() => ({
 }))
 
 vi.mock("@/lib/prisma", () => ({ prisma: mockPrisma }))
-vi.mock("@/lib/ai/openrouter", () => ({
+vi.mock("@/lib/ai/client", () => ({
   isAiConfigured: () => aiConfigured.value,
   translateText: translateMock,
 }))

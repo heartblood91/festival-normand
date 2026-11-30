@@ -4,7 +4,7 @@ const { getLastRunMock } = vi.hoisted(() => ({ getLastRunMock: vi.fn() }))
 
 vi.mock("@/lib/tourinsoft/sync", () => ({ getLastTourinsoftRun: getLastRunMock }))
 vi.mock("@/lib/tourinsoft/scheduler", () => ({ getSchedulerIntervalMinutes: () => 360 }))
-vi.mock("@/lib/ai/openrouter", () => ({ isAiConfigured: () => false }))
+vi.mock("@/lib/ai/client", () => ({ isAiConfigured: () => false }))
 
 import { GET } from "./route"
 

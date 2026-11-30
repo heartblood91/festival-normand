@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { getAiAvailability } from "@/lib/actions/ai-publish"
 
-/** null while unknown; false when no OpenRouter key is configured. */
+/** null while unknown; false when the server has no AI provider. */
 export const useAiAvailability = (): boolean | null => {
   const [available, setAvailable] = useState<boolean | null>(null)
 

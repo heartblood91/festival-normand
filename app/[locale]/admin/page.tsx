@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma"
 import { eventListWhere, parisToday } from "@/lib/admin/event-list"
 import { getLastTourinsoftRun } from "@/lib/tourinsoft/sync"
 import { countPendingTextCorrections } from "@/lib/tourinsoft/text-correction"
-import { isAiConfigured } from "@/lib/ai/openrouter"
+import { isAiConfigured } from "@/lib/ai/client"
 
 export const metadata = {
   title: "Tableau de bord - Administration",

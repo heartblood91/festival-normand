@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { requireRole } from "@/lib/rbac"
-import { isAiConfigured } from "@/lib/ai/openrouter"
+import { getAiStatus, isAiConfigured } from "@/lib/ai/client"
 import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
 import { correctPendingTexts } from "@/lib/tourinsoft/text-correction"
 
@@ -23,7 +23,7 @@ export const correctImportedTextsBatch = async (): Promise<TextCorrectionActionR
     if (!isAiConfigured()) {
       return {
         success: false,
-        message: "La correction demande une clé OpenRouter (OPENROUTER_API_KEY) sur le serveur.",
+        message: getAiStatus().reason ?? "IA indisponible.",
       }
     }
 

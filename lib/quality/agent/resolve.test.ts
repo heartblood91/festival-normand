@@ -16,7 +16,10 @@ const { mockPrisma, mockAiConfigured, mockFromSources, mockCoverAlt, mockLoadSou
 )
 
 vi.mock("@/lib/prisma", () => ({ prisma: mockPrisma }))
-vi.mock("@/lib/ai/openrouter", () => ({ isAiConfigured: mockAiConfigured }))
+vi.mock("@/lib/ai/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/ai/client")>()),
+  isAiConfigured: mockAiConfigured,
+}))
 vi.mock("@/lib/quality/agent/ai", () => ({
   proposeFromSources: mockFromSources,
   proposeCoverAlt: mockCoverAlt,
@@ -26,6 +29,7 @@ vi.mock("@/lib/queries/edition", () => ({
   getEditionSettings: async () => ({ year: 2027, dateStart: "2027-05-21", dateEnd: "2027-05-23" }),
 }))
 
+import { AiError } from "@/lib/ai/client"
 import { fieldHash, resolveEventProposals } from "./resolve"
 
 const event = {
@@ -149,10 +153,12 @@ describe("resolveEventProposals", () => {
 
   it("stores nothing when the AI call fails, so the next run tries again", async () => {
     mockPrisma.qualityIssue.findMany.mockResolvedValue(issues(["LOCATION_MISSING"]))
-    mockFromSources.mockRejectedValue(new Error("OpenRouter API error: 502"))
+    mockFromSources.mockRejectedValue(new AiError("unavailable", "Gateway answered 503"))
     const result = await resolveEventProposals("e1")
     expect(mockPrisma.qualityProposal.create).not.toHaveBeenCalled()
-    expect(result.errors).toEqual(["Recherche IA : OpenRouter API error: 502"])
+    expect(result.errors).toEqual([
+      "Recherche IA : L'IA est momentanément indisponible (quota atteint ou service saturé). Réessayez plus tard.",
+    ])
   })
 
   it("leaves a title with a rule suggestion to the one-click fix", async () => {

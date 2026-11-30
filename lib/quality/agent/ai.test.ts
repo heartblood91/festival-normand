@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const { mockChat } = vi.hoisted(() => ({ mockChat: vi.fn() }))
 
-vi.mock("@/lib/ai/openrouter", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/ai/openrouter")>()),
+vi.mock("@/lib/ai/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/ai/client")>()),
   chatCompletionWithUsage: mockChat,
 }))
 
@@ -153,7 +153,7 @@ describe("proposeCoverAlt", () => {
     const [messages] = mockChat.mock.calls[0]
     expect(messages[1].content[1]).toEqual({
       type: "image_url",
-      image_url: { url: "https://pierresenlumieres.fr/media/events/abc.jpg" },
+      image_url: { url: "/media/events/abc.jpg" },
     })
     expect(result.draft).toMatchObject({
       field: "coverImageAltFr",
@@ -163,9 +163,9 @@ describe("proposeCoverAlt", () => {
     })
   })
 
-  it("refuses an image that is not public, without calling the model", async () => {
+  it("refuses an image that is not a web or site path, without calling the model", async () => {
     const result = await proposeCoverAlt("data:image/png;base64,AAAA", "Contexte")
     expect(mockChat).not.toHaveBeenCalled()
-    expect(result).toEqual({ draft: null, usage: [], error: "image non accessible publiquement" })
+    expect(result).toEqual({ draft: null, usage: [], error: "image non accessible" })
   })
 })

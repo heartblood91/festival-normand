@@ -98,3 +98,50 @@ export const fetchPublicPage = async (value: string): Promise<{ url: string; htm
   }
   throw new Error("Too many redirects")
 }
+
+const MAX_IMAGE_BYTES = 10_000_000
+
+/**
+ * Downloads an image from the public web with the same guards as pages
+ * (public addresses only, redirects checked); refuses anything over 10 MB.
+ */
+export const fetchPublicImage = async (
+  value: string
+): Promise<{ data: Buffer; contentType: string }> => {
+  let url = new URL(value)
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    await assertPublicUrl(url)
+    const response = await fetch(url, {
+      redirect: "manual",
+      signal: AbortSignal.timeout(TIMEOUT_MS * 2),
+      headers: {
+        Accept: "image/*",
+        "User-Agent": "PierresEnLumieresBot/1.0 (+https://pierresenlumieres.fr)",
+      },
+    })
+    const location = response.headers.get("location")
+    if (response.status >= 300 && response.status < 400 && location) {
+      url = new URL(location, url)
+      continue
+    }
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    const contentType = response.headers.get("content-type") ?? ""
+    if (!contentType.startsWith("image/")) throw new Error("Not an image")
+    const reader = response.body?.getReader()
+    if (!reader) throw new Error("Empty image")
+    const chunks: Uint8Array[] = []
+    let size = 0
+    for (;;) {
+      const { done, value: chunk } = await reader.read()
+      if (done) break
+      size += chunk.byteLength
+      if (size > MAX_IMAGE_BYTES) {
+        await reader.cancel().catch(() => undefined)
+        throw new Error("Image too large")
+      }
+      chunks.push(chunk)
+    }
+    return { data: Buffer.concat(chunks), contentType }
+  }
+  throw new Error("Too many redirects")
+}

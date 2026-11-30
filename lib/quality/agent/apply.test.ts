@@ -19,7 +19,7 @@ vi.mock("@/lib/quality/store", () => ({
   QUALITY_EVENT_SELECT: {},
   refreshEventQuality: mockRefresh,
 }))
-vi.mock("@/lib/ai/openrouter", () => ({
+vi.mock("@/lib/ai/client", () => ({
   isAiConfigured: mockAiConfigured,
   translateText: mockTranslate,
 }))

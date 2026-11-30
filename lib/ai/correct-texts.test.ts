@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 
 const { chatMock } = vi.hoisted(() => ({ chatMock: vi.fn() }))
 
-vi.mock("@/lib/ai/openrouter", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/ai/openrouter")>()),
+vi.mock("@/lib/ai/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/ai/client")>()),
   chatCompletion: chatMock,
 }))
 

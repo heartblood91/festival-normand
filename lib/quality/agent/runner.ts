@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
 import type { QualityAgentRun } from "@prisma/client"
-import type { ChatUsage } from "@/lib/ai/openrouter"
+import type { ChatUsage } from "@/lib/ai/client"
 import { prisma } from "@/lib/prisma"
 import { resolveEventProposals, type ResolveResult } from "@/lib/quality/agent/resolve"
 
@@ -8,9 +8,9 @@ import { resolveEventProposals, type ResolveResult } from "@/lib/quality/agent/r
 
 /** Events one run may visit: a run is a review batch, not a full rescan. */
 export const MAX_RUN_EVENTS = 100
-/** Events searched at once: the organiser sites and OpenRouter are not hammered. */
+/** Events searched at once: the organiser sites and the AI provider are not hammered. */
 export const RUN_CONCURRENCY = 3
-/** Spending ceiling of one run, in USD; QUALITY_AGENT_MAX_COST_USD overrides it. */
+/** Ceiling of one run in USD (public API equivalent); QUALITY_AGENT_MAX_COST_USD overrides it. */
 export const defaultMaxCostUsd = () => {
   const value = Number(process.env.QUALITY_AGENT_MAX_COST_USD)
   return Number.isFinite(value) && value > 0 ? value : 2
