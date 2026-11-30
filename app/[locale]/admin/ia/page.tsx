@@ -216,7 +216,9 @@ const AdminAiUsageRoute = async () => {
               label: `${providerLabel(model.provider)} · ${model.model}`,
               note: model.priced
                 ? estimatedNote(model)
-                : "Modèle absent de la grille de prix : équivalent compté à 0 €",
+                : model.costUsd > 0
+                  ? "Modèle absent de la grille de prix : coût renvoyé par le fournisseur"
+                  : "Modèle absent de la grille de prix : équivalent compté à 0 €",
             }))}
           />
         ) : (
