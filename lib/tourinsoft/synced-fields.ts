@@ -7,8 +7,8 @@ type SyncedField = Exclude<
 >
 
 /**
- * Fields the sync overwrites whenever the Tourinsoft offer changes upstream
- * (see `updateEvent` in ./sync). Typed against MappedOffer so a new mapped
+ * Fields the sync follows when the Tourinsoft offer changes upstream: applied
+ * directly until an editor acts on the event, then proposed (see `updateEvent` in ./sync). Typed against MappedOffer so a new mapped
  * field cannot be forgotten here. EN fields follow through auto-translation.
  */
 export const TOURINSOFT_SYNCED_FIELDS: Record<SyncedField, string> = {
@@ -24,8 +24,8 @@ export const TOURINSOFT_SYNCED_FIELDS: Record<SyncedField, string> = {
   timeStart: "Heure de début",
   timeEnd: "Heure de fin",
   pricingFr: "Tarifs (FR)",
-  pricingType: "Tarif tout public, sauf s'il a été choisi dans l'admin",
-  childrenPricingType: "Tarif enfants, sauf s'il a été choisi dans l'admin",
+  pricingType: "Tarif tout public",
+  childrenPricingType: "Tarif enfants",
   childrenPriceMin: "Montant du tarif enfants",
   organizer: "Organisateur",
   email: "E-mail",

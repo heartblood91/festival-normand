@@ -18,7 +18,7 @@ const {
       create: vi.fn(),
       update: vi.fn(),
     },
-    photo: { deleteMany: vi.fn() },
+    photo: { update: vi.fn() },
     tourinsoftChange: { findMany: vi.fn(), create: vi.fn(), update: vi.fn() },
     syncRun: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
     $transaction: vi.fn(),
@@ -33,7 +33,7 @@ vi.mock("@/lib/storage", () => ({
   uploadImageFromUrl: vi.fn(async (url: string) => `stored:${url}`),
 }))
 vi.mock("@/lib/geo/geocode", () => ({ geocodeNormandyAddress: vi.fn(async () => null) }))
-vi.mock("@/lib/ai/openrouter", () => ({
+vi.mock("@/lib/ai/client", () => ({
   isAiConfigured: () => true,
   translateText: translateTextMock,
 }))
@@ -140,6 +140,9 @@ describe("tourinsoft sync", () => {
       editorEditedFields: [],
       pricingTypeSetByEditor: false,
       childrenPricingTypeSetByEditor: false,
+      humanActionAt: null,
+      coverImage: null,
+      photos: [],
       tourinsoftSnapshot: encodeTracked(mapOffer(source)),
       ...changes,
     }
@@ -248,6 +251,51 @@ describe("tourinsoft sync", () => {
       },
     })
   })
+
+  it("completes an older baseline with the newly tracked fields and the photos' sources", async () => {
+    const withPhoto = {
+      ...offer("FMA1", "Canon"),
+      Photoss: [{ Photo: { Url: "https://img.fr/a.jpg" } }],
+    }
+    const {
+      category: _category,
+      childrenPrice: _price,
+      photos: _photos,
+      ...older
+    } = encodeTracked(mapOffer(withPhoto))
+    mockPrisma.event.findMany.mockResolvedValue([
+      unchangedOffer({
+        tourinsoftSnapshot: { ...older, city: "Caen-la-Mer" },
+        photos: [
+          { id: "p1", url: "stored:a", sourceUrl: null, credit: null, title: null, order: 1 },
+        ],
+      }),
+    ])
+    await runTourinsoftSync({ trigger: "cron", fetchOffers: async () => [withPhoto] })
+    expect(mockPrisma.event.update).toHaveBeenCalledWith({
+      where: { id: "e1" },
+      data: {
+        // Known values stay: only the missing keys come from the feed.
+        tourinsoftSnapshot: { ...encodeTracked(mapOffer(withPhoto)), city: "Caen-la-Mer" },
+        editorEditedFields: [],
+      },
+    })
+    expect(mockPrisma.photo.update).toHaveBeenCalledWith({
+      where: { id: "p1" },
+      data: { sourceUrl: "https://img.fr/a.jpg" },
+    })
+  })
+
+  it("leaves the prices of an event an editor acted on to the editor", async () => {
+    mockPrisma.event.findMany.mockResolvedValue([
+      unchangedOffer({ humanActionAt: new Date("2026-11-10T09:00:00Z") }),
+    ])
+    await runTourinsoftSync({
+      trigger: "cron",
+      fetchOffers: async () => [{ ...offer("FMA1", "Canon"), Tarifs: childFiveEuros }],
+    })
+    expect(mockPrisma.event.update).not.toHaveBeenCalled()
+  })
 })
 
 describe("editor-owned fields", () => {
@@ -276,6 +324,9 @@ describe("editor-owned fields", () => {
       editorEditedFields: [],
       pricingTypeSetByEditor: false,
       childrenPricingTypeSetByEditor: false,
+      humanActionAt: null,
+      coverImage: null,
+      photos: [],
       tourinsoftSnapshot: encodeTracked(mapOffer(base)),
       ...changes,
     }
@@ -412,6 +463,128 @@ describe("editor-owned fields", () => {
         editorValue: "PAID",
         upstreamValue: "FREE",
       }),
+    })
+  })
+
+  const photo = (Url: string, Credit = "OT Caen") => ({ Photo: { Url, Credit } })
+  const withPhoto = { ...base, Photoss: [photo("https://img.fr/a.jpg")] }
+  const storedPhoto = {
+    id: "p1",
+    url: "stored:https://img.fr/a.jpg",
+    sourceUrl: "https://img.fr/a.jpg",
+    credit: "OT Caen",
+    title: null,
+    order: 1,
+  }
+
+  it("follows the feed's category, photos and children's amounts before any editor action", async () => {
+    const data = await changedSync(
+      stored(),
+      moved({
+        Categories: [{ ThesCode: "EXPOS" }],
+        Photoss: [photo("https://img.fr/a.jpg")],
+        Tarifs: [
+          {
+            MinimumEuro: 5,
+            MaximumEuro: 8,
+            Intituletarifs: { ThesCode: "TAREN", ThesLibelle: "Tarif enfant" },
+          },
+        ],
+      })
+    )
+    expect(data).toMatchObject({
+      category: "EXPOSITIONS",
+      childrenPriceMin: 5,
+      childrenPriceMax: 8,
+      coverImage: "stored:https://img.fr/a.jpg",
+      photos: {
+        deleteMany: {},
+        create: [expect.objectContaining({ sourceUrl: "https://img.fr/a.jpg", order: 1 })],
+      },
+    })
+    expect(mockPrisma.tourinsoftChange.create).not.toHaveBeenCalled()
+  })
+
+  it("holds every synced field once an editor acted on the event", async () => {
+    const data = await changedSync(
+      stored({ humanActionAt: new Date("2026-11-10T09:00:00Z") }),
+      moved({
+        LieuPrincipals: [{ Adresse1: "Abbaye", Codepostal: "14000", Lieuprincipal: "CAEN" }],
+        Categories: [{ ThesCode: "EXPOS" }],
+        Photoss: [photo("https://img.fr/a.jpg")],
+        Tarifs: [{ Intituletarifs: { ThesCode: "GRAT", ThesLibelle: "Gratuit" } }],
+      })
+    )
+    expect(data).toMatchObject({ location: "Château", category: "ANIMATIONS" })
+    expect(data).not.toHaveProperty("photos")
+    expect(data).not.toHaveProperty("coverImage")
+    expect(data).not.toHaveProperty("pricingType")
+    // The snapshot moves on: the same upstream value is not asked twice.
+    expect(data.tourinsoftSnapshot).toMatchObject({ location: "Abbaye", category: "EXPOSITIONS" })
+    const fields = mockPrisma.tourinsoftChange.create.mock.calls.map((call) => call[0].data.field)
+    expect(fields).toEqual(
+      expect.arrayContaining(["location", "category", "pricingType", "pricingFr", "photos"])
+    )
+    expect(mockPrisma.tourinsoftChange.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        field: "photos",
+        editorValue: "",
+        upstreamValue: JSON.stringify([
+          { url: "https://img.fr/a.jpg", credit: "OT Caen", title: null },
+        ]),
+      }),
+    })
+  })
+
+  it("does not download photos again when the feed sends the same ones", async () => {
+    const data = await changedSync(
+      stored({
+        tourinsoftSnapshot: encodeTracked(mapOffer(withPhoto)),
+        coverImage: storedPhoto.url,
+        photos: [storedPhoto],
+      }),
+      // A new caption alone is not a change worth a download.
+      moved({
+        Photoss: [{ Photo: { Url: "https://img.fr/a.jpg", Credit: "OT Caen", Titre: "Nef" } }],
+        GmapLatitude: "49.19",
+      })
+    )
+    expect(data.latitude).toBe(49.19)
+    expect(data).not.toHaveProperty("photos")
+    expect(mockPrisma.tourinsoftChange.create).not.toHaveBeenCalled()
+  })
+
+  it("keeps a cover chosen by an editor when the photos change", async () => {
+    const data = await changedSync(
+      stored({
+        tourinsoftSnapshot: encodeTracked(mapOffer(withPhoto)),
+        coverImage: "/media/choisie.jpg",
+        coverImageAltFr: "Vitrail",
+        photos: [storedPhoto],
+      }),
+      moved({ Photoss: [photo("https://img.fr/b.jpg")] })
+    )
+    expect(data.photos.create).toEqual([
+      expect.objectContaining({ url: "stored:https://img.fr/b.jpg" }),
+    ])
+    expect(data).not.toHaveProperty("coverImage")
+    expect(data).not.toHaveProperty("coverImageAltFr")
+  })
+
+  it("drops the old cover's alt texts when the first photo becomes a new cover", async () => {
+    const data = await changedSync(
+      stored({
+        tourinsoftSnapshot: encodeTracked(mapOffer(withPhoto)),
+        coverImage: storedPhoto.url,
+        coverImageAltFr: "Nef",
+        photos: [storedPhoto],
+      }),
+      moved({ Photoss: [photo("https://img.fr/b.jpg")] })
+    )
+    expect(data).toMatchObject({
+      coverImage: "stored:https://img.fr/b.jpg",
+      coverImageAltFr: null,
+      coverImageAltEn: null,
     })
   })
 })

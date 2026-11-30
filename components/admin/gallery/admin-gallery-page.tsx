@@ -3,7 +3,7 @@
 import { useRef, useState } from "react"
 import Image from "next/image"
 import { useRouter } from "next/navigation"
-import { ArrowDown, ArrowUp, ImagePlus, Loader2, Trash2 } from "lucide-react"
+import { ArrowDown, ArrowUp, ImagePlus, Loader2, Sparkles, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -34,6 +34,8 @@ import { cn } from "@/lib/utils"
 type AdminGalleryPageProps = {
   photos: AdminGalleryPhoto[]
   defaultYear: number
+  /** Whether the server has an AI provider to describe new photos. */
+  aiEnabled: boolean
 }
 
 const uploadFile = async (file: File): Promise<string> => {
@@ -145,9 +147,10 @@ type PhotoCardProps = {
   count: number
   onMove: (id: string, offset: -1 | 1) => void
   onDeleted: (id: string) => void
+  aiEnabled: boolean
 }
 
-const PhotoCard = ({ photo, index, count, onMove, onDeleted }: PhotoCardProps) => {
+const PhotoCard = ({ photo, index, count, onMove, onDeleted, aiEnabled }: PhotoCardProps) => {
   const router = useRouter()
   const [altFr, setAltFr] = useState(photo.altFr)
   const [altEn, setAltEn] = useState(photo.altEn ?? "")
@@ -157,6 +160,11 @@ const PhotoCard = ({ photo, index, count, onMove, onDeleted }: PhotoCardProps) =
   const [isSaving, setIsSaving] = useState(false)
   const label = `Photo ${index + 1} de ${photo.year}`
   const isLive = photo.altFr.trim().length > 0
+  const status = isLive
+    ? "En ligne"
+    : aiEnabled && !photo.altFailedAt
+      ? "Description par l'IA en cours"
+      : "Texte alternatif manquant"
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -196,8 +204,14 @@ const PhotoCard = ({ photo, index, count, onMove, onDeleted }: PhotoCardProps) =
             isLive ? "bg-emerald-900/90 text-emerald-200" : "bg-amber-900/90 text-amber-200"
           )}
         >
-          {isLive ? "En ligne" : "Texte alternatif manquant"}
+          {status}
         </span>
+        {photo.altByAi && isLive && (
+          <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-md bg-black/80 px-2 py-1 text-xs font-medium text-amber-200">
+            <Sparkles className="size-3" aria-hidden="true" />
+            Généré par IA
+          </span>
+        )}
       </div>
       <form onSubmit={handleSave} className="space-y-4 p-4" aria-label={label}>
         <AltTextField
@@ -309,7 +323,11 @@ const PhotoCard = ({ photo, index, count, onMove, onDeleted }: PhotoCardProps) =
   )
 }
 
-export const AdminGalleryPage = ({ photos: initialPhotos, defaultYear }: AdminGalleryPageProps) => {
+export const AdminGalleryPage = ({
+  photos: initialPhotos,
+  defaultYear,
+  aiEnabled,
+}: AdminGalleryPageProps) => {
   const router = useRouter()
   const [photos, setPhotos] = useState(initialPhotos)
   const [syncedFrom, setSyncedFrom] = useState(initialPhotos)
@@ -380,6 +398,7 @@ export const AdminGalleryPage = ({ photos: initialPhotos, defaultYear }: AdminGa
                     count={group.length}
                     onMove={(id, offset) => handleMove(year, id, offset)}
                     onDeleted={(id) => setPhotos((list) => list.filter((p) => p.id !== id))}
+                    aiEnabled={aiEnabled}
                   />
                 ))}
               </ul>

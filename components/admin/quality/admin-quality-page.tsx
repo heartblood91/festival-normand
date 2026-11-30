@@ -2,21 +2,24 @@
 
 import { useState } from "react"
 import { toast } from "sonner"
-import { ChevronLeft, ChevronRight, RefreshCw, RotateCcw, Wand2 } from "lucide-react"
+import { ChevronLeft, ChevronRight, RefreshCw, RotateCcw, Sparkles, Wand2 } from "lucide-react"
 import { Link, useRouter } from "@/lib/i18n/routing"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
+import { BulkPricing } from "@/components/admin/events/bulk-pricing"
 import { DismissDialog } from "@/components/admin/quality/dismiss-dialog"
 import { SeverityBadge } from "@/components/admin/quality/severity-badge"
 import {
   applyQualitySuggestions,
   dismissQualityIssues,
+  generateMissingAlts,
   rescanQuality,
   restoreQualityIssues,
   type QualityActionResult,
   type QualityOverview,
   type QualityOverviewIssue,
 } from "@/lib/actions/quality"
+import { setEventsPricingType } from "@/lib/actions/events"
 import { DEPARTMENTS, departmentByEnum } from "@/lib/festival/departments"
 import {
   formatSuggestion,
@@ -37,8 +40,17 @@ type QualityQuery = {
   publication?: string
 }
 
+type MissingAltSummary = {
+  events: number
+  gallery: number
+  news: number
+  aiEnabled: boolean
+  running: boolean
+}
+
 type AdminQualityPageProps = {
   overview: QualityOverview
+  missingAlts: MissingAltSummary
   rules: { code: string; labelFr: string; severity: QualitySeverityValue }[]
   query: QualityQuery
   tabs: React.ReactNode
@@ -84,6 +96,15 @@ const hrefFor = (query: QualityQuery & { page?: number }) => {
 
 const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? "s" : ""}`
 
+const missingAltScope = ({ events, gallery, news }: MissingAltSummary) =>
+  [
+    events ? plural(events, "fiche") : "",
+    gallery ? `${plural(gallery, "photo")} de galerie` : "",
+    news ? plural(news, "actualité") : "",
+  ]
+    .filter(Boolean)
+    .join(", ")
+
 const editHref = (issue: QualityOverviewIssue) => {
   const target = isQualityField(issue.field) ? `#${QUALITY_FIELDS[issue.field].targetId}` : ""
   return `/admin/events/${issue.event.id}/edit${target}`
@@ -92,15 +113,21 @@ const editHref = (issue: QualityOverviewIssue) => {
 const canApply = (issue: QualityOverviewIssue) =>
   !issue.dismissedAt &&
   Boolean(issue.suggestion) &&
-  isSuggestionField(issue.field) &&
-  issue.field !== "titleFr"
+  (issue.code === "TEXT_SPELLING" || (isSuggestionField(issue.field) && issue.field !== "titleFr"))
 
 /** Every detected issue across events, with filters and bulk actions. */
-export const AdminQualityPage = ({ overview, rules, query, tabs }: AdminQualityPageProps) => {
+export const AdminQualityPage = ({
+  overview,
+  missingAlts,
+  rules,
+  query,
+  tabs,
+}: AdminQualityPageProps) => {
   const router = useRouter()
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
   const [scanning, setScanning] = useState(false)
+  const [describing, setDescribing] = useState(missingAlts.running)
   const [dismissIds, setDismissIds] = useState<string[]>([])
   const { issues, total, page, totalPages, eventCount, severityTotals, codeTotals } = overview
   const ruleLabels = new Map(rules.map((rule) => [rule.code, rule.labelFr]))
@@ -112,6 +139,12 @@ export const AdminQualityPage = ({ overview, rules, query, tabs }: AdminQualityP
   const openChosen = chosen.filter((issue) => !issue.dismissedAt)
   const dismissedChosen = chosen.filter((issue) => issue.dismissedAt)
   const fixableChosen = chosen.filter(canApply)
+  const hasPricingIssues = issues.some((issue) => issue.field === "pricingType")
+  const pricingEventIds = [
+    ...new Set(
+      openChosen.filter((issue) => issue.field === "pricingType").map((issue) => issue.event.id)
+    ),
+  ]
 
   const toggle = (id: string) =>
     setSelected((ids) => {
@@ -150,6 +183,15 @@ export const AdminQualityPage = ({ overview, rules, query, tabs }: AdminQualityP
     }
   }
 
+  const missingAltCount = missingAlts.events + missingAlts.gallery + missingAlts.news
+
+  const describeMissing = async () => {
+    setDescribing(true)
+    const result = await generateMissingAlts()
+    // The batch keeps running after the response: the button stays locked.
+    if (!done(result)) setDescribing(false)
+  }
+
   const filter = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const data = new FormData(e.currentTarget)
@@ -181,16 +223,46 @@ export const AdminQualityPage = ({ overview, rules, query, tabs }: AdminQualityP
             Un signalement ignoré revient si les valeurs concernées changent.
           </p>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          className="min-h-11 shrink-0"
-          disabled={scanning}
-          onClick={rescan}
-        >
-          <RefreshCw className={cn("mr-2 size-4", scanning && "animate-spin")} aria-hidden="true" />
-          {scanning ? "Analyse en cours…" : "Relancer l'analyse"}
-        </Button>
+        <div className="flex shrink-0 flex-col gap-2 md:items-end">
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            disabled={scanning}
+            onClick={rescan}
+          >
+            <RefreshCw
+              className={cn("mr-2 size-4", scanning && "animate-spin")}
+              aria-hidden="true"
+            />
+            {scanning ? "Analyse en cours…" : "Relancer l'analyse"}
+          </Button>
+          {missingAltCount > 0 && (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11"
+                disabled={describing || !missingAlts.aiEnabled}
+                onClick={describeMissing}
+                aria-describedby="missing-alt-help"
+              >
+                <Sparkles className="mr-2 size-4" aria-hidden="true" />
+                {describing
+                  ? "Textes alternatifs en cours de génération…"
+                  : "Générer les textes alternatifs manquants"}
+              </Button>
+              <p
+                id="missing-alt-help"
+                className="text-muted-foreground max-w-xs text-xs md:text-right"
+              >
+                {missingAlts.aiEnabled
+                  ? `Images sans texte alternatif : ${missingAltScope(missingAlts)}. L'IA les décrit en français et en anglais, marquées « Généré par IA ».`
+                  : `Images sans texte alternatif : ${missingAltScope(missingAlts)}. L'IA n'est pas disponible : rédigez-les depuis chaque fiche.`}
+              </p>
+            </>
+          )}
+        </div>
       </div>
 
       {tabs}
@@ -351,6 +423,15 @@ export const AdminQualityPage = ({ overview, rules, query, tabs }: AdminQualityP
               {chosen.length ? `${plural(chosen.length, "sélectionné")}` : ""}
             </span>
             <div className="flex flex-wrap gap-2 md:ml-auto">
+              {hasPricingIssues && (
+                <BulkPricing
+                  count={pricingEventIds.length}
+                  disabled={busy}
+                  onApply={(pricingType) =>
+                    run(() => setEventsPricingType(pricingEventIds, pricingType))
+                  }
+                />
+              )}
               <Button
                 type="button"
                 size="sm"
@@ -430,7 +511,7 @@ export const AdminQualityPage = ({ overview, rules, query, tabs }: AdminQualityP
                     <p className="font-medium break-words text-white">
                       <Link
                         href={editHref(issue)}
-                        className="text-amber-300 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none"
+                        className="text-amber-300 underline decoration-amber-300/40 underline-offset-4 hover:decoration-amber-300 focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none"
                       >
                         {issue.event.titleFr}
                       </Link>
@@ -440,7 +521,12 @@ export const AdminQualityPage = ({ overview, rules, query, tabs }: AdminQualityP
                       </span>
                     </p>
                     <p className="text-sm break-words text-white/90">{issue.messageFr}</p>
-                    {issue.suggestion && (
+                    {issue.suggestion && issue.code === "TEXT_SPELLING" && (
+                      <p className="text-muted-foreground text-sm break-words">
+                        Corrections : <span className="text-white">{issue.suggestion}</span>
+                      </p>
+                    )}
+                    {issue.suggestion && issue.code !== "TEXT_SPELLING" && (
                       <p className="text-muted-foreground text-sm">
                         Proposition :{" "}
                         <span className="text-white">

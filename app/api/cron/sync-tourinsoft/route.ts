@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server"
+import { after, NextRequest, NextResponse } from "next/server"
+import { fillAltsAfterSync } from "@/lib/images/auto-alt"
 import { runTourinsoftSync } from "@/lib/tourinsoft/sync"
 
 export const maxDuration = 300
@@ -21,6 +22,8 @@ export const GET = async (request: NextRequest) => {
   const limit = Number.isFinite(limitParam) && limitParam > 0 ? limitParam : Infinity
 
   const result = await runTourinsoftSync({ trigger: "cron", limit })
+  // New covers and photos get their text alternative once the response is sent.
+  if (result.status !== "skipped") after(fillAltsAfterSync)
   const status = result.status === "FAILED" ? 502 : result.status === "skipped" ? 409 : 200
   return NextResponse.json(result, { status })
 }

@@ -10,7 +10,15 @@ vi.mock("@/lib/quality/agent/resolve", () => ({ resolveEventProposals: mockResol
 
 import { batchTotals, COST_CAP_MESSAGE, isRunAlive, processRun } from "./runner"
 
-const usage = { model: "m", promptTokens: 100, completionTokens: 10, costUsd: 0.01 }
+const usage = {
+  provider: "gateway" as const,
+  model: "m",
+  promptTokens: 100,
+  completionTokens: 10,
+  cachedTokens: 0,
+  exact: true,
+  costUsd: 0.01,
+}
 const resolved = (proposals: number, notFound = 0) => ({
   proposals,
   notFound,

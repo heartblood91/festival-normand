@@ -52,10 +52,10 @@ export const correctPendingTexts = async (limit: number): Promise<TextCorrection
 
   for (const event of events) {
     try {
-      const corrected = await correctImportedTexts({
-        title: event.titleFr,
-        description: event.descriptionFr,
-      })
+      const corrected = await correctImportedTexts(
+        { title: event.titleFr, description: event.descriptionFr },
+        { eventId: event.id }
+      )
       const texts = { titleFr: corrected.title, descriptionFr: corrected.description }
       const changed = texts.titleFr !== event.titleFr || texts.descriptionFr !== event.descriptionFr
       const en = changed

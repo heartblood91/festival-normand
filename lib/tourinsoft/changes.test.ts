@@ -1,22 +1,30 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { mockPrisma, translateMock, aiConfigured } = vi.hoisted(() => ({
+const { mockPrisma, translateMock, aiConfigured, uploadMock } = vi.hoisted(() => ({
   mockPrisma: {
-    event: { findUniqueOrThrow: vi.fn(), update: vi.fn() },
-    tourinsoftChange: { findMany: vi.fn(), update: vi.fn(), create: vi.fn() },
+    event: { findUniqueOrThrow: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
+    tourinsoftChange: { findMany: vi.fn(), update: vi.fn(), updateMany: vi.fn(), create: vi.fn() },
     $transaction: vi.fn(),
   },
   translateMock: vi.fn(),
   aiConfigured: { value: false },
+  uploadMock: vi.fn(),
 }))
 
 vi.mock("@/lib/prisma", () => ({ prisma: mockPrisma }))
-vi.mock("@/lib/ai/openrouter", () => ({
+vi.mock("@/lib/storage", () => ({ uploadImageFromUrl: uploadMock }))
+vi.mock("@/lib/ai/client", () => ({
   isAiConfigured: () => aiConfigured.value,
   translateText: translateMock,
 }))
 
-import { markEditorEdited, planEditorSave, resolveTourinsoftChanges } from "./changes"
+import {
+  markEditorEdited,
+  markHumanAction,
+  planEditorSave,
+  resolveTourinsoftChanges,
+  settleEditorValue,
+} from "./changes"
 import type { TrackedValues } from "./tracked-fields"
 
 const stored: TrackedValues = {
@@ -26,6 +34,7 @@ const stored: TrackedValues = {
   city: "Caen",
   postalCode: "14000",
   department: "CALVADOS",
+  category: "VISITES",
   latitude: 49.18,
   longitude: -0.37,
   dateStart: new Date("2027-05-21T00:00:00Z"),
@@ -35,10 +44,13 @@ const stored: TrackedValues = {
   pricingFr: null,
   pricingType: "FREE",
   childrenPricingType: "UNKNOWN",
+  childrenPriceMin: null,
+  childrenPriceMax: null,
   organizer: null,
   email: null,
   phone: null,
   website: null,
+  photos: [],
 }
 
 const current = {
@@ -46,6 +58,7 @@ const current = {
   editorEditedFields: ["website"],
   pricingTypeSetByEditor: false,
   childrenPricingTypeSetByEditor: false,
+  humanActionAt: null,
 }
 
 const editor = { id: "u1", name: "Camille" }
@@ -142,6 +155,66 @@ describe("resolveTourinsoftChanges", () => {
       where: { id: "c1" },
       data: expect.objectContaining({ status: "ACCEPTED", resolvedByName: "Camille" }),
     })
+    // Deciding is an editor's action: the event's later changes wait for a choice.
+    expect(mockPrisma.event.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ["e1"] }, humanActionAt: null },
+      data: { humanActionAt: expect.any(Date) },
+    })
+  })
+
+  const feedPhotos = JSON.stringify([
+    { url: "https://img.fr/b.jpg", credit: "OT", title: null },
+    { url: "https://img.fr/c.jpg", credit: null, title: "Nef" },
+  ])
+
+  it("accepts photos by downloading them, the first one becoming the cover", async () => {
+    uploadMock.mockImplementation(async (url: string) => `stored:${url}`)
+    mockPrisma.tourinsoftChange.findMany.mockResolvedValue([
+      { id: "c1", eventId: "e1", field: "photos", upstreamValue: feedPhotos },
+    ])
+    mockPrisma.event.findUniqueOrThrow.mockResolvedValue({
+      editorEditedFields: [],
+      coverImage: "stored:https://img.fr/a.jpg",
+      photos: [{ url: "stored:https://img.fr/a.jpg" }],
+    })
+    await resolveTourinsoftChanges(["c1"], "accept", editor)
+    expect(mockPrisma.event.update.mock.calls[0][0].data).toEqual({
+      editorEditedFields: [],
+      photos: {
+        deleteMany: {},
+        create: [
+          {
+            url: "stored:https://img.fr/b.jpg",
+            sourceUrl: "https://img.fr/b.jpg",
+            credit: "OT",
+            title: null,
+            order: 1,
+          },
+          {
+            url: "stored:https://img.fr/c.jpg",
+            sourceUrl: "https://img.fr/c.jpg",
+            credit: null,
+            title: "Nef",
+            order: 2,
+          },
+        ],
+      },
+      coverImage: "stored:https://img.fr/b.jpg",
+      coverImageAltFr: null,
+      coverImageAltEn: null,
+    })
+  })
+
+  it("leaves the change open when no photo could be downloaded", async () => {
+    uploadMock.mockRejectedValue(new Error("404"))
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    mockPrisma.tourinsoftChange.findMany.mockResolvedValue([
+      { id: "c1", eventId: "e1", field: "photos", upstreamValue: feedPhotos },
+    ])
+    const result = await resolveTourinsoftChanges(["c1"], "accept", editor)
+    expect(result).toMatchObject({ count: 0, failed: 1 })
+    expect(mockPrisma.event.update).not.toHaveBeenCalled()
+    expect(mockPrisma.tourinsoftChange.update).not.toHaveBeenCalled()
   })
 
   it("accepts a title like a fresh import, with a new English copy", async () => {
@@ -192,6 +265,43 @@ describe("resolveTourinsoftChanges", () => {
     expect(mockPrisma.tourinsoftChange.update).toHaveBeenCalledWith({
       where: { id: "c1" },
       data: expect.objectContaining({ status: "KEPT", resolvedById: "u1" }),
+    })
+  })
+})
+
+describe("markHumanAction", () => {
+  it("keeps the first action's date and skips empty selections", async () => {
+    const at = new Date("2026-11-30T10:00:00Z")
+    await markHumanAction(["e1", "e2", "e1"], at)
+    expect(mockPrisma.event.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ["e1", "e2"] }, humanActionAt: null },
+      data: { humanActionAt: at },
+    })
+    mockPrisma.event.updateMany.mockClear()
+    await markHumanAction([])
+    expect(mockPrisma.event.updateMany).not.toHaveBeenCalled()
+  })
+})
+
+describe("settleEditorValue", () => {
+  it("accepts the waiting change it matches and updates the others", async () => {
+    mockPrisma.tourinsoftChange.findMany.mockResolvedValue([
+      { id: "c1", upstreamValue: "FREE" },
+      { id: "c2", upstreamValue: "PAID" },
+    ])
+    await settleEditorValue(["e1", "e2"], "pricingType", "FREE", { id: "u1", name: "Ed" })
+    expect(mockPrisma.tourinsoftChange.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { eventId: { in: ["e1", "e2"] }, field: "pricingType", status: "PENDING" },
+      })
+    )
+    expect(mockPrisma.tourinsoftChange.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ["c1"] } },
+      data: expect.objectContaining({ status: "ACCEPTED", resolvedById: "u1" }),
+    })
+    expect(mockPrisma.tourinsoftChange.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ["c2"] } },
+      data: { editorValue: "FREE" },
     })
   })
 })

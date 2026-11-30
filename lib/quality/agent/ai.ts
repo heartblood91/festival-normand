@@ -1,5 +1,10 @@
-import { resolveImageUrl } from "@/lib/admin/alt-text"
-import { chatCompletionWithUsage, extractJson, type ChatUsage } from "@/lib/ai/openrouter"
+import { isUsableImageUrl } from "@/lib/admin/alt-text"
+import {
+  chatCompletionWithUsage,
+  extractJson,
+  type AiUsageContext,
+  type ChatUsage,
+} from "@/lib/ai/client"
 import type { DraftProposal } from "@/lib/quality/agent/deterministic"
 import type { SourceText } from "@/lib/quality/agent/sources"
 import { IMAGE_SOURCE, type ProposalField } from "@/lib/quality/agent/targets"
@@ -57,6 +62,8 @@ type AiAnswer = {
   notFound?: unknown[]
 }
 
+type UsageContext = Omit<AiUsageContext, "feature">
+
 export type AiResult = {
   drafts: DraftProposal[]
   notFound: ProposalField[]
@@ -112,7 +119,8 @@ export const readAiAnswer = (
 export const proposeFromSources = async (
   fields: ProposalField[],
   sources: SourceText[],
-  context: ValidationContext & { editionYear: number }
+  context: ValidationContext & { editionYear: number },
+  usageContext: UsageContext = {}
 ): Promise<AiResult> => {
   const list = fields.map((field) => `- ${field} : ${FIELD_INSTRUCTIONS[field]}`).join("\n")
   const { content, usage } = await chatCompletionWithUsage(
@@ -123,7 +131,7 @@ export const proposeFromSources = async (
         content: `Édition en cours : ${context.editionYear}.\nChamps à trouver :\n${list}\n\n${sourcesBlock(sources)}`,
       },
     ],
-    { temperature: 0 }
+    { ...usageContext, feature: "quality-agent", temperature: 0, json: true }
   )
   return {
     ...readAiAnswer(parseAnswer<AiAnswer>(content), fields, sources, context),
@@ -143,10 +151,12 @@ type AltAnswer = { fr?: unknown; en?: unknown; confidence?: unknown; notFound?: 
 /** French and English alt text from the cover image itself. */
 export const proposeCoverAlt = async (
   coverImage: string,
-  context: string
+  context: string,
+  usageContext: UsageContext = {}
 ): Promise<{ draft: DraftProposal | null; usage: ChatUsage[]; error?: string }> => {
-  const url = resolveImageUrl(coverImage, process.env.NEXT_PUBLIC_SITE_URL ?? "")
-  if (!url) return { draft: null, usage: [], error: "image non accessible publiquement" }
+  if (!isUsableImageUrl(coverImage))
+    return { draft: null, usage: [], error: "image non accessible" }
+  const url = coverImage
   const { content, usage } = await chatCompletionWithUsage(
     [
       { role: "system", content: ALT_PROMPT },
@@ -158,7 +168,7 @@ export const proposeCoverAlt = async (
         ],
       },
     ],
-    { temperature: 0.2 }
+    { ...usageContext, feature: "quality-agent", temperature: 0.2, json: true }
   )
   const answer = parseAnswer<AltAnswer>(content)
   const fr = validateProposalValue("coverImageAltFr", answer.fr, NO_CONTEXT)

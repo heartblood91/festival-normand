@@ -22,8 +22,10 @@ const event = (overrides: Partial<QualityEventInput>): QualityEventInput => ({
   longitude: null,
   coverImage: null,
   coverImageAltFr: null,
+  coverImageAltFailedAt: null,
   tourinsoftId: null,
   textsCorrectedAt: null,
+  spellingCheck: null,
   ...overrides,
 })
 

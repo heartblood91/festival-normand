@@ -26,6 +26,8 @@ type EventQualityPanelProps = {
   issues: EventQualityIssue[]
   /** Puts a suggestion in the form; the editor still saves it. */
   onApply: (field: SuggestionField, value: string) => void
+  /** Puts the AI's spelling correction in the form; false when the texts changed since. */
+  onApplySpelling: () => boolean
   /** Shows the French tab, where every checked text field lives. */
   onRevealFields: () => void
 }
@@ -35,11 +37,18 @@ const dateFormat = new Intl.DateTimeFormat("fr-FR", {
   timeZone: "Europe/Paris",
 })
 
+const isSpelling = (issue: EventQualityIssue) => issue.code === "TEXT_SPELLING"
+
 const fieldOf = (issue: EventQualityIssue) =>
   isQualityField(issue.field) ? QUALITY_FIELDS[issue.field] : null
 
 /** Issues of one event on its edit page: fix in the form or dismiss. */
-export const EventQualityPanel = ({ issues, onApply, onRevealFields }: EventQualityPanelProps) => {
+export const EventQualityPanel = ({
+  issues,
+  onApply,
+  onApplySpelling,
+  onRevealFields,
+}: EventQualityPanelProps) => {
   const router = useRouter()
   const [applied, setApplied] = useState<Set<string>>(new Set())
   const [dismissing, setDismissing] = useState<EventQualityIssue | null>(null)
@@ -64,8 +73,12 @@ export const EventQualityPanel = ({ issues, onApply, onRevealFields }: EventQual
   }, [])
 
   const apply = (issue: EventQualityIssue) => {
-    if (!issue.suggestion || !isSuggestionField(issue.field)) return
-    onApply(issue.field, issue.suggestion)
+    if (isSpelling(issue)) {
+      if (!onApplySpelling()) return
+    } else {
+      if (!issue.suggestion || !isSuggestionField(issue.field)) return
+      onApply(issue.field, issue.suggestion)
+    }
     setApplied((ids) => new Set(ids).add(issue.id))
     focusField(issue)
   }
@@ -131,7 +144,8 @@ export const EventQualityPanel = ({ issues, onApply, onRevealFields }: EventQual
         <ul className="space-y-3">
           {open.map((issue) => {
             const field = fieldOf(issue)
-            const canApply = Boolean(issue.suggestion) && isSuggestionField(issue.field)
+            const canApply =
+              Boolean(issue.suggestion) && (isSpelling(issue) || isSuggestionField(issue.field))
             const isApplied = applied.has(issue.id)
             return (
               <li
@@ -143,7 +157,12 @@ export const EventQualityPanel = ({ issues, onApply, onRevealFields }: EventQual
                   {field && <span className="text-muted-foreground text-xs">{field.labelFr}</span>}
                 </div>
                 <p className="text-sm text-white">{issue.messageFr}</p>
-                {issue.suggestion && (
+                {issue.suggestion && isSpelling(issue) && (
+                  <p className="text-muted-foreground text-sm">
+                    Corrections : <span className="text-white">{issue.suggestion}</span>
+                  </p>
+                )}
+                {issue.suggestion && !isSpelling(issue) && (
                   <p className="text-muted-foreground text-sm">
                     Proposition :{" "}
                     <span className="text-white">

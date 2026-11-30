@@ -22,6 +22,8 @@ type AltTextFieldProps = {
   context?: string
   error?: string
   lang?: "fr" | "en"
+  /** Receives the accepted proposal with its English version, instead of onChange. */
+  onAcceptProposal?: (proposal: { alt: string; altEn: string }) => void
 }
 
 /** Alt input with an optional AI proposal the editor accepts or discards. */
@@ -35,9 +37,10 @@ export const AltTextField = ({
   context = "",
   error,
   lang = "fr",
+  onAcceptProposal,
 }: AltTextFieldProps) => {
   const aiAvailable = useAiAvailability()
-  const [proposal, setProposal] = useState("")
+  const [proposal, setProposal] = useState<{ alt: string; altEn: string } | null>(null)
   const [isProposing, setIsProposing] = useState(false)
   const hintId = `${id}-hint`
   const errorId = `${id}-error`
@@ -48,7 +51,7 @@ export const AltTextField = ({
     setIsProposing(true)
     try {
       const result = await proposeAltText(imageUrl, context)
-      if ("alt" in result) setProposal(result.alt)
+      if ("alt" in result) setProposal(result)
       else toast.error(result.error)
     } catch {
       toast.error("La proposition a échoué. Réessayez plus tard.")
@@ -81,7 +84,7 @@ export const AltTextField = ({
             size="sm"
             onClick={handlePropose}
             disabled={!aiAvailable || isProposing}
-            title={aiAvailable === false ? "Clé OpenRouter non configurée" : undefined}
+            title={aiAvailable === false ? "IA non disponible sur ce serveur" : undefined}
             className="shrink-0"
           >
             {isProposing ? (
@@ -108,20 +111,21 @@ export const AltTextField = ({
           <div className="space-y-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3">
             <p className="text-foreground text-sm">
               <span className="font-medium text-amber-300">Proposition IA, à relire :</span>{" "}
-              {proposal}
+              {proposal.alt}
             </p>
             <div className="flex gap-2">
               <Button
                 type="button"
                 size="sm"
                 onClick={() => {
-                  onChange(proposal)
-                  setProposal("")
+                  if (onAcceptProposal) onAcceptProposal(proposal)
+                  else onChange(proposal.alt)
+                  setProposal(null)
                 }}
               >
                 Utiliser cette proposition
               </Button>
-              <Button type="button" size="sm" variant="ghost" onClick={() => setProposal("")}>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setProposal(null)}>
                 Écarter
               </Button>
             </div>

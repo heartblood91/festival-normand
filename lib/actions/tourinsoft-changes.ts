@@ -94,8 +94,8 @@ export type TourinsoftChangesOverviewItem = TourinsoftChangesOverview["changes"]
 const plural = (count: number, one: string, many: string) => `${count} ${count > 1 ? many : one}`
 
 /**
- * "accept" writes the Tourinsoft value and lets the sync update the field again;
- * "keep" leaves the editor's value until Tourinsoft changes the field once more.
+ * "accept" writes the Tourinsoft value; "keep" leaves the editor's value until
+ * Tourinsoft changes the field once more. Either way the next change waits too.
  */
 export const resolveTourinsoftChangesAction = async (
   ids: string[],
@@ -114,7 +114,7 @@ export const resolveTourinsoftChangesAction = async (
     if (decision !== "accept" && decision !== "keep") {
       return { success: false, message: "Choix inconnu." }
     }
-    const { count, events } = await resolveTourinsoftChanges(ids, decision, {
+    const { count, failed, events } = await resolveTourinsoftChanges(ids, decision, {
       id: user.id,
       name: user.name,
     })
@@ -129,15 +129,22 @@ export const resolveTourinsoftChangesAction = async (
       revalidatePublic("/evenements", ...slugs.map((slug) => `/evenement/${slug}`), "/")
     }
     revalidatePath("/[locale]/admin/qualite", "page")
+    const photosFailed = failed
+      ? ` Les photos de ${plural(failed, "fiche", "fiches")} n'ont pas pu être téléchargées depuis Tourinsoft : réessayez plus tard.`
+      : ""
     if (!count) {
-      return { success: false, message: "Ces modifications ont déjà été traitées." }
+      return {
+        success: false,
+        message: photosFailed.trim() || "Ces modifications ont déjà été traitées.",
+      }
     }
     return {
       success: true,
       message:
-        decision === "accept"
+        (decision === "accept"
           ? `${plural(count, "valeur Tourinsoft acceptée", "valeurs Tourinsoft acceptées")}.`
-          : `${plural(count, "version de l'éditeur gardée", "versions de l'éditeur gardées")}.`,
+          : `${plural(count, "version de l'éditeur gardée", "versions de l'éditeur gardées")}.`) +
+        photosFailed,
     }
   } catch (error) {
     return {

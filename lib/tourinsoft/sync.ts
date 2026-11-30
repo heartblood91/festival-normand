@@ -2,10 +2,10 @@ import type { SyncStatus } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { fetchSyndication } from "@/lib/tourinsoft/client"
 import { mapOffer, type MappedOffer, type MappedPhoto } from "@/lib/tourinsoft/map"
+import { persistPhotos, replacePhotosData } from "@/lib/tourinsoft/photos"
 import type { AudiencePricing } from "@/lib/events/pricing"
 import type { TourinsoftOffer } from "@/lib/tourinsoft/types"
-import { uploadImageFromUrl } from "@/lib/storage"
-import { isAiConfigured, translateText } from "@/lib/ai/openrouter"
+import { isAiConfigured, translateText } from "@/lib/ai/client"
 import { correctImportedTexts } from "@/lib/ai/correct-texts"
 import { geocodeNormandyAddress } from "@/lib/geo/geocode"
 import { isInNormandyBounds } from "@/lib/geo/normandy"
@@ -17,7 +17,10 @@ import {
   locallyEditedFields,
   planUpstreamChanges,
   readSnapshot,
+  sameTrackedValue,
+  TRACKED_FIELDS,
   type TrackedField,
+  type TrackedPhoto,
   type TrackedSnapshot,
 } from "@/lib/tourinsoft/tracked-fields"
 
@@ -39,27 +42,6 @@ export type SyncStats = {
 export type SyncRunResult =
   | { status: "skipped"; reason: "already-running" }
   | { status: SyncStatus; runId: string; stats: SyncStats; error?: string }
-
-type PersistedPhoto = { url: string; credit: string | null; title: string | null; order: number }
-
-// Download an offer's photos onto our own storage. A failed photo is skipped,
-// not fatal — the event keeps whatever photos succeeded.
-const persistPhotos = async (photos: MappedPhoto[]): Promise<PersistedPhoto[]> => {
-  const settled = await Promise.all(
-    photos.map(async (photo): Promise<PersistedPhoto | null> => {
-      try {
-        const url = await uploadImageFromUrl(photo.url, "cover")
-        return { url, credit: photo.credit, title: photo.title, order: photo.order }
-      } catch (error) {
-        console.error(`Tourinsoft photo download failed (${photo.url}):`, error)
-        return null
-      }
-    })
-  )
-  return settled
-    .filter((photo): photo is PersistedPhoto => photo !== null)
-    .sort((a, b) => a.order - b.order)
-}
 
 // Tourinsoft is French-only. A failed or unconfigured translation is non-fatal:
 // the EN field stays as it was and /en falls back to FR.
@@ -224,27 +206,44 @@ export const createEventFromOffer = async (
   return id
 }
 
-type PricingLocks = { pricingTypeSetByEditor: boolean; childrenPricingTypeSetByEditor: boolean }
+type PricingLocks = {
+  pricingTypeSetByEditor: boolean
+  childrenPricingTypeSetByEditor: boolean
+  /** The child amounts wait for an editor's choice (see updateEvent). */
+  holdAmounts?: boolean
+}
 
 // An editor's explicit choice wins over the feed, for each audience separately. The
-// child amounts always follow the feed: they are shown only while the type is PAID.
+// child amounts follow the feed until an editor acts on the event.
 export const pricingPatch = (pricing: AudiencePricing, locks: PricingLocks) => ({
   ...(locks.pricingTypeSetByEditor ? {} : { pricingType: pricing.pricingType }),
   ...(locks.childrenPricingTypeSetByEditor
     ? {}
     : { childrenPricingType: pricing.childrenPricingType }),
-  childrenPriceMin: pricing.childrenPriceMin,
-  childrenPriceMax: pricing.childrenPriceMax,
+  ...(locks.holdAmounts
+    ? {}
+    : { childrenPriceMin: pricing.childrenPriceMin, childrenPriceMax: pricing.childrenPriceMax }),
 })
 
 // Event columns behind each tracked field, left out of the update while held.
 const HELD_COLUMNS: Partial<Record<TrackedField, (keyof MappedOffer)[]>> = {
   coordinates: ["latitude", "longitude"],
-  // Texts and pricing types go through their own paths below.
+  // Texts, pricing and photos go through their own paths below.
   titleFr: [],
   descriptionFr: [],
   pricingType: [],
   childrenPricingType: [],
+  childrenPrice: [],
+  photos: [],
+}
+
+type CurrentPhotos = { coverImage: string | null; photos: TrackedPhoto[] }
+
+// Feed photos whose downloads all fail leave the current ones until the next update.
+const photosUpdate = async (feed: MappedPhoto[], current: CurrentPhotos) => {
+  const persisted = await persistPhotos(feed)
+  if (feed.length && !persisted.length) return {}
+  return replacePhotosData(persisted, current)
 }
 
 // The imported source is the texts' baseline: the public copy is AI-corrected.
@@ -264,8 +263,9 @@ const syncBaseline = (current: {
 }
 
 // Known offer that changed upstream → overwrite Tourinsoft-owned fields, except
-// those an editor changed: a new upstream value for them waits for an editor's
-// choice (lib/tourinsoft/tracked-fields). The slug is frozen (stable URLs) and
+// those an editor owns (all of them once an editor acted on the event): a new
+// upstream value for them waits for an editor's choice (lib/tourinsoft/tracked-fields).
+// Photos are downloaded only when they changed. The slug is frozen (stable URLs) and
 // `published` is never touched: editors unpublish, the sync never deletes nor unpublishes.
 const updateEvent = async (mapped: MappedOffer, eventId: string): Promise<void> => {
   const current = await prisma.event.findUniqueOrThrow({
@@ -279,11 +279,13 @@ const updateEvent = async (mapped: MappedOffer, eventId: string): Promise<void> 
       sourceDescriptionFr: true,
       textsCorrectedAt: true,
       tourinsoftSnapshot: true,
+      coverImage: true,
     },
   })
   const upstream = encodeTracked(mapped)
+  const stored = encodeTracked(current)
   const decisions = planUpstreamChanges({
-    current: encodeTracked(current),
+    current: stored,
     upstream,
     baseline: syncBaseline(current),
     markers: current,
@@ -305,7 +307,7 @@ const updateEvent = async (mapped: MappedOffer, eventId: string): Promise<void> 
       : {}),
   }
   const {
-    photos: rawPhotos,
+    photos: _photos,
     slug: _frozenSlug,
     pricingType,
     childrenPricingType,
@@ -326,58 +328,81 @@ const updateEvent = async (mapped: MappedOffer, eventId: string): Promise<void> 
     }
     return { texts, en: await translateChangedFields({ ...effective, ...texts }, current) }
   }
+  const photosChanged =
+    !held.has("photos") && !sameTrackedValue("photos", stored.photos, upstream.photos)
   const [photos, { texts, en }] = await Promise.all([
-    persistPhotos(rawPhotos),
+    photosChanged ? photosUpdate(mapped.photos, current) : {},
     correctThenTranslate(),
   ])
-  await prisma.$transaction([
-    prisma.photo.deleteMany({ where: { eventId } }),
-    prisma.event.update({
-      where: { id: eventId },
-      data: {
-        ...data,
-        ...pricingPatch(
-          { pricingType, childrenPricingType, childrenPriceMin, childrenPriceMax },
-          current
-        ),
-        ...texts,
-        ...en,
-        tourinsoftSnapshot: upstream,
-        coverImage: photos[0]?.url ?? null,
-        photos: { create: photos },
-      },
-    }),
-  ])
+  await prisma.event.update({
+    where: { id: eventId },
+    data: {
+      ...data,
+      ...pricingPatch(
+        { pricingType, childrenPricingType, childrenPriceMin, childrenPriceMax },
+        {
+          pricingTypeSetByEditor: current.pricingTypeSetByEditor || held.has("pricingType"),
+          childrenPricingTypeSetByEditor:
+            current.childrenPricingTypeSetByEditor || held.has("childrenPricingType"),
+          holdAmounts: held.has("childrenPrice"),
+        }
+      ),
+      ...texts,
+      ...en,
+      ...photos,
+      tourinsoftSnapshot: upstream,
+    },
+  })
   await recordUpstreamDecisions(eventId, decisions)
   await refreshEventQualitySafely(eventId)
 }
 
-type StoredPricing = AudiencePricing & PricingLocks & { id: string }
+type StoredPricing = AudiencePricing &
+  PricingLocks & { id: string; humanActionAt: Date | null }
 
 type StoredOffer = StoredPricing &
-  Parameters<typeof encodeTracked>[0] & {
+  Omit<Parameters<typeof encodeTracked>[0], "photos"> & {
     editorEditedFields: string[]
     tourinsoftSnapshot: unknown
+    photos: (TrackedPhoto & { id: string })[]
   }
 
-// Events imported before the markers existed have no baseline. An unchanged offer
-// gives one for free: any difference with the feed was made in the admin.
+// Events imported before the markers existed have no baseline, and older baselines
+// miss the fields tracked since. An unchanged offer gives them for free: the feed
+// did not move since the last import, so any difference was made in the admin.
 const seedBaseline = async (mapped: MappedOffer, current: StoredOffer): Promise<void> => {
-  if (current.tourinsoftSnapshot) return
+  const snapshot = readSnapshot(current.tourinsoftSnapshot)
+  if (TRACKED_FIELDS.every((field) => snapshot?.[field] !== undefined)) return
   const upstream = encodeTracked(mapped)
-  const edited = locallyEditedFields(encodeTracked(current), upstream)
-  await prisma.event.update({
-    where: { id: current.id },
-    data: {
-      tourinsoftSnapshot: upstream,
-      editorEditedFields: [...new Set([...current.editorEditedFields, ...edited])],
-    },
-  })
+  const edited = snapshot ? [] : locallyEditedFields(encodeTracked(current), upstream)
+  // Photos downloaded before their source was kept: none failed (same count), so
+  // they are the feed's photos in the feed's order.
+  const feed = [...mapped.photos].sort((a, b) => a.order - b.order)
+  const unsourced =
+    snapshot?.photos === undefined &&
+    current.photos.length === feed.length &&
+    current.photos.every((photo) => !photo.sourceUrl)
+  await prisma.$transaction([
+    prisma.event.update({
+      where: { id: current.id },
+      data: {
+        tourinsoftSnapshot: { ...upstream, ...snapshot },
+        editorEditedFields: [...new Set([...current.editorEditedFields, ...edited])],
+      },
+    }),
+    ...(unsourced
+      ? current.photos.map((photo, index) =>
+          prisma.photo.update({ where: { id: photo.id }, data: { sourceUrl: feed[index].url } })
+        )
+      : []),
+  ])
 }
 
 // Unchanged offers still get their prices recomputed: the derivation from the
-// tariffs can improve without Tourinsoft touching the offer. Writes only on change.
+// tariffs can improve without Tourinsoft touching the offer. Writes only on change,
+// and never once an editor acted on the event: its prices are theirs to settle.
 const refreshPricing = async (mapped: MappedOffer, current: StoredPricing): Promise<void> => {
+  if (current.humanActionAt) return
   const patch = pricingPatch(mapped, current)
   const changed = (Object.keys(patch) as (keyof typeof patch)[]).some(
     (key) => patch[key] !== current[key]

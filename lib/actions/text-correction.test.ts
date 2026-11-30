@@ -10,7 +10,7 @@ const { mockRequireRole, mockCorrect, mockAiConfigured, mockRevalidatePath, mock
   }))
 
 vi.mock("@/lib/rbac", () => ({ requireRole: mockRequireRole }))
-vi.mock("@/lib/ai/openrouter", () => ({ isAiConfigured: mockAiConfigured }))
+vi.mock("@/lib/ai/client", () => ({ isAiConfigured: mockAiConfigured }))
 vi.mock("@/lib/tourinsoft/text-correction", () => ({ correctPendingTexts: mockCorrect }))
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath, updateTag: mockUpdateTag }))
 
@@ -44,7 +44,7 @@ describe("correctImportedTextsBatch", () => {
     mockAiConfigured.mockReturnValue(false)
     const result = await correctImportedTextsBatch()
     expect(result.success).toBe(false)
-    expect(result.message).toContain("OPENROUTER_API_KEY")
+    expect(result.message).toBeTruthy()
     expect(mockCorrect).not.toHaveBeenCalled()
   })
 

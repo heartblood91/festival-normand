@@ -62,8 +62,9 @@ export const TourinsoftChangesPanel = ({ changes, dirty }: TourinsoftChangesPane
           Modifications Tourinsoft à valider ({changes.length})
         </h2>
         <p className="text-sm text-violet-100">
-          Ces champs ont été modifiés ici puis dans Tourinsoft. La synchronisation ne remplace pas
-          votre version : choisissez celle qui doit être en ligne.
+          Tourinsoft a changé ces champs depuis qu&apos;un éditeur est intervenu sur la fiche. La
+          synchronisation ne remplace pas la version en ligne : choisissez celle qui doit
+          l&apos;être.
         </p>
         {dirty && (
           <p role="status" className="text-sm font-medium text-amber-300">

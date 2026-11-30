@@ -1,7 +1,7 @@
 // Not a server action: reachable only from code that already decided the call
 // is legitimate (a fresh public submission or an editor's request).
 import { prisma } from "@/lib/prisma"
-import { isAiConfigured } from "@/lib/ai/openrouter"
+import { isAiConfigured } from "@/lib/ai/client"
 import { moderateReview } from "@/lib/ai/moderate-review"
 
 /** Stores the model's advice; failures leave the review for an editor to judge alone. */

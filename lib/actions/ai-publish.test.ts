@@ -6,22 +6,37 @@ const { mockRequireRole, mockChat } = vi.hoisted(() => ({
 }))
 
 vi.mock("@/lib/rbac", () => ({ requireRole: mockRequireRole }))
-vi.mock("@/lib/ai/openrouter", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/ai/openrouter")>()),
-  chatCompletion: mockChat,
+vi.mock("@/lib/ai/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/ai/client")>()),
+  chatCompletionWithUsage: mockChat,
 }))
 
+import { AiError } from "@/lib/ai/client"
 import { getAiAvailability, proposeAltText } from "./ai-publish"
 
-describe("getAiAvailability", () => {
-  const original = process.env.OPENROUTER_API_KEY
+const usage = {
+  provider: "gateway",
+  model: "gpt-6.1-terra",
+  promptTokens: 1,
+  completionTokens: 1,
+  cachedTokens: 0,
+  exact: false,
+  costUsd: 0,
+}
 
+const enableAi = () => {
+  vi.stubEnv("AI_PROVIDER", "gateway")
+  vi.stubEnv("TERRA_GATEWAY_URL", "http://10.77.0.1:39443/v1/terra")
+  vi.stubEnv("AI_GATEWAY_TOKEN", "token")
+}
+
+describe("getAiAvailability", () => {
   beforeEach(() => {
     mockRequireRole.mockReset().mockResolvedValue({ id: "u", role: "EDITOR" })
   })
 
   afterEach(() => {
-    process.env.OPENROUTER_API_KEY = original
+    vi.unstubAllEnvs()
   })
 
   it("requires an editor", async () => {
@@ -30,25 +45,26 @@ describe("getAiAvailability", () => {
     expect(mockRequireRole).toHaveBeenCalledWith("EDITOR")
   })
 
-  it("reports whether an OpenRouter key is configured, without exposing it", async () => {
-    process.env.OPENROUTER_API_KEY = ""
-    expect(await getAiAvailability()).toEqual({ available: false })
-    process.env.OPENROUTER_API_KEY = "sk-test"
-    expect(await getAiAvailability()).toEqual({ available: true })
+  it("reports whether a provider is available and why not, without exposing secrets", async () => {
+    vi.stubEnv("AI_PROVIDER", "off")
+    expect(await getAiAvailability()).toEqual({
+      available: false,
+      reason: "IA désactivée par la configuration du serveur (AI_PROVIDER=off).",
+    })
+    enableAi()
+    expect(await getAiAvailability()).toEqual({ available: true, reason: null })
   })
 })
 
 describe("proposeAltText", () => {
-  const original = process.env.OPENROUTER_API_KEY
-
   beforeEach(() => {
     mockRequireRole.mockReset().mockResolvedValue({ id: "u", role: "EDITOR" })
     mockChat.mockReset()
-    process.env.OPENROUTER_API_KEY = "sk-test"
+    enableAi()
   })
 
   afterEach(() => {
-    process.env.OPENROUTER_API_KEY = original
+    vi.unstubAllEnvs()
   })
 
   it("requires an editor before anything else", async () => {
@@ -59,36 +75,45 @@ describe("proposeAltText", () => {
     expect(mockChat).not.toHaveBeenCalled()
   })
 
-  it("says when no AI key is configured", async () => {
-    process.env.OPENROUTER_API_KEY = ""
+  it("says why when no AI provider is available", async () => {
+    vi.stubEnv("AI_PROVIDER", "off")
     expect(await proposeAltText("https://cdn.example.org/a.jpg", "")).toEqual({
-      error: "IA indisponible (clé OpenRouter non configurée)",
+      error: "IA désactivée par la configuration du serveur (AI_PROVIDER=off).",
     })
   })
 
-  it("never sends non-web URLs to the model", async () => {
+  it("never sends data: or javascript: URLs to the model", async () => {
     expect(await proposeAltText("data:image/png;base64,AAAA", "")).toEqual({
-      error: "Cette image n'est pas accessible publiquement.",
+      error: "Cette image n'est pas accessible.",
     })
     expect(mockChat).not.toHaveBeenCalled()
   })
 
-  it("sends the image with the page context and cleans the answer", async () => {
-    mockChat.mockResolvedValue('"Nef de l’abbaye éclairée aux bougies."')
+  it("sends the image with the page context and returns both languages", async () => {
+    mockChat.mockResolvedValue({
+      content:
+        '{"fr":"« Nef de l’abbaye éclairée aux bougies. »","en":"Abbey nave lit by candles."}',
+      usage,
+    })
     expect(
-      await proposeAltText("https://cdn.example.org/a.jpg", "Veillée à l'abbaye de Lessay")
-    ).toEqual({ alt: "Nef de l’abbaye éclairée aux bougies." })
-    const [messages] = mockChat.mock.calls[0]
+      await proposeAltText("/media/content-1-abc.webp", "Veillée à l'abbaye de Lessay")
+    ).toEqual({
+      alt: "Nef de l’abbaye éclairée aux bougies.",
+      altEn: "Abbey nave lit by candles.",
+    })
+    const [messages, options] = mockChat.mock.calls[0]
     expect(messages[1].content).toEqual([
       { type: "text", text: "Contexte de la page : Veillée à l'abbaye de Lessay" },
-      { type: "image_url", image_url: { url: "https://cdn.example.org/a.jpg" } },
+      { type: "image_url", image_url: { url: "/media/content-1-abc.webp" } },
     ])
+    expect(options).toMatchObject({ feature: "alt-text", userId: "u", json: true })
   })
 
-  it("reports a model failure instead of throwing", async () => {
-    mockChat.mockRejectedValue(new Error("OpenRouter API error: 500"))
+  it("reports a model failure in French instead of throwing", async () => {
+    mockChat.mockRejectedValue(new AiError("unavailable", "quota"))
     expect(await proposeAltText("https://cdn.example.org/a.jpg", "")).toEqual({
-      error: "La proposition a échoué. Réessayez plus tard.",
+      error:
+        "L'IA est momentanément indisponible (quota atteint ou service saturé). Réessayez plus tard.",
     })
   })
 })

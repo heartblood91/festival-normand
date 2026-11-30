@@ -1,11 +1,11 @@
 import type { Prisma } from "@prisma/client"
-import { isAiConfigured, translateText } from "@/lib/ai/openrouter"
+import { isAiConfigured, translateText } from "@/lib/ai/client"
 import { descriptionToEditorHtml } from "@/lib/events/description"
 import { prisma } from "@/lib/prisma"
 import { AGENT_EVENT_SELECT, expireOutdatedProposals, fieldHash } from "@/lib/quality/agent/resolve"
 import { isProposalField, type ProposalField } from "@/lib/quality/agent/targets"
 import { refreshEventQuality } from "@/lib/quality/store"
-import { markEditorEdited } from "@/lib/tourinsoft/changes"
+import { markEditorEdited, markHumanAction } from "@/lib/tourinsoft/changes"
 
 // Not "use server": lib/actions/quality-agent.ts checks the role, then calls these.
 
@@ -124,5 +124,7 @@ export const rejectProposals = async (ids: string[], editor: Editor) => {
       decidedByName: editor.name,
     },
   })
-  return { rejected: proposals.length, eventIds: [...new Set(proposals.map((p) => p.eventId))] }
+  const eventIds = [...new Set(proposals.map((p) => p.eventId))]
+  await markHumanAction(eventIds)
+  return { rejected: proposals.length, eventIds }
 }

@@ -12,6 +12,7 @@ import { adviseOnReview } from "./advise"
 
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.stubEnv("AI_PROVIDER", "openrouter")
   vi.stubEnv("OPENROUTER_API_KEY", "test-key")
   vi.spyOn(console, "error").mockImplementation(() => undefined)
   mockPrisma.eventReview.findUnique.mockResolvedValue({

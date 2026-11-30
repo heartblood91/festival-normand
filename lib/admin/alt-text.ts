@@ -44,3 +44,14 @@ export const resolveImageUrl = (url: string, siteUrl: string): string | null => 
     return null
   }
 }
+
+/** Site paths and http(s) URLs; anything else (data:, javascript:…) is refused. */
+export const isUsableImageUrl = (url: string): boolean => {
+  if (url.startsWith("/")) return !url.startsWith("//")
+  try {
+    const { protocol } = new URL(url)
+    return protocol === "https:" || protocol === "http:"
+  } catch {
+    return false
+  }
+}

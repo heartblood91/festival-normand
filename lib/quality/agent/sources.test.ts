@@ -26,8 +26,10 @@ const event = {
   longitude: null,
   coverImage: null,
   coverImageAltFr: null,
+  coverImageAltFailedAt: null,
   tourinsoftId: null,
   textsCorrectedAt: null,
+  spellingCheck: null,
   organizer: "Mairie",
 } satisfies AgentEvent
 

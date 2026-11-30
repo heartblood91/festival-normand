@@ -1,4 +1,10 @@
-import { diffWords, EMPTY_VALUE, formatChangeValue } from "@/lib/tourinsoft/change-display"
+import {
+  diffWords,
+  EMPTY_VALUE,
+  formatChangeValue,
+  photoName,
+} from "@/lib/tourinsoft/change-display"
+import { parsePhotos } from "@/lib/tourinsoft/tracked-fields"
 import { cn } from "@/lib/utils"
 
 type ChangeDiffProps = {
@@ -11,13 +17,45 @@ type ChangeDiffProps = {
 // Free-text fields read better as a word diff; the others are short values.
 const TEXT_FIELDS = new Set(["titleFr", "descriptionFr", "location", "pricingFr", "organizer"])
 
+// Thumbnails let the editor judge new photos; each opens full size in a new tab.
+const PhotoList = ({ value }: { value: string }) => (
+  <ol className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+    {parsePhotos(value).map((photo, index) => (
+      <li key={`${photo.url}-${index}`} className="text-xs text-white/80">
+        <a
+          href={photo.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block rounded focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={photo.url}
+            alt={photo.title ?? `Photo ${index + 1}`}
+            loading="lazy"
+            className="aspect-video w-full rounded object-cover"
+          />
+          <span className="mt-1 block break-words">
+            {index + 1}. {photo.title ?? photoName(photo.url)}
+            <span className="sr-only"> (ouvre un nouvel onglet)</span>
+          </span>
+        </a>
+        {photo.credit && <span className="text-muted-foreground block">© {photo.credit}</span>}
+      </li>
+    ))}
+  </ol>
+)
+
 const ValueBox = ({
   title,
   value,
+  photos,
   tone,
 }: {
   title: string
   value: string
+  /** Raw photos value: shown as thumbnails instead of the text. */
+  photos?: string | null
   tone: "editor" | "upstream"
 }) => (
   <div
@@ -29,14 +67,18 @@ const ValueBox = ({
     )}
   >
     <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">{title}</p>
-    <p
-      className={cn(
-        "mt-1 max-h-48 overflow-y-auto text-sm break-words whitespace-pre-line",
-        value === EMPTY_VALUE ? "text-muted-foreground italic" : "text-white"
-      )}
-    >
-      {value}
-    </p>
+    {photos ? (
+      <PhotoList value={photos} />
+    ) : (
+      <p
+        className={cn(
+          "mt-1 max-h-48 overflow-y-auto text-sm break-words whitespace-pre-line",
+          value === EMPTY_VALUE ? "text-muted-foreground italic" : "text-white"
+        )}
+      >
+        {value}
+      </p>
+    )}
   </div>
 )
 
@@ -90,10 +132,20 @@ export const ChangeDiff = ({
         </div>
       )}
       <div className="grid gap-3 md:grid-cols-2">
-        <ValueBox title="Version de l'éditeur (en ligne)" value={editor} tone="editor" />
-        <ValueBox title="Nouvelle version Tourinsoft" value={upstream} tone="upstream" />
+        <ValueBox
+          title="Version de l'éditeur (en ligne)"
+          value={editor}
+          photos={field === "photos" ? editorValue : null}
+          tone="editor"
+        />
+        <ValueBox
+          title="Nouvelle version Tourinsoft"
+          value={upstream}
+          photos={field === "photos" ? upstreamValue : null}
+          tone="upstream"
+        />
       </div>
-      {previousValue !== null && (
+      {previousValue !== null && field !== "photos" && (
         <p className="text-muted-foreground text-xs">
           Ancienne valeur Tourinsoft : {formatChangeValue(field, previousValue)}
         </p>

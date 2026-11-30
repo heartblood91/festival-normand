@@ -16,6 +16,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import { BulkPricing } from "@/components/admin/events/bulk-pricing"
 import { SocialBulkSearch } from "@/components/admin/events/social-bulk-search"
 import { Input } from "@/components/ui/input"
 import {
@@ -32,6 +33,7 @@ import {
 import {
   publishEvents,
   setEventsFeatured,
+  setEventsPricingType,
   unpublishEvents,
   type EventActionResult,
 } from "@/lib/actions/events"
@@ -518,6 +520,13 @@ export const AdminEventsPage = ({
               <StarOff className="size-3.5" aria-hidden="true" />
               Retirer de la une
             </Button>
+            <BulkPricing
+              count={selectedIds.size}
+              disabled={bulkAction !== null}
+              onApply={(pricingType) =>
+                runBulk("pricing", (ids) => setEventsPricingType(ids, pricingType))
+              }
+            />
             <AlertDialog>
               <AlertDialogTrigger
                 className="inline-flex h-7 items-center gap-1.5 rounded-md bg-orange-500/20 px-2.5 text-sm font-medium text-orange-300 hover:bg-orange-500/30 disabled:opacity-50"

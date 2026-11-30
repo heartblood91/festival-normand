@@ -30,7 +30,7 @@ const EventPreviewPage = async ({ params }: EventPreviewPageProps) => {
     include: {
       photos: {
         orderBy: { order: "asc" },
-        select: { url: true, credit: true, title: true, order: true },
+        select: { url: true, credit: true, title: true, order: true, altFr: true, altEn: true },
       },
       themes: {
         orderBy: [{ order: "asc" }, { nameFr: "asc" }],
@@ -54,6 +54,10 @@ const EventPreviewPage = async ({ params }: EventPreviewPageProps) => {
     dateEnd: rawEvent.dateEnd?.toISOString() ?? null,
     createdAt: rawEvent.createdAt.toISOString(),
     updatedAt: rawEvent.updatedAt.toISOString(),
+    photos: rawEvent.photos.map(({ altFr, altEn, ...photo }) => ({
+      ...photo,
+      alt: (locale === "en" && altEn) || altFr,
+    })),
     themes: rawEvent.themes.map((theme) => ({
       slug: theme.slug,
       name: localizeEntity(theme, locale, ["name"]).name,
@@ -62,14 +66,25 @@ const EventPreviewPage = async ({ params }: EventPreviewPageProps) => {
   }
 
   // Same photo mapping as the public page, so editors judge the real layout.
-  const sources: { url: string; credit?: string | null; title?: string | null }[] =
+  const sources: {
+    url: string
+    credit?: string | null
+    title?: string | null
+    alt?: string | null
+  }[] =
     event.photos.length > 0
-      ? event.photos.map((photo) => ({ url: photo.url, credit: photo.credit, title: photo.title }))
+      ? event.photos.map((photo) => ({
+          url: photo.url,
+          credit: photo.credit,
+          title: photo.title,
+          alt: photo.alt,
+        }))
       : [{ url: event.coverImage ?? DEFAULT_EVENT_IMAGE }, ...event.images.map((url) => ({ url }))]
   const photos: LightboxPhoto[] = sources.map((photo, index) => ({
     key: `${index}:${photo.url}`,
     url: photo.url,
     alt:
+      photo.alt?.trim() ||
       (index === 0 && photo.url === event.coverImage && event.coverImageAlt) ||
       photo.title?.trim() ||
       event.title,

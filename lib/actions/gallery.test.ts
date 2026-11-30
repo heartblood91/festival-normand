@@ -1,12 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
-const { mockPrisma, mockRequireRole } = vi.hoisted(() => ({
+const { mockPrisma, mockRequireRole, mockAfter, mockFillGallery } = vi.hoisted(() => ({
+  mockAfter: vi.fn(),
+  mockFillGallery: vi.fn(),
   mockPrisma: {
     galleryPhoto: {
       findMany: vi.fn(),
       findUnique: vi.fn(),
       findFirst: vi.fn(),
       createMany: vi.fn(),
+      createManyAndReturn: vi.fn(),
       update: vi.fn(),
       updateMany: vi.fn(),
       delete: vi.fn(),
@@ -19,6 +22,8 @@ const { mockPrisma, mockRequireRole } = vi.hoisted(() => ({
 vi.mock("@/lib/prisma", () => ({ prisma: mockPrisma }))
 vi.mock("@/lib/rbac", () => ({ requireRole: mockRequireRole }))
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn() }))
+vi.mock("next/server", () => ({ after: mockAfter }))
+vi.mock("@/lib/images/auto-alt", () => ({ fillGalleryAlts: mockFillGallery }))
 
 import {
   addGalleryPhotos,
@@ -32,6 +37,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   mockRequireRole.mockResolvedValue({ id: "u1", role: "EDITOR" })
   mockPrisma.galleryPhoto.findFirst.mockResolvedValue({ order: 4 })
+  mockPrisma.galleryPhoto.createManyAndReturn.mockResolvedValue([{ id: "p5" }, { id: "p6" }])
 })
 
 describe("gallery actions", () => {
@@ -46,32 +52,40 @@ describe("gallery actions", () => {
     ).toBe(false)
     expect((await deleteGalleryPhoto("p1")).success).toBe(false)
     expect((await reorderGalleryPhotos(2026, ["p1"])).success).toBe(false)
-    expect(mockPrisma.galleryPhoto.createMany).not.toHaveBeenCalled()
+    expect(mockPrisma.galleryPhoto.createManyAndReturn).not.toHaveBeenCalled()
     expect(mockPrisma.galleryPhoto.update).not.toHaveBeenCalled()
     expect(mockPrisma.galleryPhoto.delete).not.toHaveBeenCalled()
   })
 
-  it("appends new photos after the year's last one, as drafts", async () => {
+  it("appends new photos after the year's last one, then has the AI describe them", async () => {
     const result = await addGalleryPhotos(2026, ["/uploads/a.webp", "/uploads/b.webp"])
 
     expect(result.success).toBe(true)
-    expect(mockPrisma.galleryPhoto.createMany).toHaveBeenCalledWith({
+    expect(mockPrisma.galleryPhoto.createManyAndReturn).toHaveBeenCalledWith({
       data: [
         { url: "/uploads/a.webp", year: 2026, order: 5 },
         { url: "/uploads/b.webp", year: 2026, order: 6 },
       ],
+      select: { id: true },
     })
+    expect(mockFillGallery).not.toHaveBeenCalled()
+    await mockAfter.mock.calls[0][0]()
+    expect(mockFillGallery).toHaveBeenCalledWith(["p5", "p6"], { userId: "u1" })
   })
 
   it("refuses foreign image addresses", async () => {
     const result = await addGalleryPhotos(2026, ["https://evil.example/x.jpg", "javascript:x"])
 
     expect(result.success).toBe(false)
-    expect(mockPrisma.galleryPhoto.createMany).not.toHaveBeenCalled()
+    expect(mockPrisma.galleryPhoto.createManyAndReturn).not.toHaveBeenCalled()
   })
 
   it("keeps the order when the year is unchanged and stores empty fields as null", async () => {
-    mockPrisma.galleryPhoto.findUnique.mockResolvedValue({ year: 2026 })
+    mockPrisma.galleryPhoto.findUnique.mockResolvedValue({
+      year: 2026,
+      altFr: "Le chœur illuminé",
+      altEn: null,
+    })
 
     const result = await updateGalleryPhoto("p1", {
       altFr: " Le chœur illuminé ",
@@ -85,6 +99,22 @@ describe("gallery actions", () => {
       where: { id: "p1" },
       data: { altFr: "Le chœur illuminé", altEn: null, credit: null, year: 2026, order: undefined },
     })
+  })
+
+  it("turns an AI text the editor rewrites into the editor's own", async () => {
+    mockPrisma.galleryPhoto.findUnique.mockResolvedValue({
+      year: 2026,
+      altFr: "Façade éclairée",
+      altEn: "Lit facade",
+    })
+
+    await updateGalleryPhoto("p1", { altFr: "Le chœur", altEn: "", credit: "", year: 2026 })
+
+    expect(mockPrisma.galleryPhoto.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ altFr: "Le chœur", altByAi: false, altFailedAt: null }),
+      })
+    )
   })
 
   it("moves a photo to the end of its new year", async () => {

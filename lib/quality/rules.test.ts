@@ -4,6 +4,7 @@ import type { QualityContext, QualityEventInput } from "./types"
 
 const context: QualityContext = {
   edition: { year: 2027, dateStart: "2027-05-21", dateEnd: "2027-05-23" },
+  aiAvailable: true,
 }
 
 // A complete, correct event: every test changes one thing.
@@ -28,8 +29,10 @@ const clean: QualityEventInput = {
   longitude: -0.7025,
   coverImage: "events/cathedrale.jpg",
   coverImageAltFr: "La cathédrale illuminée",
+  coverImageAltFailedAt: null,
   tourinsoftId: null,
   textsCorrectedAt: null,
+  spellingCheck: null,
 }
 
 const codes = (changes: Partial<QualityEventInput>) =>
@@ -85,6 +88,29 @@ describe("detectIssues", () => {
     it("ignores Roman numerals and short acronyms", () => {
       expect(codes({ titleFr: "Le château de Louis XIV" })).not.toContain("TITLE_UPPERCASE")
       expect(codes({ titleFr: "Concert de l'EMI" })).not.toContain("TITLE_UPPERCASE")
+    })
+
+    it("offers the AI's spelling correction while the texts are the ones it read", () => {
+      const checked = { titleFr: clean.titleFr, descriptionFr: clean.descriptionFr }
+      const corrected = {
+        titleFr: clean.titleFr,
+        descriptionFr: clean.descriptionFr.replace("s'illumine", "s'illumine enfin"),
+      }
+      const spellingCheck = { checked, corrected, checkedAt: "2026-11-30T10:00:00.000Z" }
+
+      expect(issue({ spellingCheck }, "TEXT_SPELLING")).toMatchObject({
+        severity: "WARNING",
+        field: "descriptionFr",
+        suggestion: "ajout de « enfin »",
+      })
+      // An edit after the proofreading makes the correction stale.
+      expect(codes({ spellingCheck, titleFr: "Nuit à la cathédrale" })).not.toContain(
+        "TEXT_SPELLING"
+      )
+      // Nothing to offer once applied, or when the AI found nothing.
+      expect(
+        codes({ spellingCheck: { ...spellingCheck, corrected: checked } })
+      ).not.toContain("TEXT_SPELLING")
     })
 
     it("flags imported texts the proofreading has not seen", () => {
@@ -260,13 +286,26 @@ describe("detectIssues", () => {
   })
 
   describe("cover", () => {
-    it("asks for a picture and its text alternative", () => {
+    const failed = { coverImageAltFailedAt: new Date("2026-11-30T10:00:00Z") }
+
+    it("asks for a picture, and for its text alternative once the AI could not write it", () => {
       expect(codes({ coverImage: null })).toEqual(["COVER_MISSING"])
-      expect(codes({ coverImageAltFr: " " })).toEqual(["COVER_ALT_MISSING"])
+      expect(codes({ coverImageAltFr: " ", ...failed })).toEqual(["COVER_ALT_MISSING"])
+    })
+
+    it("leaves a missing alt to the AI while it can still write it", () => {
+      expect(codes({ coverImageAltFr: null })).toEqual([])
+      expect(
+        detectIssues({ ...clean, coverImageAltFr: null }, { ...context, aiAvailable: false }).map(
+          (entry) => entry.code
+        )
+      ).toEqual(["COVER_ALT_MISSING"])
     })
 
     it("only advises on a missing text alternative", () => {
-      expect(issue({ coverImageAltFr: null }, "COVER_ALT_MISSING")?.severity).toBe("INFO")
+      expect(issue({ coverImageAltFr: null, ...failed }, "COVER_ALT_MISSING")?.severity).toBe(
+        "INFO"
+      )
     })
   })
 

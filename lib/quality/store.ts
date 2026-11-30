@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import { Prisma } from "@prisma/client"
 import { toLocalDateInput } from "@/lib/admin/form-status"
+import { getAiStatus } from "@/lib/ai/client"
 import { prisma } from "@/lib/prisma"
 import { getEditionSettings } from "@/lib/queries/edition"
 import { detectDuplicates, duplicateIssue, isDuplicate } from "@/lib/quality/duplicates"
@@ -27,17 +28,19 @@ export const QUALITY_EVENT_SELECT = {
   longitude: true,
   coverImage: true,
   coverImageAltFr: true,
+  coverImageAltFailedAt: true,
   tourinsoftId: true,
   textsCorrectedAt: true,
+  spellingCheck: true,
 } satisfies Prisma.EventSelect
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
 const hash = (fingerprint: string) => createHash("sha256").update(fingerprint).digest("hex")
 
-const loadContext = async (): Promise<QualityContext> => {
+export const loadQualityContext = async (): Promise<QualityContext> => {
   const { year, dateStart, dateEnd } = await getEditionSettings()
-  return { edition: { year, dateStart, dateEnd } }
+  return { edition: { year, dateStart, dateEnd }, aiAvailable: getAiStatus().enabled }
 }
 
 const issueData = (issue: DetectedIssue) => ({
@@ -126,7 +129,7 @@ export const refreshEventQuality = async (eventId: string): Promise<void> => {
     select: QUALITY_EVENT_SELECT,
   })
   if (!event) return
-  const [context, candidates] = await Promise.all([loadContext(), sameNightCandidates(event)])
+  const [context, candidates] = await Promise.all([loadQualityContext(), sameNightCandidates(event)])
   const partners = candidates.filter((other) => isDuplicate(event, other))
   await saveIssues(eventId, [...detectIssues(event, context), ...detectDuplicates(event, partners)])
   await syncPartnerIssues(event, partners)
@@ -164,7 +167,7 @@ const isDeletedEvent = (error: unknown) =>
 
 export const refreshAllQuality = async (): Promise<QualityScanResult> => {
   const [context, events] = await Promise.all([
-    loadContext(),
+    loadQualityContext(),
     prisma.event.findMany({ select: QUALITY_EVENT_SELECT, orderBy: { id: "asc" } }),
   ])
   const nights = new Map<string, QualityEventInput[]>()

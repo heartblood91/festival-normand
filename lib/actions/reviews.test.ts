@@ -18,6 +18,7 @@ import { deleteReview, getAdminReviews, requestReviewAdvice, setReviewStatus } f
 
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.stubEnv("AI_PROVIDER", "openrouter")
   vi.stubEnv("OPENROUTER_API_KEY", "test-key")
   mockRequireRole.mockResolvedValue({ id: "u1", role: "EDITOR" })
   mockPrisma.eventReview.update.mockResolvedValue({ event: { slug: "chateau-canon" } })

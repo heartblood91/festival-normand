@@ -53,6 +53,7 @@ const usage = { aiCalls: 1, promptTokens: 900, completionTokens: 120, costUsd: 0
 
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.stubEnv("AI_PROVIDER", "openrouter")
   vi.stubEnv("OPENROUTER_API_KEY", "test-key")
   mocks.requireRole.mockResolvedValue(editor)
 })
@@ -99,13 +100,14 @@ describe("quality agent actions", () => {
     expect(result.message).toContain("1 appel IA")
   })
 
-  it("explains that the AI part is off without a key", async () => {
+  it("explains that the AI part is off without a provider", async () => {
     mocks.runForEvent.mockResolvedValue({
       result: { proposals: 1, notFound: 0, aiSkipped: 3, errors: [], usage: [] },
       totals: { usage: { ...usage, aiCalls: 0, costUsd: 0 } },
     })
     const { message } = await proposeForEvent("e1")
-    expect(message).toContain("clé OpenRouter absente")
+    expect(message).toContain("L'IA n'est pas disponible sur ce serveur")
+    expect(message).not.toContain("..")
     expect(message).not.toContain("appel")
   })
 

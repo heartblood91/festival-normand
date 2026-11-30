@@ -43,7 +43,7 @@ const hrefFor = (query: ChangesQuery & { page?: number }) => {
 
 const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? "s" : ""}`
 
-/** Tourinsoft values waiting on editor-owned fields, across events, with bulk choices. */
+/** Tourinsoft values waiting on events an editor acted on, across events, with bulk choices. */
 export const AdminTourinsoftChanges = ({ overview, query, tabs }: AdminTourinsoftChangesProps) => {
   const router = useRouter()
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -93,9 +93,10 @@ export const AdminTourinsoftChanges = ({ overview, query, tabs }: AdminTourinsof
           {plural(total, "modification")} Tourinsoft en attente sur {plural(eventCount, "fiche")}
         </p>
         <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
-          Ces champs ont été modifiés dans l&apos;admin puis dans Tourinsoft. La synchronisation
-          garde la version de l&apos;éditeur tant que personne n&apos;a choisi. Accepter met la
-          valeur Tourinsoft en ligne et laisse la synchronisation mettre à jour le champ ensuite.
+          Tourinsoft a changé ces champs sur des fiches où un éditeur est déjà intervenu. La
+          synchronisation garde la version en ligne tant que personne n&apos;a choisi. Accepter met
+          la valeur Tourinsoft en ligne ; garder conserve la version actuelle. Dans les deux cas, le
+          prochain changement Tourinsoft vous sera aussi proposé.
         </p>
       </div>
 
@@ -250,7 +251,7 @@ export const AdminTourinsoftChanges = ({ overview, query, tabs }: AdminTourinsof
                       <p className="font-medium break-words text-white">
                         <Link
                           href={`/admin/events/${change.event.id}/edit#modifications-tourinsoft`}
-                          className="text-amber-300 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none"
+                          className="text-amber-300 underline decoration-amber-300/40 underline-offset-4 hover:decoration-amber-300 focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none"
                         >
                           {change.event.titleFr}
                         </Link>

@@ -1,24 +1,39 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
-const { mockPrisma, mockRequireRole, mockUpdateTag, mockRefreshQuality, mockPlanEditorSave } =
-  vi.hoisted(() => ({
-    mockPlanEditorSave: vi.fn(),
-    mockRefreshQuality: vi.fn(),
-    mockUpdateTag: vi.fn(),
-    mockPrisma: {
-      event: {
-        findMany: vi.fn(),
-        findUnique: vi.fn(),
-        findFirst: vi.fn(),
-        create: vi.fn(),
-        update: vi.fn(),
-        updateMany: vi.fn(),
-        count: vi.fn(),
-      },
-      $queryRawUnsafe: vi.fn().mockResolvedValue([]),
+const {
+  mockPrisma,
+  mockRequireRole,
+  mockUpdateTag,
+  mockRefreshQuality,
+  mockPlanEditorSave,
+  mockMarkHuman,
+  mockSettle,
+  mockAfter,
+  mockFillEventAlts,
+  mockReviewSpelling,
+} = vi.hoisted(() => ({
+  mockAfter: vi.fn(),
+  mockReviewSpelling: vi.fn(),
+  mockFillEventAlts: vi.fn(),
+  mockPlanEditorSave: vi.fn(),
+  mockSettle: vi.fn(),
+  mockMarkHuman: vi.fn(),
+  mockRefreshQuality: vi.fn(),
+  mockUpdateTag: vi.fn(),
+  mockPrisma: {
+    event: {
+      findMany: vi.fn(),
+      findUnique: vi.fn(),
+      findFirst: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      updateMany: vi.fn(),
+      count: vi.fn(),
     },
-    mockRequireRole: vi.fn(),
-  }))
+    $queryRawUnsafe: vi.fn().mockResolvedValue([]),
+  },
+  mockRequireRole: vi.fn(),
+}))
 
 // Default: an authenticated EDITOR. Implementation survives clearAllMocks.
 mockRequireRole.mockResolvedValue({
@@ -39,12 +54,17 @@ vi.mock("@/lib/quality/store", () => ({ refreshEventQualitySafely: mockRefreshQu
 vi.mock("@/lib/tourinsoft/changes", () => ({
   TRACKED_SELECT: {},
   planEditorSave: mockPlanEditorSave,
+  markHumanAction: mockMarkHuman,
+  settleEditorValue: mockSettle,
 }))
 
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
   updateTag: mockUpdateTag,
 }))
+vi.mock("next/server", () => ({ after: mockAfter }))
+vi.mock("@/lib/images/auto-alt", () => ({ fillEventAlts: mockFillEventAlts }))
+vi.mock("@/lib/quality/spelling-review", () => ({ reviewEventSpelling: mockReviewSpelling }))
 
 import * as eventActions from "./events"
 
@@ -54,6 +74,7 @@ const {
   unpublishEvents,
   publishEvents,
   setEventsFeatured,
+  setEventsPricingType,
   getAdminEvents,
   getAdminEventById,
 } = eventActions
@@ -120,6 +141,7 @@ describe("createEvent", () => {
           department: "CALVADOS",
           category: "ILLUMINATIONS",
           accessible: true,
+          humanActionAt: expect.any(Date),
         }),
       })
     )
@@ -194,6 +216,8 @@ describe("updateEvent", () => {
       })
     )
     expect(mockPrisma.event.update.mock.calls[0][0].data.editorEditedFields).toEqual(["city"])
+    // The first save marks the event: Tourinsoft changes wait for a choice from now on.
+    expect(mockPrisma.event.update.mock.calls[0][0].data.humanActionAt).toEqual(expect.any(Date))
     expect(commit).toHaveBeenCalledWith(expect.objectContaining({ id: "admin-1", name: "Admin" }))
   })
 
@@ -214,6 +238,60 @@ describe("updateEvent", () => {
         where: { id: "test-id" },
       })
     )
+  })
+
+  it("has the AI describe a cover saved without text alternative, after the response", async () => {
+    mockPrisma.event.findFirst.mockResolvedValue(null)
+    mockPrisma.event.findUnique.mockResolvedValue({ published: false, coverImage: "/media/a.webp" })
+    mockPrisma.event.update.mockResolvedValue({ id: "test-id", slug: "x" })
+
+    await updateEvent(
+      "test-id",
+      createFormData({ ...validEventData, coverImage: "/media/b.webp", published: "false" })
+    )
+
+    const { data } = mockPrisma.event.update.mock.calls[0][0]
+    // A new cover clears the last failure: the AI gets a fresh try.
+    expect(data).toMatchObject({ coverImageAltByAi: false, coverImageAltFailedAt: null })
+    expect(mockFillEventAlts).not.toHaveBeenCalled()
+    for (const [task] of mockAfter.mock.calls) await task()
+    expect(mockFillEventAlts).toHaveBeenCalledWith("test-id", { userId: "admin-1" })
+  })
+
+  it("keeps the AI mark of an untouched generated alt and asks nothing more", async () => {
+    mockPrisma.event.findFirst.mockResolvedValue(null)
+    mockPrisma.event.findUnique.mockResolvedValue({ published: true, coverImage: "/media/a.webp" })
+    mockPrisma.event.update.mockResolvedValue({ id: "test-id", slug: "x" })
+
+    await updateEvent(
+      "test-id",
+      createFormData({
+        ...validEventData,
+        coverImage: "/media/a.webp",
+        coverImageAltFr: "Façade du château illuminée",
+        coverImageAltByAi: "true",
+      })
+    )
+
+    expect(mockPrisma.event.update.mock.calls[0][0].data).toMatchObject({
+      coverImageAltFr: "Façade du château illuminée",
+      coverImageAltByAi: true,
+    })
+    for (const [task] of mockAfter.mock.calls) await task()
+    expect(mockFillEventAlts).not.toHaveBeenCalled()
+  })
+
+  it("has the AI proofread the saved texts after the response, without changing them", async () => {
+    mockPrisma.event.findFirst.mockResolvedValue(null)
+    mockPrisma.event.findUnique.mockResolvedValue({ published: false, coverImage: null })
+    mockPrisma.event.update.mockResolvedValue({ id: "test-id", slug: "x" })
+
+    await updateEvent("test-id", createFormData({ ...validEventData, titleFr: "Le chateau" }))
+
+    expect(mockPrisma.event.update.mock.calls[0][0].data).toMatchObject({ titleFr: "Le chateau" })
+    expect(mockReviewSpelling).not.toHaveBeenCalled()
+    for (const [task] of mockAfter.mock.calls) await task()
+    expect(mockReviewSpelling).toHaveBeenCalledWith("test-id", { userId: "admin-1" })
   })
 
   it("locks the pricing type against the sync when an editor changes it", async () => {
@@ -376,6 +454,7 @@ describe("unpublishEvents", () => {
       where: { id: { in: ["1", "2", "3"] }, published: true },
       data: { published: false, unpublishedAt: expect.any(Date) },
     })
+    expect(mockMarkHuman).toHaveBeenCalledWith(["1", "2", "3"])
   })
 
   it("refuses an empty selection", async () => {
@@ -436,6 +515,8 @@ describe("publishEvents", () => {
       where: { id: { in: ["1"] }, published: false },
       data: { published: true, publishedAt: expect.any(Date), unpublishedAt: null },
     })
+    // Only the published one: the refused draft keeps following Tourinsoft.
+    expect(mockMarkHuman).toHaveBeenCalledWith(["1"])
     expect(result).toEqual({
       success: true,
       message:
@@ -478,6 +559,7 @@ describe("setEventsFeatured", () => {
       where: { id: { in: ["1", "2"] } },
       data: { featured: true },
     })
+    expect(mockMarkHuman).toHaveBeenCalledWith(["1", "2"])
     expect(result).toEqual({ success: true, message: "2 événements mis à la une." })
   })
 
@@ -488,6 +570,63 @@ describe("setEventsFeatured", () => {
 
     expect(result.success).toBe(false)
     expect(mockPrisma.event.updateMany).not.toHaveBeenCalled()
+  })
+})
+
+describe("setEventsPricingType", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it("sets and locks the price, settles Tourinsoft and refreshes quality", async () => {
+    mockPrisma.event.findMany.mockResolvedValue([
+      { id: "1", slug: "a", published: true },
+      { id: "2", slug: "b", published: false },
+    ])
+    mockPrisma.event.updateMany.mockResolvedValue({ count: 2 })
+
+    const result = await setEventsPricingType(["1", "2", "gone"], "FREE")
+
+    expect(mockPrisma.event.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ["1", "2"] } },
+      data: { pricingType: "FREE", pricingTypeSetByEditor: true },
+    })
+    expect(mockSettle).toHaveBeenCalledWith(
+      ["1", "2"],
+      "pricingType",
+      "FREE",
+      expect.objectContaining({ id: "admin-1" })
+    )
+    expect(mockMarkHuman).toHaveBeenCalledWith(["1", "2"])
+    expect(mockRefreshQuality).toHaveBeenCalledTimes(2)
+    expect(mockUpdateTag).toHaveBeenCalled()
+    expect(result).toEqual({
+      success: true,
+      message: "Tarif « Gratuit » défini sur 2 événements.",
+    })
+  })
+
+  it.each(["UNKNOWN", "CHEAP"])("refuses %s", async (pricingType) => {
+    const result = await setEventsPricingType(["1"], pricingType as "FREE")
+
+    expect(result.success).toBe(false)
+    expect(mockPrisma.event.updateMany).not.toHaveBeenCalled()
+  })
+
+  it("refuses an empty or oversized selection", async () => {
+    expect((await setEventsPricingType([], "PAID")).success).toBe(false)
+    const many = Array.from({ length: 201 }, (_, index) => String(index))
+    expect((await setEventsPricingType(many, "PAID")).success).toBe(false)
+    expect(mockPrisma.event.updateMany).not.toHaveBeenCalled()
+  })
+
+  it("checks the role before writing", async () => {
+    mockRequireRole.mockRejectedValueOnce(new Error("Unauthorized"))
+
+    const result = await setEventsPricingType(["1"], "PAID")
+
+    expect(result.success).toBe(false)
+    expect(mockPrisma.event.findMany).not.toHaveBeenCalled()
   })
 })
 

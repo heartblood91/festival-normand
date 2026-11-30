@@ -13,7 +13,7 @@ import { FundraisingSection } from "@/components/admin/events/fundraising-sectio
 import { PassPatrimoineSection } from "@/components/admin/events/pass-patrimoine-section"
 import { PublishWizard, type PublishWizardResult } from "@/components/admin/publish/publish-wizard"
 import { FormActionBar } from "@/components/admin/shared/form-action-bar"
-import { CoverImageField } from "@/components/admin/shared/cover-image-field"
+import { CoverImageField, type CoverAlt } from "@/components/admin/shared/cover-image-field"
 import { DraftBanner } from "@/components/admin/shared/draft-banner"
 import {
   LocaleTabs,
@@ -48,7 +48,8 @@ import type { FundraisingSuggestionItem } from "@/lib/actions/fundraising"
 import type { EventQualityIssue } from "@/lib/actions/quality"
 import type { SuggestionField } from "@/lib/quality/fields"
 import { isSearchableIssue } from "@/lib/quality/agent/targets"
-import { descriptionToEditorHtml } from "@/lib/events/description"
+import { descriptionToEditorHtml, descriptionToPlainText } from "@/lib/events/description"
+import { pendingSpelling } from "@/lib/quality/spelling"
 import type { Event } from "@prisma/client"
 
 type EventFormProps = {
@@ -153,9 +154,10 @@ export const EventForm = ({
   const [longitude, setLongitude] = useState(event?.longitude ?? 0)
   const [showPublishWizard, setShowPublishWizard] = useState(false)
   const [coverImage, setCoverImage] = useState(event?.coverImage ?? "")
-  const [coverAlt, setCoverAlt] = useState({
+  const [coverAlt, setCoverAlt] = useState<CoverAlt>({
     fr: event?.coverImageAltFr ?? "",
     en: event?.coverImageAltEn ?? "",
+    byAi: event?.coverImageAltByAi ?? false,
   })
   const [minDateEnd, setMinDateEnd] = useState(
     formatDateForInput(event?.dateStart) || defaultDateStart
@@ -188,6 +190,7 @@ export const EventForm = ({
     coverImage,
     coverImageAltFr: coverAlt.fr,
     coverImageAltEn: coverAlt.en,
+    coverImageAltByAi: String(coverAlt.byAi),
     featured: String(featured),
     accessible: String(accessible),
     themeIds: themeIds.join(","),
@@ -218,7 +221,11 @@ export const EventForm = ({
       setLatitude(Number(values.latitude) || 0)
       setLongitude(Number(values.longitude) || 0)
       setCoverImage(values.coverImage ?? "")
-      setCoverAlt({ fr: values.coverImageAltFr ?? "", en: values.coverImageAltEn ?? "" })
+      setCoverAlt({
+        fr: values.coverImageAltFr ?? "",
+        en: values.coverImageAltEn ?? "",
+        byAi: values.coverImageAltByAi === "true",
+      })
       setFeatured(values.featured === "true")
       setAccessible(values.accessible === "true")
       if (values.themeIds !== undefined) setThemeIds(splitIds(values.themeIds))
@@ -260,6 +267,24 @@ export const EventForm = ({
       }
     }
   }, [])
+
+  // Only while the form still shows the texts the AI read: a later edit would be lost.
+  const applySpellingCorrection = () => {
+    const corrected = event ? pendingSpelling(event) : null
+    const unchanged =
+      event &&
+      titleFr === event.titleFr &&
+      descriptionToPlainText(descriptionFr) === descriptionToPlainText(event.descriptionFr)
+    if (!corrected || !unchanged) {
+      toast.error(
+        "Le titre ou la description ont changé depuis la relecture : enregistrez la fiche, l'IA la relira."
+      )
+      return false
+    }
+    setTitleFr(corrected.titleFr)
+    setDescriptionFr(descriptionToEditorHtml(corrected.descriptionFr))
+    return true
+  }
 
   const handleSaveClick = useCallback(() => {
     formRef.current?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
@@ -397,6 +422,7 @@ export const EventForm = ({
         {event?.tourinsoftId && (
           <TourinsoftBanner
             updatedAt={event.tourinsoftUpdatedAt}
+            humanActionAt={event.humanActionAt}
             source={{
               title: event.sourceTitleFr,
               description: event.sourceDescriptionFr,
@@ -413,6 +439,7 @@ export const EventForm = ({
           <EventQualityPanel
             issues={qualityIssues}
             onApply={applyQualitySuggestion}
+            onApplySpelling={applySpellingCorrection}
             onRevealFields={() => setFormLocale("fr")}
           />
         )}
@@ -750,7 +777,7 @@ export const EventForm = ({
               <p id="pricingType-help" className="text-muted-foreground text-xs md:col-span-2">
                 « Payant » pour tout public affiche le texte de tarification ci-dessous.
                 {event?.tourinsoftId
-                  ? " Une fois modifié ici, un tarif n'est plus remplacé par la synchronisation Tourinsoft."
+                  ? " Une fois la fiche modifiée ici, un nouveau tarif Tourinsoft vous est proposé au lieu d'être appliqué."
                   : ""}
               </p>
             </div>
@@ -893,8 +920,7 @@ export const EventForm = ({
             <CoverImageField
               value={coverImage}
               onChange={setCoverImage}
-              altFr={coverAlt.fr}
-              altEn={coverAlt.en}
+              alt={coverAlt}
               onAltChange={setCoverAlt}
               context={titleFr}
               errors={errors}

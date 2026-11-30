@@ -1,10 +1,18 @@
 "use server"
 
+import { after } from "next/server"
 import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
 import { prisma } from "@/lib/prisma"
 import { requireRole } from "@/lib/rbac"
+import { fillEventAlts } from "@/lib/images/auto-alt"
+import { reviewEventSpelling } from "@/lib/quality/spelling-review"
 import { refreshEventQualitySafely } from "@/lib/quality/store"
-import { planEditorSave, TRACKED_SELECT } from "@/lib/tourinsoft/changes"
+import {
+  markHumanAction,
+  planEditorSave,
+  settleEditorValue,
+  TRACKED_SELECT,
+} from "@/lib/tourinsoft/changes"
 import { eventSchema, type EventFormData } from "@/lib/schemas/event"
 import { searchEventIds } from "@/lib/search"
 import type { AdminEventListItem } from "@/lib/types/admin"
@@ -89,7 +97,7 @@ const revalidateEvents = (slugs: string[]) => {
 
 export const createEvent = async (formData: FormData): Promise<EventActionResult> => {
   try {
-    await requireRole("EDITOR")
+    const user = await requireRole("EDITOR")
     const raw = extractFormData(formData)
     const result = eventSchema.safeParse(raw)
 
@@ -145,10 +153,12 @@ export const createEvent = async (formData: FormData): Promise<EventActionResult
         coverImage: data.coverImage || null,
         coverImageAltFr: data.coverImageAltFr?.trim() || null,
         coverImageAltEn: data.coverImageAltEn?.trim() || null,
+        coverImageAltByAi: altByAi(formData, data),
         featured: data.featured,
         accessible: data.accessible,
         published: data.published,
         publishedAt: data.published ? new Date() : null,
+        humanActionAt: new Date(),
         ...(data.themeIds?.length
           ? { themes: { connect: data.themeIds.map((themeId) => ({ id: themeId })) } }
           : {}),
@@ -162,6 +172,8 @@ export const createEvent = async (formData: FormData): Promise<EventActionResult
 
     revalidateEvents([event.slug])
     await refreshEventQualitySafely(event.id)
+    describeCoverLater(event.id, data, user.id)
+    reviewSpellingLater(event.id, user.id)
 
     return {
       success: true,
@@ -207,7 +219,7 @@ export const updateEvent = async (id: string, formData: FormData): Promise<Event
     // Check if publishing state changed
     const current = await prisma.event.findUnique({
       where: { id },
-      select: { published: true, ...TRACKED_SELECT },
+      select: { published: true, coverImage: true, ...TRACKED_SELECT },
     })
     const isPublishing = !current?.published && data.published
     const isUnpublishing = current?.published && !data.published
@@ -226,6 +238,7 @@ export const updateEvent = async (id: string, formData: FormData): Promise<Event
             city: data.city,
             postalCode: data.postalCode,
             department: data.department,
+            category: data.category as Category,
             latitude: data.latitude ?? null,
             longitude: data.longitude ?? null,
             dateStart: new Date(data.dateStart),
@@ -236,10 +249,14 @@ export const updateEvent = async (id: string, formData: FormData): Promise<Event
             pricingType: pricingType.pricingType ?? current.pricingType,
             childrenPricingType:
               childrenPricingType.childrenPricingType ?? current.childrenPricingType,
+            // Not in the form: amounts and photos only change through Tourinsoft.
+            childrenPriceMin: current.childrenPriceMin,
+            childrenPriceMax: current.childrenPriceMax,
             organizer: data.organizer || null,
             email: data.email || null,
             phone: data.phone || null,
             website: data.website || null,
+            photos: current.photos,
           },
           submittedDays: { dateStart: data.dateStart, dateEnd: data.dateEnd ?? "" },
         })
@@ -267,6 +284,8 @@ export const updateEvent = async (id: string, formData: FormData): Promise<Event
         ...pricingType,
         ...childrenPricingType,
         ...(edits ? { editorEditedFields: edits.editorEditedFields } : {}),
+        // From now on Tourinsoft updates wait for an editor's choice.
+        ...(current?.humanActionAt ? {} : { humanActionAt: new Date() }),
         organizer: data.organizer || null,
         email: data.email || null,
         phone: data.phone || null,
@@ -276,6 +295,11 @@ export const updateEvent = async (id: string, formData: FormData): Promise<Event
         coverImage: data.coverImage || null,
         coverImageAltFr: data.coverImageAltFr?.trim() || null,
         coverImageAltEn: data.coverImageAltEn?.trim() || null,
+        coverImageAltByAi: altByAi(formData, data),
+        // A new cover or a written alt is a fresh start for the automatic description.
+        ...(data.coverImageAltFr?.trim() || (data.coverImage || null) !== current?.coverImage
+          ? { coverImageAltFailedAt: null }
+          : {}),
         featured: data.featured,
         accessible: data.accessible,
         published: data.published,
@@ -295,6 +319,8 @@ export const updateEvent = async (id: string, formData: FormData): Promise<Event
     await edits?.commit(user)
     revalidateEvents([event.slug])
     await refreshEventQualitySafely(event.id)
+    describeCoverLater(event.id, data, user.id)
+    reviewSpellingLater(event.id, user.id)
 
     return {
       success: true,
@@ -308,6 +334,34 @@ export const updateEvent = async (id: string, formData: FormData): Promise<Event
     }
   }
 }
+
+// The form marks a text the AI wrote and the editor left as is.
+const altByAi = (formData: FormData, data: EventFormData) =>
+  formData.get("coverImageAltByAi") === "true" && Boolean(data.coverImageAltFr?.trim())
+
+// The form describes a new cover itself; this catches a save made before it
+// answered, and records the failure that makes the missing-alt issue show.
+const describeCoverLater = (eventId: string, data: EventFormData, userId: string) => {
+  if (!data.coverImage || data.coverImageAltFr?.trim()) return
+  after(async () => {
+    try {
+      await fillEventAlts(eventId, { userId })
+    } catch (error) {
+      console.error(`Automatic alt text of event ${eventId} failed:`, error)
+    }
+  })
+}
+
+// The AI proofreads what the editor validated; its correction only becomes a
+// TEXT_SPELLING issue, applied when the editor clicks.
+const reviewSpellingLater = (eventId: string, userId: string) =>
+  after(async () => {
+    try {
+      await reviewEventSpelling(eventId, { userId })
+    } catch (error) {
+      console.error(`Spelling review of event ${eventId} failed:`, error)
+    }
+  })
 
 // Changing the pricing type in the admin is an explicit editor choice: lock it so
 // the Tourinsoft sync stops overwriting it. Saving the form unchanged keeps the lock as is.
@@ -327,6 +381,58 @@ const childrenPricingTypeUpdate = (
     ? {}
     : { childrenPricingType, childrenPricingTypeSetByEditor: true }
 
+// The bulk action sets a known price only: "unknown" is the state it fixes.
+const BULK_PRICING_TYPES: readonly PricingType[] = ["FREE", "PAID"]
+const MAX_BULK_PRICING = 200
+
+/**
+ * "Définir le tarif" on a selection, without AI: same lock as choosing it in the
+ * form, so the Tourinsoft sync never overwrites it, and an editor action for the
+ * moderation rule.
+ */
+export const setEventsPricingType = async (
+  ids: string[],
+  pricingType: PricingType
+): Promise<EventActionResult> => {
+  try {
+    const user = await requireRole("EDITOR")
+    if (!Array.isArray(ids) || !ids.length) {
+      return { success: false, message: "Aucun événement sélectionné." }
+    }
+    if (ids.length > MAX_BULK_PRICING) {
+      return {
+        success: false,
+        message: `Sélectionnez au plus ${MAX_BULK_PRICING} événements à la fois.`,
+      }
+    }
+    if (!BULK_PRICING_TYPES.includes(pricingType)) {
+      return { success: false, message: "Choisissez « Gratuit » ou « Payant »." }
+    }
+
+    const events = await prisma.event.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, slug: true, published: true },
+    })
+    const eventIds = events.map((event) => event.id)
+    const { count } = await prisma.event.updateMany({
+      where: { id: { in: eventIds } },
+      data: { pricingType, pricingTypeSetByEditor: true },
+    })
+    await settleEditorValue(eventIds, "pricingType", pricingType, user)
+    await markHumanAction(eventIds)
+    for (const id of eventIds) await refreshEventQualitySafely(id)
+    revalidateEvents(events.filter((event) => event.published).map((event) => event.slug))
+
+    const label = pricingType === "FREE" ? "« Gratuit »" : "« Payant »"
+    return {
+      success: true,
+      message: `Tarif ${label} défini sur ${plural(count, "événement", "événements")}.`,
+    }
+  } catch {
+    return { success: false, message: "Une erreur est survenue lors de la mise à jour du tarif." }
+  }
+}
+
 // Events are never deleted, only unpublished: the row, its URL history and the
 // Tourinsoft link stay, so the sync cannot recreate it and editors can undo.
 export const unpublishEvents = async (ids: string[]): Promise<EventActionResult> => {
@@ -344,6 +450,7 @@ export const unpublishEvents = async (ids: string[]): Promise<EventActionResult>
       where: { id: { in: ids }, published: true },
       data: { published: false, unpublishedAt: new Date() },
     })
+    await markHumanAction(ids)
 
     revalidateEvents(events.map((event) => event.slug))
 
@@ -459,6 +566,7 @@ export const publishEvents = async (ids: string[]): Promise<EventActionResult> =
       where: { id: { in: ready.map((event) => event.id) }, published: false },
       data: { published: true, publishedAt: new Date(), unpublishedAt: null },
     })
+    await markHumanAction(ready.map((event) => event.id))
     revalidateEvents(ready.map((event) => event.slug))
 
     return {
@@ -486,6 +594,7 @@ export const setEventsFeatured = async (
       where: { id: { in: ids } },
       data: { featured },
     })
+    await markHumanAction(ids)
     revalidateEvents(events.map((event) => event.slug))
 
     return {

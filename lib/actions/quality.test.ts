@@ -1,33 +1,61 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
-const { mockPrisma, mockRequireRole, mockRefresh, mockRefreshAll, mockUpdateTag, mockMark } =
-  vi.hoisted(() => ({
-    mockPrisma: {
-      qualityIssue: { findMany: vi.fn(), updateMany: vi.fn() },
-      event: { update: vi.fn() },
-    },
-    mockRequireRole: vi.fn(),
-    mockRefresh: vi.fn(),
-    mockRefreshAll: vi.fn(),
-    mockUpdateTag: vi.fn(),
-    mockMark: vi.fn(),
-  }))
+const {
+  mockPrisma,
+  mockRequireRole,
+  mockRefresh,
+  mockRefreshAll,
+  mockUpdateTag,
+  mockMark,
+  mockMarkHuman,
+} = vi.hoisted(() => ({
+  mockPrisma: {
+    qualityIssue: { findMany: vi.fn(), updateMany: vi.fn() },
+    event: { update: vi.fn(), updateMany: vi.fn() },
+  },
+  mockRequireRole: vi.fn(),
+  mockRefresh: vi.fn(),
+  mockRefreshAll: vi.fn(),
+  mockUpdateTag: vi.fn(),
+  mockMark: vi.fn(),
+  mockMarkHuman: vi.fn(),
+}))
+
+const { mockAfter, mockAiStatus, mockCountAlts, mockFillAlts } = vi.hoisted(() => ({
+  mockAfter: vi.fn(),
+  mockAiStatus: vi.fn(),
+  mockCountAlts: vi.fn(),
+  mockFillAlts: vi.fn(),
+}))
 
 vi.mock("@/lib/prisma", () => ({ prisma: mockPrisma }))
 vi.mock("@/lib/rbac", () => ({ requireRole: mockRequireRole }))
 vi.mock("@/lib/quality/store", () => ({
   refreshEventQuality: mockRefresh,
   refreshAllQuality: mockRefreshAll,
+  loadQualityContext: async () => ({
+    edition: { year: 2027, dateStart: "2027-05-21", dateEnd: "2027-05-23" },
+    aiAvailable: true,
+  }),
 }))
-vi.mock("@/lib/queries/edition", () => ({
-  getEditionSettings: async () => ({ year: 2027, dateStart: "2027-05-21", dateEnd: "2027-05-23" }),
+vi.mock("@/lib/tourinsoft/changes", () => ({
+  markEditorEdited: mockMark,
+  markHumanAction: mockMarkHuman,
 }))
-vi.mock("@/lib/tourinsoft/changes", () => ({ markEditorEdited: mockMark }))
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: mockUpdateTag }))
+vi.mock("next/server", () => ({ after: mockAfter }))
+vi.mock("@/lib/ai/client", () => ({ getAiStatus: mockAiStatus }))
+vi.mock("@/lib/images/auto-alt", () => ({
+  countMissingAlts: mockCountAlts,
+  defaultAltMaxCostUsd: () => 2,
+  fillMissingAlts: mockFillAlts,
+  MAX_ALT_EVENTS: 100,
+}))
 
 import {
   applyQualitySuggestions,
   dismissQualityIssues,
+  generateMissingAlts,
   rescanQuality,
   restoreQualityIssues,
 } from "./quality"
@@ -91,6 +119,7 @@ describe("quality actions", () => {
         dismissNote: "Lieu-dit connu",
       },
     })
+    expect(mockMarkHuman).toHaveBeenCalledWith(["e1"])
   })
 
   it("refuses empty or oversized selections", async () => {
@@ -144,11 +173,100 @@ describe("quality actions", () => {
     expect(mockPrisma.event.update).not.toHaveBeenCalled()
   })
 
+  it("applies the AI spelling correction to the French texts, only on the texts it read", async () => {
+    const checked = { titleFr: "Le chateau illuminé", descriptionFr: "<p>Une soirée magique.</p>" }
+    const corrected = { titleFr: "Le château illuminé", descriptionFr: checked.descriptionFr }
+    const spellingCheck = { checked, corrected, checkedAt: "2026-11-30T10:00:00.000Z" }
+    mockPrisma.qualityIssue.findMany.mockResolvedValue([
+      { key: "TEXT_SPELLING", field: "descriptionFr", event: { ...event, ...checked, spellingCheck } },
+    ])
+    mockPrisma.event.updateMany.mockResolvedValue({ count: 1 })
+
+    const result = await applyQualitySuggestions(["q1"])
+
+    expect(result).toEqual({ success: true, message: "1 correction appliquée." })
+    expect(mockPrisma.event.updateMany).toHaveBeenCalledWith({
+      where: { id: "e1", ...checked },
+      data: {
+        ...corrected,
+        spellingCheck: { checked: corrected, corrected, checkedAt: expect.any(String) },
+      },
+    })
+    expect(mockMark).toHaveBeenCalledWith("e1", ["titleFr", "descriptionFr"])
+    expect(mockRefresh).toHaveBeenCalledWith("e1")
+  })
+
+  it("leaves a spelling correction the editor's later edit made stale", async () => {
+    const checked = { titleFr: "Le chateau illuminé", descriptionFr: "<p>Une soirée.</p>" }
+    const spellingCheck = {
+      checked,
+      corrected: { ...checked, titleFr: "Le château illuminé" },
+      checkedAt: "2026-11-30T10:00:00.000Z",
+    }
+    mockPrisma.qualityIssue.findMany.mockResolvedValue([
+      {
+        key: "TEXT_SPELLING",
+        field: "descriptionFr",
+        event: { ...event, ...checked, titleFr: "Le Chateau", spellingCheck },
+      },
+    ])
+
+    expect((await applyQualitySuggestions(["q1"])).success).toBe(false)
+    expect(mockPrisma.event.updateMany).not.toHaveBeenCalled()
+    expect(mockMark).not.toHaveBeenCalled()
+  })
+
   it("reports the rescan totals", async () => {
     mockRefreshAll.mockResolvedValue({ events: 980, issues: 3200, byCode: {} })
     expect(await rescanQuality()).toEqual({
       success: true,
       message: "Analyse terminée : 3200 signalements sur 980 événements.",
     })
+  })
+})
+
+describe("generateMissingAlts", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockRequireRole.mockResolvedValue({ id: "u1", name: "Camille", role: "EDITOR" })
+    mockAiStatus.mockReturnValue({ enabled: true, reason: null })
+    mockCountAlts.mockResolvedValue({ events: 12, gallery: 3, news: 0 })
+    mockFillAlts.mockResolvedValue({ written: 15, failed: 0, costUsd: 0.02, stopped: null })
+  })
+
+  it("checks the editor role before anything else", async () => {
+    mockRequireRole.mockRejectedValue(new Error("Unauthorized: not authenticated"))
+
+    const result = await generateMissingAlts()
+
+    expect(result.success).toBe(false)
+    expect(mockCountAlts).not.toHaveBeenCalled()
+    expect(mockAfter).not.toHaveBeenCalled()
+  })
+
+  it("starts one batch after the response, failed images included", async () => {
+    const result = await generateMissingAlts()
+
+    expect(mockRequireRole).toHaveBeenCalledWith("EDITOR")
+    expect(result).toEqual({
+      success: true,
+      message: expect.stringContaining("12 fiches, 3 photos de galerie"),
+    })
+    expect(await generateMissingAlts()).toMatchObject({ success: false })
+
+    await mockAfter.mock.calls[0][0]()
+    expect(mockFillAlts).toHaveBeenCalledWith({ userId: "u1", retryFailed: true })
+    // Once finished, a new batch can start.
+    expect(await generateMissingAlts()).toMatchObject({ success: true })
+    await mockAfter.mock.calls[1][0]()
+  })
+
+  it("says why nothing starts without AI", async () => {
+    mockAiStatus.mockReturnValue({ enabled: false, reason: "AI_PROVIDER=none" })
+
+    const result = await generateMissingAlts()
+
+    expect(result).toEqual({ success: false, message: expect.stringContaining("AI_PROVIDER=none") })
+    expect(mockAfter).not.toHaveBeenCalled()
   })
 })

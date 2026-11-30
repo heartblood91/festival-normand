@@ -108,14 +108,25 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
 
   // Prefer the relational photos (with credit); fall back to coverImage/images
   // for legacy/seed events that predate the Tourinsoft import.
-  const sources: { url: string; credit?: string | null; title?: string | null }[] =
+  const sources: {
+    url: string
+    credit?: string | null
+    title?: string | null
+    alt?: string | null
+  }[] =
     event.photos.length > 0
-      ? event.photos.map((photo) => ({ url: photo.url, credit: photo.credit, title: photo.title }))
+      ? event.photos.map((photo) => ({
+          url: photo.url,
+          credit: photo.credit,
+          title: photo.title,
+          alt: photo.alt,
+        }))
       : [{ url: event.coverImage ?? DEFAULT_EVENT_IMAGE }, ...event.images.map((url) => ({ url }))]
   const photos: LightboxPhoto[] = sources.map((photo, index) => ({
     key: `${index}:${photo.url}`,
     url: photo.url,
     alt:
+      photo.alt?.trim() ||
       (index === 0 && photo.url === event.coverImage && event.coverImageAlt) ||
       photo.title?.trim() ||
       event.title,

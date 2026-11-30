@@ -2,6 +2,7 @@
 
 import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
 import { prisma } from "@/lib/prisma"
+import { markHumanAction } from "@/lib/tourinsoft/changes"
 import { requireRole } from "@/lib/rbac"
 import { isFundraisingImageUrl, isFundraisingUrl } from "@/lib/fundraising/fondation"
 
@@ -78,6 +79,7 @@ export const attachFundraisingSuggestion = async (id: string): Promise<Fundraisi
         data: { status: "ACCEPTED" },
       }),
     ])
+    await markHumanAction(suggestion.eventId)
     expirePublicData("events")
     revalidatePublic(`/evenement/${suggestion.event.slug}`, "/evenements")
 

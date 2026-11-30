@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { after } from "next/server"
 import { Prisma, type Department, type QualityProposalStatus } from "@prisma/client"
-import { getAiModel, isAiConfigured } from "@/lib/ai/openrouter"
+import { getAiModel, isAiConfigured } from "@/lib/ai/client"
 import { prisma } from "@/lib/prisma"
 import { requireRole } from "@/lib/rbac"
 import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
@@ -46,12 +46,12 @@ const revalidateAdmin = (eventIds: string[] = []) => {
 }
 
 const NO_KEY_MESSAGE =
-  "L'assistant IA n'est pas configuré (clé OpenRouter absente) : seules les communes et codes postaux sont cherchés dans la liste officielle."
+  "L'IA n'est pas disponible sur ce serveur : seules les communes et codes postaux sont cherchés dans la liste officielle."
 
 /** Whether the AI part can run, and with which model, for the panels' explanations. */
 export const getAgentSettings = async () => {
   await requireRole("EDITOR")
-  return { aiConfigured: isAiConfigured(), model: getAiModel() }
+  return { aiConfigured: isAiConfigured(), model: getAiModel() ?? "" }
 }
 
 export type AgentSettings = Awaited<ReturnType<typeof getAgentSettings>>
@@ -110,7 +110,7 @@ export const proposeForEvent = async (eventId: string): Promise<AgentActionResul
       success: result.errors.length === 0,
       message:
         result.proposals + result.notFound + result.aiSkipped + result.errors.length
-          ? `${parts.join(". ")}.`
+          ? `${parts.map((part) => part.replace(/\.$/, "")).join(". ")}.`
           : "Rien à chercher : les signalements de cette fiche ont déjà une réponse ou ne relèvent pas de l'assistant.",
     }
   } catch (error) {

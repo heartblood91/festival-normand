@@ -122,6 +122,9 @@ export const createNews = async (formData: FormData): Promise<NewsActionResult> 
         coverImage: data.coverImage || null,
         coverImageAltFr: data.coverImageAltFr?.trim() || null,
         coverImageAltEn: data.coverImageAltEn?.trim() || null,
+        coverImageAltByAi:
+          formData.get("coverImageAltByAi") === "true" && Boolean(data.coverImageAltFr?.trim()),
+        coverImageAltFailedAt: null,
         published: data.published,
         publishedAt: new Date(data.publishedAt),
       },
@@ -184,6 +187,9 @@ export const updateNews = async (id: string, formData: FormData): Promise<NewsAc
         coverImage: data.coverImage || null,
         coverImageAltFr: data.coverImageAltFr?.trim() || null,
         coverImageAltEn: data.coverImageAltEn?.trim() || null,
+        coverImageAltByAi:
+          formData.get("coverImageAltByAi") === "true" && Boolean(data.coverImageAltFr?.trim()),
+        coverImageAltFailedAt: null,
         published: data.published,
         publishedAt: new Date(data.publishedAt),
       },
