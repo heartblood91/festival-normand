@@ -751,7 +751,7 @@ export const EventForm = ({
               <p id="pricingType-help" className="text-muted-foreground text-xs md:col-span-2">
                 « Payant » pour tout public affiche le texte de tarification ci-dessous.
                 {event?.tourinsoftId
-                  ? " Une fois modifié ici, un tarif n'est plus remplacé par la synchronisation Tourinsoft."
+                  ? " Une fois la fiche modifiée ici, un nouveau tarif Tourinsoft vous est proposé au lieu d'être appliqué."
                   : ""}
               </p>
             </div>

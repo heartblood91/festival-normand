@@ -28,7 +28,7 @@ test.describe("Admin Tourinsoft events and unpublishing", () => {
       .click()
     const banner = page.getByRole("region", { name: "Fiche synchronisée depuis Tourinsoft" })
     await expect(banner).toBeVisible()
-    await banner.getByText("Champs mis à jour par la synchronisation").click()
+    await banner.getByText("Champs suivis par la synchronisation").click()
     await expect(banner).toContainText("Titre (FR), Description (FR)")
   })
 
