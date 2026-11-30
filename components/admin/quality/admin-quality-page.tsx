@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, RefreshCw, RotateCcw, Wand2 } from "lucide-r
 import { Link, useRouter } from "@/lib/i18n/routing"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
+import { BulkPricing } from "@/components/admin/events/bulk-pricing"
 import { DismissDialog } from "@/components/admin/quality/dismiss-dialog"
 import { SeverityBadge } from "@/components/admin/quality/severity-badge"
 import {
@@ -17,6 +18,7 @@ import {
   type QualityOverview,
   type QualityOverviewIssue,
 } from "@/lib/actions/quality"
+import { setEventsPricingType } from "@/lib/actions/events"
 import { DEPARTMENTS, departmentByEnum } from "@/lib/festival/departments"
 import {
   formatSuggestion,
@@ -112,6 +114,12 @@ export const AdminQualityPage = ({ overview, rules, query, tabs }: AdminQualityP
   const openChosen = chosen.filter((issue) => !issue.dismissedAt)
   const dismissedChosen = chosen.filter((issue) => issue.dismissedAt)
   const fixableChosen = chosen.filter(canApply)
+  const hasPricingIssues = issues.some((issue) => issue.field === "pricingType")
+  const pricingEventIds = [
+    ...new Set(
+      openChosen.filter((issue) => issue.field === "pricingType").map((issue) => issue.event.id)
+    ),
+  ]
 
   const toggle = (id: string) =>
     setSelected((ids) => {
@@ -351,6 +359,15 @@ export const AdminQualityPage = ({ overview, rules, query, tabs }: AdminQualityP
               {chosen.length ? `${plural(chosen.length, "sélectionné")}` : ""}
             </span>
             <div className="flex flex-wrap gap-2 md:ml-auto">
+              {hasPricingIssues && (
+                <BulkPricing
+                  count={pricingEventIds.length}
+                  disabled={busy}
+                  onApply={(pricingType) =>
+                    run(() => setEventsPricingType(pricingEventIds, pricingType))
+                  }
+                />
+              )}
               <Button
                 type="button"
                 size="sm"

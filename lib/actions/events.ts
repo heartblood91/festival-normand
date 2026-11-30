@@ -4,7 +4,12 @@ import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
 import { prisma } from "@/lib/prisma"
 import { requireRole } from "@/lib/rbac"
 import { refreshEventQualitySafely } from "@/lib/quality/store"
-import { markHumanAction, planEditorSave, TRACKED_SELECT } from "@/lib/tourinsoft/changes"
+import {
+  markHumanAction,
+  planEditorSave,
+  settleEditorValue,
+  TRACKED_SELECT,
+} from "@/lib/tourinsoft/changes"
 import { eventSchema, type EventFormData } from "@/lib/schemas/event"
 import { searchEventIds } from "@/lib/search"
 import type { AdminEventListItem } from "@/lib/types/admin"
@@ -334,6 +339,58 @@ const childrenPricingTypeUpdate = (
   childrenPricingType === undefined || childrenPricingType === current?.childrenPricingType
     ? {}
     : { childrenPricingType, childrenPricingTypeSetByEditor: true }
+
+// The bulk action sets a known price only: "unknown" is the state it fixes.
+const BULK_PRICING_TYPES: readonly PricingType[] = ["FREE", "PAID"]
+const MAX_BULK_PRICING = 200
+
+/**
+ * "Définir le tarif" on a selection, without AI: same lock as choosing it in the
+ * form, so the Tourinsoft sync never overwrites it, and an editor action for the
+ * moderation rule.
+ */
+export const setEventsPricingType = async (
+  ids: string[],
+  pricingType: PricingType
+): Promise<EventActionResult> => {
+  try {
+    const user = await requireRole("EDITOR")
+    if (!Array.isArray(ids) || !ids.length) {
+      return { success: false, message: "Aucun événement sélectionné." }
+    }
+    if (ids.length > MAX_BULK_PRICING) {
+      return {
+        success: false,
+        message: `Sélectionnez au plus ${MAX_BULK_PRICING} événements à la fois.`,
+      }
+    }
+    if (!BULK_PRICING_TYPES.includes(pricingType)) {
+      return { success: false, message: "Choisissez « Gratuit » ou « Payant »." }
+    }
+
+    const events = await prisma.event.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, slug: true, published: true },
+    })
+    const eventIds = events.map((event) => event.id)
+    const { count } = await prisma.event.updateMany({
+      where: { id: { in: eventIds } },
+      data: { pricingType, pricingTypeSetByEditor: true },
+    })
+    await settleEditorValue(eventIds, "pricingType", pricingType, user)
+    await markHumanAction(eventIds)
+    for (const id of eventIds) await refreshEventQualitySafely(id)
+    revalidateEvents(events.filter((event) => event.published).map((event) => event.slug))
+
+    const label = pricingType === "FREE" ? "« Gratuit »" : "« Payant »"
+    return {
+      success: true,
+      message: `Tarif ${label} défini sur ${plural(count, "événement", "événements")}.`,
+    }
+  } catch {
+    return { success: false, message: "Une erreur est survenue lors de la mise à jour du tarif." }
+  }
+}
 
 // Events are never deleted, only unpublished: the row, its URL history and the
 // Tourinsoft link stay, so the sync cannot recreate it and editors can undo.

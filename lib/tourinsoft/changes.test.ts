@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const { mockPrisma, translateMock, aiConfigured, uploadMock } = vi.hoisted(() => ({
   mockPrisma: {
     event: { findUniqueOrThrow: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
-    tourinsoftChange: { findMany: vi.fn(), update: vi.fn(), create: vi.fn() },
+    tourinsoftChange: { findMany: vi.fn(), update: vi.fn(), updateMany: vi.fn(), create: vi.fn() },
     $transaction: vi.fn(),
   },
   translateMock: vi.fn(),
@@ -23,6 +23,7 @@ import {
   markHumanAction,
   planEditorSave,
   resolveTourinsoftChanges,
+  settleEditorValue,
 } from "./changes"
 import type { TrackedValues } from "./tracked-fields"
 
@@ -279,6 +280,29 @@ describe("markHumanAction", () => {
     mockPrisma.event.updateMany.mockClear()
     await markHumanAction([])
     expect(mockPrisma.event.updateMany).not.toHaveBeenCalled()
+  })
+})
+
+describe("settleEditorValue", () => {
+  it("accepts the waiting change it matches and updates the others", async () => {
+    mockPrisma.tourinsoftChange.findMany.mockResolvedValue([
+      { id: "c1", upstreamValue: "FREE" },
+      { id: "c2", upstreamValue: "PAID" },
+    ])
+    await settleEditorValue(["e1", "e2"], "pricingType", "FREE", { id: "u1", name: "Ed" })
+    expect(mockPrisma.tourinsoftChange.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { eventId: { in: ["e1", "e2"] }, field: "pricingType", status: "PENDING" },
+      })
+    )
+    expect(mockPrisma.tourinsoftChange.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ["c1"] } },
+      data: expect.objectContaining({ status: "ACCEPTED", resolvedById: "u1" }),
+    })
+    expect(mockPrisma.tourinsoftChange.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ["c2"] } },
+      data: { editorValue: "FREE" },
+    })
   })
 })
 

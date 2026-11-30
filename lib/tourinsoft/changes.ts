@@ -223,6 +223,45 @@ export const markHumanAction = async (eventIds: string | string[], at: Date = ne
   })
 }
 
+/**
+ * An editor set a tracked field outside the form (bulk action), as `planEditorSave`
+ * does for a save: a waiting Tourinsoft change now equal to it is settled, any
+ * other one shows the new editor value.
+ */
+export const settleEditorValue = async (
+  eventIds: string[],
+  field: TrackedField,
+  value: string,
+  editor: { id: string; name: string }
+) => {
+  if (!eventIds.length) return
+  const open = await prisma.tourinsoftChange.findMany({
+    where: { eventId: { in: eventIds }, field, status: "PENDING" },
+    select: { id: true, upstreamValue: true },
+  })
+  const settled = open.filter((change) =>
+    sameTrackedValue(field, value, change.upstreamValue ?? "")
+  )
+  const waiting = open.filter((change) => !settled.includes(change))
+  if (settled.length) {
+    await prisma.tourinsoftChange.updateMany({
+      where: { id: { in: settled.map((change) => change.id) } },
+      data: {
+        status: "ACCEPTED",
+        resolvedAt: new Date(),
+        resolvedById: editor.id,
+        resolvedByName: editor.name,
+      },
+    })
+  }
+  if (waiting.length) {
+    await prisma.tourinsoftChange.updateMany({
+      where: { id: { in: waiting.map((change) => change.id) } },
+      data: { editorValue: value },
+    })
+  }
+}
+
 /** Marks fields changed outside the form (quality fixes, AI proposals) as the editor's. */
 export const markEditorEdited = async (eventId: string, fields: string[]) => {
   await markHumanAction(eventId)
