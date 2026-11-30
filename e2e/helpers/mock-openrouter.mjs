@@ -12,6 +12,7 @@
 // translation) get a 503, as during an OpenRouter outage, so the other specs
 // can share the server.
 import { createServer } from "node:http"
+import { MOCK_ALT, SPELLING_FIXES } from "./mock-answers.mjs"
 
 const port = Number(process.argv[2] ?? 4011)
 
@@ -22,8 +23,6 @@ const ALT_PROMPT_MARKER = "textes alternatifs d'une image"
 const ALT_FAILURE_MARKER = "[alt-ko]"
 // Written in the spelling review request (lib/ai/spelling.ts).
 const SPELLING_PROMPT_MARKER = "rédigés par un éditeur"
-
-export const SPELLING_FIXES = { chateau: "château", Chateau: "Château", batiment: "bâtiment" }
 
 const fixSpelling = (text) =>
   Object.entries(SPELLING_FIXES).reduce(
@@ -36,11 +35,6 @@ const spellingAnswer = (body) => {
   const { messages } = JSON.parse(body)
   const { title, description } = JSON.parse(messages.at(-1).content)
   return { title: fixSpelling(title), description: fixSpelling(description) }
-}
-
-export const MOCK_ALT = {
-  fr: "Façade de pierre illuminée de nuit par des projections dorées",
-  en: "Stone facade lit at night by golden projections",
 }
 
 const ANSWER = {
