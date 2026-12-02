@@ -24,6 +24,7 @@ import { PastRevive } from "@/components/home/editorial/past-revive"
 import { GalleryStrip } from "@/components/home/editorial/gallery-strip"
 import { PassBanner } from "@/components/pass-patrimoine/pass-banner"
 import { localeAlternates } from "@/lib/seo/alternates"
+import { ogImages } from "@/lib/seo/og-image"
 
 export const revalidate = 300
 
@@ -41,7 +42,7 @@ export const generateMetadata = async ({
   return {
     title,
     description,
-    openGraph: { title, description, type: "website" },
+    openGraph: { title, description, type: "website", images: ogImages() },
     alternates: localeAlternates(locale),
   }
 }

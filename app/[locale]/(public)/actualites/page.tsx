@@ -14,6 +14,7 @@ import { PageHeader } from "@/components/editorial/page-header"
 import { Notice } from "@/components/editorial/notice"
 import { formatNewsDate } from "@/lib/utils/format-date"
 import { localeAlternates } from "@/lib/seo/alternates"
+import { ogImages } from "@/lib/seo/og-image"
 
 export const revalidate = 600
 
@@ -31,6 +32,7 @@ export const generateMetadata = async ({
     openGraph: {
       title: `${t("news.title")} — Pierres en Lumières`,
       description: t("news.subtitle"),
+      images: ogImages(),
     },
     alternates: localeAlternates(locale, `/actualites`),
   }

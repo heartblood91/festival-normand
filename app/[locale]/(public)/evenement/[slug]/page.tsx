@@ -33,6 +33,7 @@ import { descriptionToPlainText, isHtmlDescription } from "@/lib/events/descript
 import { HEADING_3 } from "@/lib/ui/classes"
 import { eventStructuredData, jsonForScript } from "@/lib/events/structured-data"
 import { localeAlternates } from "@/lib/seo/alternates"
+import { ogImages } from "@/lib/seo/og-image"
 import { hasMapboxToken } from "@/lib/map/token"
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pierresenlumieres.fr"
@@ -68,7 +69,7 @@ export const generateMetadata = async ({ params }: EventDetailPageProps): Promis
     openGraph: {
       title: event.title,
       description,
-      images: event.coverImage ? [{ url: event.coverImage }] : [],
+      images: ogImages(event.photos[0]?.url ?? event.coverImage),
       type: "article",
     },
     alternates: localeAlternates(locale, `/evenement/${slug}`),

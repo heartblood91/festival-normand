@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils"
 import { BUTTON_QUIET, CONTAINER } from "@/lib/ui/classes"
 import { formatNewsDate } from "@/lib/utils/format-date"
 import { localeAlternates } from "@/lib/seo/alternates"
+import { ogImages } from "@/lib/seo/og-image"
 
 export const revalidate = 1800
 // Fail the build instead of serving 500s if a dynamic API (headers, cookies)
@@ -43,7 +44,7 @@ export const generateMetadata = async ({ params }: NewsDetailPageProps): Promise
     openGraph: {
       title: article.title,
       description: article.excerpt ?? article.content.slice(0, 160),
-      images: article.coverImage ? [{ url: article.coverImage }] : [],
+      images: ogImages(article.coverImage),
       type: "article",
       publishedTime: article.publishedAt ?? undefined,
     },

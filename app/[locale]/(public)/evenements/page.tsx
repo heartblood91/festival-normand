@@ -34,6 +34,7 @@ import { getTranslations } from "next-intl/server"
 import { MapPin } from "lucide-react"
 import type { Category, Department } from "@prisma/client"
 import { localeAlternates } from "@/lib/seo/alternates"
+import { ogImages } from "@/lib/seo/og-image"
 
 export const revalidate = 300
 
@@ -53,6 +54,7 @@ export const generateMetadata = async ({
     openGraph: {
       title: `${title} — Pierres en Lumières`,
       description,
+      images: ogImages(),
     },
     alternates: localeAlternates(locale, `/evenements`),
   }

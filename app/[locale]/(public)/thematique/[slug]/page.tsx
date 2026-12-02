@@ -16,6 +16,7 @@ import { ArrowRight } from "lucide-react"
 import { htmlToMarkdown } from "@/lib/utils/markdown"
 import { descriptionToPlainText, isHtmlDescription } from "@/lib/events/description"
 import { localeAlternates } from "@/lib/seo/alternates"
+import { ogImages } from "@/lib/seo/og-image"
 
 export const revalidate = 1800
 // Fail the build instead of serving 500s if a dynamic API (headers, cookies)
@@ -46,7 +47,7 @@ export const generateMetadata = async (props: ThemePageProps): Promise<Metadata>
     openGraph: {
       title: `${theme.name} — Pierres en Lumières`,
       description,
-      images: theme.coverImage ? [{ url: theme.coverImage }] : [],
+      images: ogImages(theme.coverImage),
     },
     alternates: localeAlternates(locale, `/thematique/${theme.slug}`),
   }
