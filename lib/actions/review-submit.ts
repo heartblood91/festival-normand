@@ -66,7 +66,7 @@ export const submitEventReview = async (
       },
       select: { id: true },
     })
-    after(() => adviseOnReview(review.id))
+    after(() => adviseOnReview(review.id, { decide: true }))
     return { status: "sent" }
   } catch (error) {
     console.error("Review submission failed:", error)

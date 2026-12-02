@@ -483,25 +483,44 @@ enum ReviewStatus {
   REJECTED
 }
 
-/// Visitor review of a site. The AI only advises (aiVerdict); an editor
-/// always decides whether it goes online.
+/// Who took a review's current decision.
+enum ReviewDecider {
+  AI
+  EDITOR
+}
+
+/// Visitor review of a site. On submission the AI publishes clearly acceptable
+/// reviews and refuses obvious spam, abuse or personal data when it is confident;
+/// everything else waits for an editor, who can override any decision.
 model EventReview {
-  id          String       @id @default(cuid())
-  eventId     String       @map("event_id")
-  event       Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  authorName  String       @map("author_name")
-  rating      Int
-  comment     String       @db.Text
-  locale      String       @default("fr")
-  status      ReviewStatus @default(PENDING)
+  id            String         @id @default(cuid())
+  eventId       String         @map("event_id")
+  event         Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  authorName    String         @map("author_name")
+  rating        Int
+  comment       String         @db.Text
+  locale        String         @default("fr")
+  status        ReviewStatus   @default(PENDING)
   /// "approve", "reject" or "doubt" as advised by the moderation model; null until it answers.
-  aiVerdict   String?      @map("ai_verdict")
-  aiReason    String?      @map("ai_reason")
-  moderatedAt DateTime?    @map("moderated_at")
-  createdAt   DateTime     @default(now()) @map("created_at")
+  aiVerdict     String?        @map("ai_verdict")
+  aiReason      String?        @map("ai_reason")
+  /// 0 to 1, as estimated by the model.
+  aiConfidence  Float?         @map("ai_confidence")
+  /// Why the model refuses: spam, abuse, personal-data, off-topic, political, other.
+  aiCategory    String?        @map("ai_category")
+  aiModel       String?        @map("ai_model")
+  aiAdvisedAt   DateTime?      @map("ai_advised_at")
+  /// Null while pending. moderatedAt is the time of the decision.
+  decidedBy     ReviewDecider? @map("decided_by")
+  /// No relation: the trace stays when the editor's account is deleted.
+  decidedById   String?        @map("decided_by_id")
+  decidedByName String?        @map("decided_by_name")
+  moderatedAt   DateTime?      @map("moderated_at")
+  createdAt     DateTime       @default(now()) @map("created_at")
 
   @@index([eventId, status, createdAt])
   @@index([status, createdAt])
+  @@index([decidedBy, status])
   @@map("event_reviews")
 }
 

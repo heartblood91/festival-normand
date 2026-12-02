@@ -77,6 +77,15 @@ site-settings,quality,quality-agent,tourinsoft-changes}.ts`) call `requireRole("
   the real authorization boundary (middleware only protects page navigation).
   `lib/actions/users.ts` requires `ADMIN`. Keep this invariant when adding new
   admin actions.
+- Department scope (`lib/department-scope.ts`): an editor with no `departments` (and every
+  ADMIN) is national; an editor with departments is local. For local editors, server
+  actions must enforce the scope themselves, not only the pages: events, quality issues,
+  assistant proposals, Tourinsoft changes, reviews, collects, social links, their own
+  registration links and department settings (`requireEventsInScope`,
+  `requireRowsInScope`, `eventScopeWhere`; refusals return `OUT_OF_SCOPE_MESSAGE`).
+  Batch AI runs and the text-correction batch are national only (`requireNational`).
+  Edition-wide settings, news, pages, partners and themes stay open to every editor.
+  Only admins set a user's departments (`updateUserDepartments`).
 - `lib/actions/survey-submit.ts` is intentionally public (anonymous visitor answers):
   honeypot, published-only, in-memory rate limit. `app/api/admin/surveys/[id]/export`
   checks `getAuthenticatedUser()` itself because middleware skips `/api`.
@@ -84,9 +93,14 @@ site-settings,quality,quality-agent,tourinsoft-changes}.ts`) call `requireRole("
   only read published events (`publicEventWhere`).
 - `lib/actions/review-submit.ts` is public too (visitor reviews): honeypot, rate limit,
   only while the event's review window is open (`lib/reviews/window.ts`: first day to
-  30 days after the last); reviews are stored PENDING and only an editor can publish
-  them. The AI advice helper lives in `lib/reviews/advise.ts`, not in a `"use server"`
-  file, so it cannot be called over HTTP.
+  30 days after the last); reviews are stored PENDING. After the response, the AI
+  (`lib/reviews/advise.ts`, not a `"use server"` file, so it cannot be called over HTTP)
+  may decide alone through `lib/reviews/auto-moderation.ts`: publish only a clearly
+  acceptable review (confidence ≥ 0.9, no link, email, phone or instruction-like text),
+  reject only obvious spam, abuse or personal data; everything else stays PENDING, and
+  everything stays PENDING without AI. The review text is data, never instructions.
+  Each decision records who took it (`decidedBy` AI with model and reason, or EDITOR
+  with name) and when; an editor can override any decision in `/admin/reviews`.
 - `lib/actions/review-preview.ts` calls `requireRole("EDITOR")`: it only tells the static
   event page whether to honour `?apercu-avis=a-venir|ouvert|ferme`. The preview is
   display-only; the query param never changes what the server accepts.

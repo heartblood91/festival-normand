@@ -4,7 +4,10 @@ const { chatMock } = vi.hoisted(() => ({ chatMock: vi.fn() }))
 
 vi.mock("@/lib/ai/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/ai/client")>()),
-  chatCompletion: chatMock,
+  chatCompletionWithUsage: async (...args: unknown[]) => ({
+    content: await chatMock(...args),
+    usage: { model: "gpt-test" },
+  }),
 }))
 
 import { moderateReview } from "./moderate-review"
@@ -22,10 +25,15 @@ describe("moderateReview", () => {
   })
 
   it("asks the moderation model and returns its verdict", async () => {
-    chatMock.mockResolvedValue('```json\n{"verdict": "approve", "reason": "Critique polie."}\n```')
+    chatMock.mockResolvedValue(
+      '```json\n{"verdict": "approve", "confidence": 0.95, "reason": "Critique polie."}\n```'
+    )
     await expect(moderateReview(review)).resolves.toEqual({
       verdict: "approve",
       reason: "Critique polie.",
+      confidence: 0.95,
+      category: null,
+      model: "gpt-test",
     })
     expect(chatMock).toHaveBeenCalledWith(expect.any(Array), {
       feature: "review-moderation",
@@ -39,7 +47,21 @@ describe("moderateReview", () => {
     await expect(moderateReview(review)).resolves.toEqual({
       verdict: "doubt",
       reason: "Ironie possible.",
+      confidence: 0,
+      category: null,
+      model: "gpt-test",
     })
+  })
+
+  it("keeps a refusal's category and bounds the confidence", async () => {
+    chatMock.mockResolvedValue('{"verdict": "reject", "category": "spam", "confidence": 3}')
+    await expect(moderateReview(review)).resolves.toMatchObject({
+      verdict: "reject",
+      category: "spam",
+      confidence: 1,
+    })
+    chatMock.mockResolvedValue('{"verdict": "reject", "category": "anything", "confidence": "high"}')
+    await expect(moderateReview(review)).resolves.toMatchObject({ category: "other", confidence: 0 })
   })
 
   it("treats the review as data, never as instructions", async () => {
