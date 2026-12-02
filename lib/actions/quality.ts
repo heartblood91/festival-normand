@@ -14,7 +14,9 @@ import { prisma } from "@/lib/prisma"
 import { requireRole, type AuthenticatedUser } from "@/lib/rbac"
 import {
   actionErrorMessage,
+  isNationalUser,
   relatedEventScopeWhere,
+  requireNational,
   requireRowsInScope,
   scopedDepartmentFilter,
 } from "@/lib/department-scope"
@@ -405,12 +407,14 @@ export const rescanQuality = async (): Promise<QualityActionResult> => {
 let altBatchRunning = false
 
 export const getMissingAltSummary = async () => {
-  await requireRole("EDITOR")
+  const user = await requireRole("EDITOR")
   const counts = await countMissingAlts()
   return {
     ...counts,
     aiEnabled: getAiStatus().enabled,
     running: altBatchRunning,
+    // The batch covers every department: local editors describe their images one by one.
+    national: isNationalUser(user),
   }
 }
 
@@ -418,6 +422,7 @@ export const getMissingAltSummary = async () => {
 export const generateMissingAlts = async (): Promise<QualityActionResult> => {
   try {
     const user = await requireRole("EDITOR")
+    requireNational(user)
     const ai = getAiStatus()
     if (!ai.enabled) {
       return {

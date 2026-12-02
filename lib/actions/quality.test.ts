@@ -340,6 +340,21 @@ describe("generateMissingAlts", () => {
     await mockAfter.mock.calls[1][0]()
   })
 
+  it("refuses the batch to a local editor", async () => {
+    mockRequireRole.mockResolvedValue({
+      id: "u2",
+      name: "Lou",
+      role: "EDITOR",
+      departments: ["MANCHE"],
+    })
+
+    const result = await generateMissingAlts()
+
+    expect(result.success).toBe(false)
+    expect(mockCountAlts).not.toHaveBeenCalled()
+    expect(mockAfter).not.toHaveBeenCalled()
+  })
+
   it("says why nothing starts without AI", async () => {
     mockAiStatus.mockReturnValue({ enabled: false, reason: "AI_PROVIDER=none" })
 

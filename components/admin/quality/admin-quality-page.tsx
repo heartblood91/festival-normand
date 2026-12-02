@@ -48,6 +48,7 @@ type MissingAltSummary = {
   news: number
   aiEnabled: boolean
   running: boolean
+  national: boolean
 }
 
 type AdminQualityPageProps = {
@@ -249,7 +250,7 @@ export const AdminQualityPage = ({
             />
             {scanning ? "Analyse en cours…" : "Relancer l'analyse"}
           </Button>
-          {missingAltCount > 0 && (
+          {missingAltCount > 0 && missingAlts.national && (
             <>
               <Button
                 type="button"
