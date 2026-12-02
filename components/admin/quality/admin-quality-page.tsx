@@ -200,6 +200,10 @@ export const AdminQualityPage = ({
     if (!done(result)) setDescribing(false)
   }
 
+  // Filters apply as soon as a value is chosen.
+  const submitOnChange = (e: React.ChangeEvent<HTMLSelectElement>) =>
+    e.currentTarget.form?.requestSubmit()
+
   const filter = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const data = new FormData(e.currentTarget)
@@ -220,7 +224,7 @@ export const AdminQualityPage = ({
       <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div>
           <h1 className="font-serif text-2xl font-bold text-amber-500">Qualité des fiches</h1>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <p className="text-muted-foreground mt-1 text-sm" aria-live="polite">
             {plural(total, "signalement")} sur {plural(eventCount, "fiche")}
             {overview.lastScanAt
               ? ` · dernière vérification le ${dateFormat.format(new Date(overview.lastScanAt))}`
@@ -278,12 +282,19 @@ export const AdminQualityPage = ({
       <nav aria-label="Gravité">
         <ul className="flex flex-wrap gap-2">
           {[undefined, ...SEVERITIES].map((severity) => {
-            const slug = severity ? SEVERITY_SLUGS[severity] : undefined
+            const slug = severity ? SEVERITY_SLUGS[severity] : "tous"
             const current = query.gravite === slug
+            // A rule of another severity would leave the list empty.
+            const ruleSeverity = rules.find((rule) => rule.code === query.regle)?.severity
+            const keepsRule = !severity || ruleSeverity === severity
             return (
               <li key={severity ?? "all"}>
                 <Link
-                  href={hrefFor({ ...query, gravite: slug })}
+                  href={hrefFor({
+                    ...query,
+                    gravite: slug,
+                    regle: keepsRule ? query.regle : undefined,
+                  })}
                   aria-current={current ? "page" : undefined}
                   className={cn(
                     "inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none",
@@ -304,6 +315,8 @@ export const AdminQualityPage = ({
       </nav>
 
       <form
+        // Remounted on navigation so the selects follow the URL (reset link, severity chips).
+        key={hrefFor(query)}
         onSubmit={filter}
         aria-label="Filtres"
         className="grid gap-4 rounded-xl border border-white/10 bg-white/5 p-4 md:grid-cols-2 lg:grid-cols-5 lg:items-end"
@@ -315,6 +328,7 @@ export const AdminQualityPage = ({
           <select
             id="quality-rule"
             name="regle"
+            onChange={submitOnChange}
             defaultValue={query.regle ?? ""}
             className={SELECT_CLASS}
           >
@@ -322,7 +336,10 @@ export const AdminQualityPage = ({
               Toutes les règles
             </option>
             {rules
-              .filter((rule) => !query.gravite || SEVERITY_SLUGS[rule.severity] === query.gravite)
+              .filter(
+                (rule) =>
+                  query.gravite === "tous" || SEVERITY_SLUGS[rule.severity] === query.gravite
+              )
               .map((rule) => (
                 <option key={rule.code} value={rule.code} className="bg-background">
                   {rule.labelFr} ({codeTotals[rule.code] ?? 0})
@@ -337,6 +354,7 @@ export const AdminQualityPage = ({
           <select
             id="quality-department"
             name="departement"
+            onChange={submitOnChange}
             defaultValue={query.departement ?? ""}
             className={SELECT_CLASS}
           >
@@ -357,6 +375,7 @@ export const AdminQualityPage = ({
           <select
             id="quality-state"
             name="etat"
+            onChange={submitOnChange}
             defaultValue={query.etat ?? ""}
             className={SELECT_CLASS}
           >
@@ -374,6 +393,7 @@ export const AdminQualityPage = ({
           <select
             id="quality-published"
             name="publication"
+            onChange={submitOnChange}
             defaultValue={query.publication ?? ""}
             className={SELECT_CLASS}
           >
@@ -384,10 +404,8 @@ export const AdminQualityPage = ({
             ))}
           </select>
         </div>
-        <div className="flex flex-wrap gap-2 md:col-span-2 lg:col-span-5">
-          <Button type="submit" className="min-h-11">
-            Filtrer
-          </Button>
+        <div className="flex flex-wrap items-center gap-2 md:col-span-2 lg:col-span-5">
+          <p className="text-muted-foreground text-sm">La liste se met à jour à chaque choix.</p>
           <Link
             href="/admin/qualite"
             className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm text-white/80 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none"
@@ -406,6 +424,16 @@ export const AdminQualityPage = ({
               </Link>
             ) : query.etat === "ignores" ? (
               "Aucun signalement ignoré pour ces filtres."
+            ) : query.gravite === "erreur" && !query.regle ? (
+              <>
+                Aucune erreur pour ces filtres.{" "}
+                <Link
+                  href={hrefFor({ ...query, gravite: "a-verifier" })}
+                  className="text-amber-300 underline"
+                >
+                  Voir les points à vérifier
+                </Link>
+              </>
             ) : (
               "Aucun problème pour ces filtres."
             )}

@@ -148,8 +148,15 @@ const AdminQualityRoute = async ({ searchParams }: Props) => {
     )
   }
 
-  const severity = SEVERITY_PARAMS[params.gravite ?? ""]
   const code = RULES.some((rule) => rule.code === params.regle) ? params.regle : undefined
+  // The page opens on errors; a link to one rule shows it whatever its severity.
+  const gravite =
+    params.gravite && (params.gravite in SEVERITY_PARAMS || params.gravite === "tous")
+      ? params.gravite
+      : code
+        ? "tous"
+        : "erreur"
+  const severity = SEVERITY_PARAMS[gravite]
   const state = STATE_PARAMS[params.etat ?? ""] ?? "open"
   const published = PUBLISHED_PARAMS[params.publication ?? ""]
 
@@ -163,7 +170,7 @@ const AdminQualityRoute = async ({ searchParams }: Props) => {
 
   // Only the values that were understood are kept in links and the filter form.
   const query = {
-    gravite: severity ? params.gravite : undefined,
+    gravite,
     regle: code,
     departement: department ? params.departement : undefined,
     etat: state === "open" ? undefined : params.etat,
