@@ -100,4 +100,4 @@ export const confidenceLabel = (confidence: number) =>
   confidence >= 0.8 ? "élevée" : confidence >= 0.6 ? "moyenne" : "faible"
 
 export const NO_AI_EXPLANATION =
-  "L'IA n'est pas disponible sur ce serveur : seule la liste officielle des communes est consultée. Les autres champs demandent la passerelle Terra (ou une connexion Codex)."
+  "L'IA n'est pas disponible sur ce serveur : seule la liste officielle des communes est consultée. Les autres champs demandent l'IA."

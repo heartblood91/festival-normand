@@ -9,15 +9,15 @@ export type ProviderChoice =
   | { provider: null; reason: string }
 
 const NOTHING_CONFIGURED =
-  "IA désactivée : aucun fournisseur n'est configuré sur ce serveur (passerelle Terra ou connexion Codex)."
+  "IA désactivée : aucun fournisseur n'est configuré sur ce serveur (OpenRouter, passerelle Terra ou connexion Codex)."
 
 const disabled = (reason: string): ProviderChoice => ({ provider: null, reason })
 const chosen = (provider: AiProvider): ProviderChoice => ({ provider, reason: null })
 
 /**
- * Picks the AI provider for this process. Without AI_PROVIDER: the Terra gateway
- * when configured, else the local Codex CLI when a login exists, else no AI.
- * OpenRouter is paid per call and only used when AI_PROVIDER=openrouter;
+ * Picks the AI provider for this process. Without AI_PROVIDER: OpenRouter when
+ * its key is set (billed per call, the production default), else the Terra
+ * gateway, else the local Codex CLI when a login exists, else no AI.
  * claude-cli is for development and tests and never runs in a production build.
  */
 export const selectProvider = (): ProviderChoice => {
@@ -25,6 +25,7 @@ export const selectProvider = (): ProviderChoice => {
   switch (mode) {
     case "":
     case "auto":
+      if (isOpenRouterConfigured()) return chosen(openRouterProvider())
       if (isGatewayConfigured()) return chosen(gatewayProvider())
       if (codexLoginExists()) return chosen(codexProvider())
       return disabled(NOTHING_CONFIGURED)
