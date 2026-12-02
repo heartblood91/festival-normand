@@ -16,12 +16,14 @@ import { isHtmlDescription } from "@/lib/events/description"
 import { htmlToMarkdown } from "@/lib/utils/markdown"
 import { MarkdownContent } from "@/components/news/markdown-content"
 import { HEADING_2 } from "@/lib/ui/classes"
+import { requireAdminPage } from "@/lib/rbac"
 
 type EventPreviewPageProps = {
   params: Promise<{ locale: string; id: string }>
 }
 
 const EventPreviewPage = async ({ params }: EventPreviewPageProps) => {
+  await requireAdminPage()
   const { locale, id } = (await params) as { locale: Locale; id: string }
   const t = await getTranslations()
 

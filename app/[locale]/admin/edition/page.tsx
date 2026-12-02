@@ -4,6 +4,7 @@ import { getEditionSettings } from "@/lib/queries/edition"
 import { DEFAULT_EDITION_SETTINGS, buildEdition } from "@/lib/festival/edition"
 import { EditionDatesForm } from "@/components/admin/edition/edition-dates-form"
 import { DepartmentEmbargoForm } from "@/components/admin/edition/department-embargo-form"
+import { requireAdminPage } from "@/lib/rbac"
 
 export const metadata = {
   title: "Édition - Administration",
@@ -11,6 +12,7 @@ export const metadata = {
 }
 
 const AdminEditionRoute = async () => {
+  await requireAdminPage()
   const [t, settings, edition] = await Promise.all([
     getTranslations("admin.edition"),
     getDepartmentSettings(),
