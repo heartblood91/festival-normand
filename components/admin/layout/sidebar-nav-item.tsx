@@ -30,9 +30,18 @@ const SidebarNavItem = ({
   const t = useTranslations("admin.sidebar")
   const ref = useRef<HTMLAnchorElement>(null)
 
-  // The active page stays visible in a scrolled menu (audit P2).
+  // The active page stays visible in a scrolled menu (audit P2). Scrolling the menu itself,
+  // not scrollIntoView, which moves the browser's Tab starting point past the skip link.
   useEffect(() => {
-    if (active) ref.current?.scrollIntoView({ block: "nearest" })
+    const item = ref.current
+    const menu = item?.closest("nav")
+    if (!active || !item || !menu) return
+    const top = item.getBoundingClientRect().top - menu.getBoundingClientRect().top + menu.scrollTop
+    const bottom = top + item.offsetHeight
+    if (top < menu.scrollTop) menu.scrollTop = top
+    else if (bottom > menu.scrollTop + menu.clientHeight) {
+      menu.scrollTop = bottom - menu.clientHeight
+    }
   }, [active])
 
   return (
