@@ -103,7 +103,7 @@ describe("proposeAltText", () => {
     })
     const [messages, options] = mockChat.mock.calls[0]
     expect(messages[1].content).toEqual([
-      { type: "text", text: "Contexte de la page : Veillée à l'abbaye de Lessay" },
+      { type: "text", text: "Contexte de la page :\nVeillée à l'abbaye de Lessay" },
       { type: "image_url", image_url: { url: "/media/content-1-abc.webp" } },
     ])
     expect(options).toMatchObject({ feature: "alt-text", userId: "u", json: true })

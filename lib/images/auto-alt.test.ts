@@ -76,8 +76,12 @@ describe("fillEventAlts", () => {
     expect(mockGenerate).toHaveBeenNthCalledWith(
       1,
       "/media/cover.webp",
-      "Illumination de l'abbaye — Abbaye aux Hommes — Caen",
+      "Événement : Illumination de l'abbaye\nLieu : Abbaye aux Hommes\nCommune : Caen",
       expect.objectContaining({ eventId: "e1", userId: "u1" })
+    )
+    // A photo keeps its caption and the event's context.
+    expect(mockGenerate.mock.calls[1][1]).toBe(
+      "Légende de la photo : La nef\nÉvénement : Illumination de l'abbaye\nLieu : Abbaye aux Hommes\nCommune : Caen"
     )
     // The write only lands while the cover is the same and its alt still blank.
     expect(mockPrisma.event.updateMany).toHaveBeenCalledWith({
