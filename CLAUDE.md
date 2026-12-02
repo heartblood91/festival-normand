@@ -74,12 +74,12 @@ Public site (night palette, tokens in `app/globals.css`):
 ai-publish,translate,registration-links,recovery,text-correction,surveys,gallery,reviews,community,
 site-settings,quality,quality-agent,tourinsoft-changes}.ts`) call `requireRole("EDITOR")`
   first — `"use server"` exposes them as public HTTP endpoints, so the guard is
-  the real authorization boundary (middleware only protects page navigation).
+  the real authorization boundary (the proxy, `proxy.ts`, only protects page navigation).
   `lib/actions/users.ts` requires `ADMIN`. Keep this invariant when adding new
   admin actions.
 - `lib/actions/survey-submit.ts` is intentionally public (anonymous visitor answers):
   honeypot, published-only, in-memory rate limit. `app/api/admin/surveys/[id]/export`
-  checks `getAuthenticatedUser()` itself because middleware skips `/api`.
+  checks `getAuthenticatedUser()` itself because the proxy skips `/api`.
 - `lib/actions/home-map.ts` and `lib/actions/travel-book.ts` are public visitor actions: they
   only read published events (`publicEventWhere`).
 - `lib/actions/review-submit.ts` is public too (visitor reviews): honeypot, rate limit,
@@ -127,11 +127,11 @@ site-settings,quality,quality-agent,tourinsoft-changes}.ts`) call `requireRole("
   link); accounts only come from an admin invitation (`lib/actions/users.ts`, crypto tokens).
   Magic links are only mailed to existing users, with the same answer for unknown addresses.
   A password reset revokes the other sessions. better-auth rate-limits on `x-pel-client-ip`,
-  which `app/api/auth/[...all]/route.ts` sets from the proxy's last X-Forwarded-For hop
+  which `app/api/auth/[...all]/route.ts` sets from the reverse proxy's last X-Forwarded-For hop
   (`lib/auth-client-ip.ts`, also used by `clientKey`): a client-sent value is dropped.
   Post-login redirects go through `lib/utils/safe-callback.ts` (same-site paths only).
 - Admin pages that read data themselves (edition, inscription, previews) call
-  `requireAdminPage()` (`lib/rbac.ts`) first: middleware only checks that a session cookie
+  `requireAdminPage()` (`lib/rbac.ts`) first: `proxy.ts` only checks that a session cookie
   exists, and a forged cookie must not render them.
 - Editor and imported HTML is rendered by `components/news/markdown-content.tsx` through
   `rehype-raw` then `rehype-sanitize` (allowlist schema); embedded iframes are sandboxed.
