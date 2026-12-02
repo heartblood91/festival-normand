@@ -104,6 +104,8 @@ test.describe("motion: allowed", () => {
       "The map did not load (no Mapbox access)"
     )
     const dot = marker.locator("span").first()
+    // The map was opened with a click: back to the keyboard so focus shows as it would.
+    await page.keyboard.press("Tab")
     await marker.focus()
     await expect.poll(() => dot.evaluate((e) => getComputedStyle(e).transform)).not.toBe("none")
     await expect

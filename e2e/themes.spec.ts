@@ -32,18 +32,16 @@ test.describe("Themes", () => {
     ).toBeVisible()
     const events = await page.getByRole("main").getByRole("heading", { level: 3 }).count()
 
-    // Never an empty block: the home section exists only when the page lists events.
+    // Never an empty line: the programme names the theme only when its page lists events.
     await page.goto("/fr")
-    const section = page.getByRole("region", { name: "Millénaire de Guillaume le Conquérant" })
+    const line = page
+      .getByRole("main")
+      .getByRole("link", { name: "Millénaire de Guillaume le Conquérant", exact: true })
     if (events > 0) {
-      await expect(section).toBeVisible()
-      await expect(section.locator('img[src="/themes/millennium-marker.svg"]')).toBeVisible()
-      await expect(section.getByRole("link", { name: "Voir les événements" })).toHaveAttribute(
-        "href",
-        "/fr/thematique/millennium"
-      )
+      await expect(line).toBeVisible()
+      await expect(line).toHaveAttribute("href", "/fr/thematique/millennium")
     } else {
-      await expect(section).toHaveCount(0)
+      await expect(line).toHaveCount(0)
       await expect(page.getByText("Les lieux participants seront annoncés")).toHaveCount(0)
     }
 

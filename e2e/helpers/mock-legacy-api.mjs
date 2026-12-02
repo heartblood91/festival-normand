@@ -5,13 +5,14 @@
 //   node e2e/helpers/mock-legacy-api.mjs [port]
 //
 // Two 2026 sites at the chapel of e2e/recovery.spec.ts: a visit the matcher takes
-// for the spec's local event, and a concert at the same place it must not.
+// for the spec's local event, and a concert at the same place it must not. Filler
+// sites elsewhere push the list past one batch.
 import { createServer } from "node:http"
-import { LEGACY_PLACE, LEGACY_SITES } from "./mock-answers.mjs"
+import { LEGACY_FILLER_SITES, LEGACY_PLACE, LEGACY_SITES } from "./mock-answers.mjs"
 
 const port = Number(process.argv[2] ?? 4012)
 
-const record = ({ id, title, category }) => ({
+const record = ({ id, title, category, place = LEGACY_PLACE }) => ({
   id: `mock-${id}`,
   status: "published",
   title,
@@ -28,13 +29,13 @@ const record = ({ id, title, category }) => ({
     },
   ],
   lieu_principaux: [
-    { Lieuprincipal: LEGACY_PLACE.city.toUpperCase(), Adresse1: "Chapelle", Codepostal: "50270" },
+    { Lieuprincipal: place.city.toUpperCase(), Adresse1: "Chapelle", Codepostal: "50270" },
   ],
   organismes: [],
   // Contacts as the old site holds them: a bare domain and two emails.
   contacts: [{ mail: "a@example.org; b@example.org", web: "example.org", tel: null }],
   tarifs: [{ Intituletarifs: "Gratuit" }],
-  geo: { type: "Point", coordinates: [LEGACY_PLACE.longitude, LEGACY_PLACE.latitude] },
+  geo: { type: "Point", coordinates: [place.longitude, place.latitude] },
   photos: [],
   syndic_object_id: id,
 })
@@ -51,7 +52,7 @@ createServer((request, response) => {
     return
   }
   const offset = Number(url.searchParams.get("offset") ?? 0)
-  const data = offset === 0 ? LEGACY_SITES.map(record) : []
+  const data = offset === 0 ? [...LEGACY_SITES, ...LEGACY_FILLER_SITES].map(record) : []
   response.writeHead(200, { "content-type": "application/json" })
   response.end(JSON.stringify({ data }))
 }).listen(port, "127.0.0.1")

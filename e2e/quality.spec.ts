@@ -41,6 +41,8 @@ test.describe("Content quality checks", () => {
     test.setTimeout(120_000)
     await page.goto("/fr/admin/qualite")
     await expect(page.getByRole("heading", { level: 1, name: "Qualité des fiches" })).toBeVisible()
+    // A click before hydration is lost under the load of a full run.
+    await page.waitForLoadState("networkidle")
     await page.getByRole("button", { name: "Relancer l'analyse" }).click()
     await expect(
       page.getByText(/^Analyse terminée : \d+ signalements sur \d+ événements\.$/)

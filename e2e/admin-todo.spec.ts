@@ -122,13 +122,15 @@ test.describe("Admin « À traiter »", () => {
     test.skip(!hasDatabase(), "Needs DATABASE_URL to scope the local editor")
     await scopeLocalEditor(credentials?.email ?? "")
     const orne = await insertReview(await publishedEventOf("ORNE"), `${AUTHOR} Orne`)
-    const manche = await insertReview(await publishedEventOf("MANCHE"), `${AUTHOR} Manche`)
+    // Not the Manche author of the filter test, which runs in parallel.
+    const outOfScope = `${AUTHOR} Manche hors périmètre`
+    const manche = await insertReview(await publishedEventOf("MANCHE"), outOfScope)
     try {
       await loginAsLocalEditor(page)
       // The Manche filter of another session does not widen a local editor's scope.
       await page.goto("/fr/admin?departement=50")
       await expect(publishButton(page, `${AUTHOR} Orne`)).toBeVisible()
-      await expect(publishButton(page, `${AUTHOR} Manche`)).toHaveCount(0)
+      await expect(publishButton(page, outOfScope)).toHaveCount(0)
       await expect(page.getByRole("navigation", { name: "Département" })).toHaveCount(0)
       await expect(page.getByRole("region", { name: "Correction des textes importés" })).toHaveCount(
         0

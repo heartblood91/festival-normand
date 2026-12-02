@@ -37,6 +37,9 @@ const deleteThemeIfPresent = async (page: Page, name = THEME.name) => {
 }
 
 const CMS_THEME = { name: "Atelier bandeau e2e", slug: "atelier-bandeau-e2e" }
+// The home programme names each home theme in one line, linked to its page.
+const homeThemeLink = (page: Page) =>
+  page.getByRole("main").getByRole("link", { name: CMS_THEME.name, exact: true })
 const RIBBON = { title: "Mille ans e2e", dates: "MXXVII", cta: "Découvrir le millénaire e2e" }
 const comet = (page: Page) => page.locator("[data-millennium-comet]")
 
@@ -202,8 +205,8 @@ test.describe("Millennium skin", () => {
           "href",
           `/fr/thematique/${CMS_THEME.slug}`
         )
-        // No event yet: the theme has no home section at all.
-        await expect(page.getByRole("region", { name: CMS_THEME.name })).toHaveCount(0)
+        // No event yet: the programme does not name the theme.
+        await expect(homeThemeLink(page)).toHaveCount(0)
         await page.goto("/en")
         await expect(
           page
@@ -241,9 +244,7 @@ test.describe("Millennium skin", () => {
         await expect(page).toHaveURL(/\/admin\/themes$/, { timeout: 15_000 })
 
         await page.goto("/fr")
-        const section = page.getByRole("region", { name: CMS_THEME.name })
-        await expect(section).toBeVisible()
-        await expect(section.getByRole("link", { name: "Voir les événements" })).toHaveAttribute(
+        await expect(homeThemeLink(page)).toHaveAttribute(
           "href",
           `/fr/thematique/${CMS_THEME.slug}`
         )

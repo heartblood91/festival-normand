@@ -60,8 +60,11 @@ test.describe("Admin event lists", () => {
     await page.goto("/fr/admin/events?when=upcoming&sort=title")
     const upcoming = await rowTitles(page)
     expect(upcoming.length).toBeGreaterThan(0)
+    // Postgres sorts with the OS collation, which skips apostrophes and spaces.
     expect(upcoming).toEqual(
-      [...upcoming].sort((a, b) => a.localeCompare(b, "fr", { sensitivity: "base" }))
+      [...upcoming].sort((a, b) =>
+        a.localeCompare(b, "fr", { sensitivity: "base", ignorePunctuation: true })
+      )
     )
 
     await page.goto("/fr/admin/events?when=past")

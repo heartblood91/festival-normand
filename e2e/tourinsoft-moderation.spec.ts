@@ -8,7 +8,7 @@ import { MOCK_ALT } from "./helpers/mock-answers.mjs"
 
 // Needs the app and the sync to use e2e/helpers/mock-openrouter.mjs: the alt
 // texts are its fixed answer. Feed photos are the app's own seed images.
-const BASE_URL = process.env.BASE_URL || "http://localhost:3010"
+const BASE_URL = process.env.BASE_URL || `http://127.0.0.1:${process.env.E2E_PORT ?? 3010}`
 const OFFERS_DIR = "test-results/tourinsoft-offers"
 
 type Offer = Record<string, unknown> & { SyndicObjectID: string }

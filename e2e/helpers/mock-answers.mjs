@@ -27,3 +27,16 @@ export const LEGACY_SITES = [
     category: "Animation",
   },
 ]
+
+// More sites than one recovery batch (20) holds, each alone at its own place, so the
+// list always exceeds the cap. Their ids never match a seeded event.
+export const LEGACY_FILLER_SITES = Array.from({ length: 22 }, (_, index) => ({
+  id: `E2ELEGFILLER${String(index + 1).padStart(2, "0")}`,
+  title: `Lanterne témoin numéro ${index + 1}`,
+  category: "Illumination",
+  place: {
+    city: `Hameau Témoin ${index + 1}`,
+    latitude: 48.95 + index * 0.01,
+    longitude: -0.9,
+  },
+}))

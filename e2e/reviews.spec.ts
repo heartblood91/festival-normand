@@ -4,6 +4,7 @@ import { editorCredentials, loginAsEditor, MISSING_EDITOR } from "./helpers/admi
 import { hasDatabase, query } from "./helpers/db"
 import { createEvent, deleteEvents } from "./helpers/event-fixture"
 import { REVIEW_MARKERS } from "./helpers/mock-answers.mjs"
+import { runTag, visitorHeaders } from "./helpers/visitor"
 
 const blockingViolations = async (page: Page) =>
   (
@@ -129,10 +130,10 @@ test.describe("Visitor reviews", () => {
 
     test("a review appears only once an editor publishes it", async ({ page, browser }) => {
       test.setTimeout(120_000)
-      const author = `Visiteur e2e ${Date.now()}`
+      const author = `Visiteur e2e ${runTag()}`
       const comment = "Une soirée magique, les façades illuminées étaient superbes."
 
-      const visitor = await browser.newPage()
+      const visitor = await browser.newPage({ extraHTTPHeaders: visitorHeaders() })
       try {
         await visitor.goto(events.open.url)
         const form = visitor.getByRole("form", { name: "Donner mon avis" })
@@ -177,7 +178,7 @@ test.describe("Visitor reviews", () => {
     )
     test.skip(!editorCredentials(), MISSING_EDITOR)
 
-    const run = Date.now()
+    const run = runTag()
     const authors = {
       clear: `Clair e2e ${run}`,
       spam: `Promo e2e ${run}`,
@@ -188,10 +189,7 @@ test.describe("Visitor reviews", () => {
       browser,
     }) => {
       test.setTimeout(120_000)
-      // A documentation address per run, so the visitor rate limit stays as in production.
-      const visitor = await browser.newPage({
-        extraHTTPHeaders: { "x-forwarded-for": `192.0.2.${run % 250}` },
-      })
+      const visitor = await browser.newPage({ extraHTTPHeaders: visitorHeaders() })
       const submit = async (author: string, comment: string) => {
         await visitor.goto(events.open.url)
         const form = visitor.getByRole("form", { name: "Donner mon avis" })
