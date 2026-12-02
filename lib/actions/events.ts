@@ -444,13 +444,14 @@ export const unpublishEvents = async (ids: string[]): Promise<EventActionResult>
 
     const events = await prisma.event.findMany({
       where: { id: { in: ids }, published: true },
-      select: { slug: true },
+      select: { id: true, slug: true },
     })
     const { count } = await prisma.event.updateMany({
-      where: { id: { in: ids }, published: true },
+      where: { id: { in: events.map((event) => event.id) }, published: true },
       data: { published: false, unpublishedAt: new Date() },
     })
-    await markHumanAction(ids)
+    // Events already offline are left alone: nothing was done to them.
+    await markHumanAction(events.map((event) => event.id))
 
     revalidateEvents(events.map((event) => event.slug))
 
@@ -587,14 +588,15 @@ export const setEventsFeatured = async (
     if (!ids.length) return { success: false, message: "Aucun événement sélectionné." }
 
     const events = await prisma.event.findMany({
-      where: { id: { in: ids } },
-      select: { slug: true },
+      where: { id: { in: ids }, featured: !featured },
+      select: { id: true, slug: true },
     })
+    const changedIds = events.map((event) => event.id)
     const { count } = await prisma.event.updateMany({
-      where: { id: { in: ids } },
+      where: { id: { in: changedIds } },
       data: { featured },
     })
-    await markHumanAction(ids)
+    await markHumanAction(changedIds)
     revalidateEvents(events.map((event) => event.slug))
 
     return {

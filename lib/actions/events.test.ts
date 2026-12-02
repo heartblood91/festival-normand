@@ -444,17 +444,25 @@ describe("unpublishEvents", () => {
   })
 
   it("unpublishes the published events among the selection, keeping every row", async () => {
-    mockPrisma.event.findMany.mockResolvedValue([{ slug: "a" }, { slug: "b" }])
+    mockPrisma.event.findMany.mockResolvedValue([
+      { id: "1", slug: "a" },
+      { id: "2", slug: "b" },
+    ])
     mockPrisma.event.updateMany.mockResolvedValue({ count: 2 })
 
     const result = await unpublishEvents(["1", "2", "3"])
 
     expect(result).toEqual({ success: true, message: "2 événements dépubliés." })
-    expect(mockPrisma.event.updateMany).toHaveBeenCalledWith({
+    expect(mockPrisma.event.findMany).toHaveBeenCalledWith({
       where: { id: { in: ["1", "2", "3"] }, published: true },
+      select: { id: true, slug: true },
+    })
+    expect(mockPrisma.event.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ["1", "2"] }, published: true },
       data: { published: false, unpublishedAt: expect.any(Date) },
     })
-    expect(mockMarkHuman).toHaveBeenCalledWith(["1", "2", "3"])
+    // "3" was already unpublished: it is not marked as touched by hand.
+    expect(mockMarkHuman).toHaveBeenCalledWith(["1", "2"])
   })
 
   it("refuses an empty selection", async () => {
@@ -550,11 +558,19 @@ describe("setEventsFeatured", () => {
   })
 
   it("features or unfeatures the selection", async () => {
-    mockPrisma.event.findMany.mockResolvedValue([{ slug: "a" }])
+    mockPrisma.event.findMany.mockResolvedValue([
+      { id: "1", slug: "a" },
+      { id: "2", slug: "b" },
+    ])
     mockPrisma.event.updateMany.mockResolvedValue({ count: 2 })
 
-    const result = await setEventsFeatured(["1", "2"], true)
+    const result = await setEventsFeatured(["1", "2", "3"], true)
 
+    // "3" is already featured: only the events that change are written and marked.
+    expect(mockPrisma.event.findMany).toHaveBeenCalledWith({
+      where: { id: { in: ["1", "2", "3"] }, featured: false },
+      select: { id: true, slug: true },
+    })
     expect(mockPrisma.event.updateMany).toHaveBeenCalledWith({
       where: { id: { in: ["1", "2"] } },
       data: { featured: true },
