@@ -26,7 +26,7 @@ const ORNE = "https://cdt61.tourinsoft.com/questionnaire-web/a/b/add.aspx"
 describe("updateRegistrationLinks", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockRequireRole.mockResolvedValue({ id: "u1", role: "EDITOR" })
+    mockRequireRole.mockResolvedValue({ id: "u1", role: "EDITOR", departments: [] })
     mockPrisma.$transaction.mockResolvedValue([])
   })
 

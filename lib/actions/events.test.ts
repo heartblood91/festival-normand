@@ -720,19 +720,19 @@ describe("getAdminEventById", () => {
 
   it("returns event by id", async () => {
     const mockEvent = { id: "test-id", titleFr: "Test Event" }
-    mockPrisma.event.findUnique.mockResolvedValue(mockEvent)
+    mockPrisma.event.findFirst.mockResolvedValue(mockEvent)
 
     const result = await getAdminEventById("test-id")
 
     expect(result).toEqual(mockEvent)
-    expect(mockPrisma.event.findUnique).toHaveBeenCalledWith({
+    expect(mockPrisma.event.findFirst).toHaveBeenCalledWith({
       where: { id: "test-id" },
       include: { themes: { select: { id: true } } },
     })
   })
 
   it("returns null for non-existent event", async () => {
-    mockPrisma.event.findUnique.mockResolvedValue(null)
+    mockPrisma.event.findFirst.mockResolvedValue(null)
 
     const result = await getAdminEventById("non-existent")
 
@@ -774,5 +774,90 @@ describe("auth guards", () => {
 
     await expect(getAdminEvents()).rejects.toThrow("Unauthorized")
     expect(mockPrisma.event.findMany).not.toHaveBeenCalled()
+  })
+})
+
+describe("local editor scope", () => {
+  const localEditor = {
+    id: "local-1",
+    name: "Camille",
+    email: "camille@test.fr",
+    role: "EDITOR",
+    departments: ["CALVADOS"],
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockRequireRole.mockResolvedValueOnce(localEditor)
+  })
+
+  it("lists only the events of the editor's departments", async () => {
+    mockPrisma.event.count.mockResolvedValue(0)
+    mockPrisma.event.findMany.mockResolvedValue([])
+
+    await getAdminEvents({ department: "EURE" })
+
+    expect(mockPrisma.event.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { AND: [{ department: "EURE" }, { department: { in: ["CALVADOS"] } }] },
+      })
+    )
+  })
+
+  it("does not open an event of another department", async () => {
+    mockPrisma.event.findFirst.mockResolvedValue(null)
+
+    await getAdminEventById("eure-event")
+
+    expect(mockPrisma.event.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "eure-event", department: { in: ["CALVADOS"] } } })
+    )
+  })
+
+  it("refuses to create an event in another department", async () => {
+    const result = await createEvent(createFormData({ ...validEventData, department: "EURE" }))
+
+    expect(result.success).toBe(false)
+    expect(result.errors?.department).toBeDefined()
+    expect(mockPrisma.event.create).not.toHaveBeenCalled()
+  })
+
+  it("refuses a crafted update of an event of another department", async () => {
+    // One of the requested events is outside CALVADOS.
+    mockPrisma.event.count.mockResolvedValue(1)
+
+    const result = await updateEvent("eure-event", createFormData(validEventData))
+
+    expect(result).toEqual({ success: false, message: expect.stringContaining("refusée") })
+    expect(mockPrisma.event.count).toHaveBeenCalledWith({
+      where: { id: { in: ["eure-event"] }, department: { notIn: ["CALVADOS"] } },
+    })
+    expect(mockPrisma.event.update).not.toHaveBeenCalled()
+  })
+
+  it("refuses to move one of its events to another department", async () => {
+    mockPrisma.event.count.mockResolvedValue(0)
+
+    const result = await updateEvent(
+      "calvados-event",
+      createFormData({ ...validEventData, department: "EURE" })
+    )
+
+    expect(result.success).toBe(false)
+    expect(mockPrisma.event.update).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ["unpublishEvents", () => unpublishEvents(["calvados-event", "eure-event"])],
+    ["publishEvents", () => publishEvents(["eure-event"])],
+    ["setEventsFeatured", () => setEventsFeatured(["eure-event"], true)],
+    ["setEventsPricingType", () => setEventsPricingType(["eure-event"], "FREE")],
+  ])("refuses a crafted %s on another department", async (_, run) => {
+    mockPrisma.event.count.mockResolvedValue(1)
+
+    const result = await run()
+
+    expect(result.success).toBe(false)
+    expect(mockPrisma.event.updateMany).not.toHaveBeenCalled()
   })
 })

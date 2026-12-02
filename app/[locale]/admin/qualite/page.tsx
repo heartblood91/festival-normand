@@ -170,6 +170,7 @@ const AdminQualityRoute = async ({ searchParams }: Props) => {
       missingAlts={missingAlts}
       rules={RULES}
       query={query}
+      matching={state === "open" && code ? { severity, code, department, published } : null}
       tabs={
         <QualityViewTabs
           current="signalements"

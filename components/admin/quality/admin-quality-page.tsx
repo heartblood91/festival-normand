@@ -11,11 +11,13 @@ import { DismissDialog } from "@/components/admin/quality/dismiss-dialog"
 import { SeverityBadge } from "@/components/admin/quality/severity-badge"
 import {
   applyQualitySuggestions,
+  applyQualitySuggestionsMatching,
   dismissQualityIssues,
   generateMissingAlts,
   rescanQuality,
   restoreQualityIssues,
   type QualityActionResult,
+  type QualityFilters,
   type QualityOverview,
   type QualityOverviewIssue,
 } from "@/lib/actions/quality"
@@ -53,6 +55,8 @@ type AdminQualityPageProps = {
   missingAlts: MissingAltSummary
   rules: { code: string; labelFr: string; severity: QualitySeverityValue }[]
   query: QualityQuery
+  /** The open-issue filters of one rule, for "fix them all"; null without a rule filter. */
+  matching: Omit<QualityFilters, "page" | "state"> | null
   tabs: React.ReactNode
 }
 
@@ -121,6 +125,7 @@ export const AdminQualityPage = ({
   missingAlts,
   rules,
   query,
+  matching,
   tabs,
 }: AdminQualityPageProps) => {
   const router = useRouter()
@@ -139,6 +144,9 @@ export const AdminQualityPage = ({
   const openChosen = chosen.filter((issue) => !issue.dismissedAt)
   const dismissedChosen = chosen.filter((issue) => issue.dismissedAt)
   const fixableChosen = chosen.filter(canApply)
+  // One rule spread over several pages: its fixes can be applied in one go.
+  const fixAllCount = matching && totalPages > 1 && issues.some(canApply) ? total : 0
+  const [confirmFixAll, setConfirmFixAll] = useState(false)
   const hasPricingIssues = issues.some((issue) => issue.field === "pricingType")
   const pricingEventIds = [
     ...new Set(
@@ -443,6 +451,29 @@ export const AdminQualityPage = ({
                 Appliquer les corrections
                 {fixableChosen.length ? ` (${fixableChosen.length})` : ""}
               </Button>
+              {fixAllCount > 0 && matching && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={confirmFixAll ? "default" : "outline"}
+                  className="min-h-11"
+                  disabled={busy}
+                  onClick={() => {
+                    if (!confirmFixAll) {
+                      setConfirmFixAll(true)
+                      return
+                    }
+                    setConfirmFixAll(false)
+                    void run(() => applyQualitySuggestionsMatching(matching))
+                  }}
+                  onBlur={() => setConfirmFixAll(false)}
+                >
+                  <Wand2 className="mr-2 size-4" aria-hidden="true" />
+                  {confirmFixAll
+                    ? `Confirmer : corriger ${plural(fixAllCount, "signalement")}`
+                    : `Corriger les ${fixAllCount} (toutes les pages)`}
+                </Button>
+              )}
               <Button
                 type="button"
                 size="sm"

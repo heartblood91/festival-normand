@@ -1,13 +1,15 @@
 import { headers } from "next/headers"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
-import type { Role } from "@prisma/client"
+import type { Department, Role } from "@prisma/client"
 
 export type AuthenticatedUser = {
   id: string
   name: string
   email: string
   role: Role
+  /** Empty for a national editor or an admin; the departments of a local editor. */
+  departments: Department[]
 }
 
 /**
@@ -23,7 +25,7 @@ export const getAuthenticatedUser = async (): Promise<AuthenticatedUser | null> 
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, name: true, email: true, role: true },
+    select: { id: true, name: true, email: true, role: true, departments: true },
   })
 
   return user

@@ -40,7 +40,7 @@ const valid = {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  mockRequireRole.mockResolvedValue({ id: "u1", role: "EDITOR" })
+  mockRequireRole.mockResolvedValue({ id: "u1", role: "EDITOR", departments: [] })
 })
 
 describe("theme actions", () => {

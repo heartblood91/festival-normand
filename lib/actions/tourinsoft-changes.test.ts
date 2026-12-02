@@ -18,7 +18,7 @@ import { getEventTourinsoftChanges, resolveTourinsoftChangesAction } from "./tou
 
 beforeEach(() => {
   vi.clearAllMocks()
-  mockRequireRole.mockResolvedValue({ id: "u1", name: "Camille", role: "EDITOR" })
+  mockRequireRole.mockResolvedValue({ id: "u1", name: "Camille", role: "EDITOR", departments: [] })
   mockResolve.mockResolvedValue({
     count: 1,
     events: new Map([["e1", { slug: "canon", published: true }]]),

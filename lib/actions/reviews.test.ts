@@ -20,7 +20,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.stubEnv("AI_PROVIDER", "openrouter")
   vi.stubEnv("OPENROUTER_API_KEY", "test-key")
-  mockRequireRole.mockResolvedValue({ id: "u1", role: "EDITOR" })
+  mockRequireRole.mockResolvedValue({ id: "u1", role: "EDITOR", departments: [] })
   mockPrisma.eventReview.update.mockResolvedValue({ event: { slug: "chateau-canon" } })
   mockPrisma.eventReview.delete.mockResolvedValue({ event: { slug: "chateau-canon" } })
 })

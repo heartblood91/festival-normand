@@ -35,7 +35,7 @@ const valid = {
 describe("updatePassPatrimoineSettings", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockRequireRole.mockResolvedValue({ id: "u1", role: "EDITOR" })
+    mockRequireRole.mockResolvedValue({ id: "u1", role: "EDITOR", departments: [] })
     mockPrisma.siteSetting.upsert.mockResolvedValue({})
   })
 

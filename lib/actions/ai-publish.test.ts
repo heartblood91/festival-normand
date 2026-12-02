@@ -32,7 +32,7 @@ const enableAi = () => {
 
 describe("getAiAvailability", () => {
   beforeEach(() => {
-    mockRequireRole.mockReset().mockResolvedValue({ id: "u", role: "EDITOR" })
+    mockRequireRole.mockReset().mockResolvedValue({ id: "u", role: "EDITOR", departments: [] })
   })
 
   afterEach(() => {
@@ -58,7 +58,7 @@ describe("getAiAvailability", () => {
 
 describe("proposeAltText", () => {
   beforeEach(() => {
-    mockRequireRole.mockReset().mockResolvedValue({ id: "u", role: "EDITOR" })
+    mockRequireRole.mockReset().mockResolvedValue({ id: "u", role: "EDITOR", departments: [] })
     mockChat.mockReset()
     enableAi()
   })

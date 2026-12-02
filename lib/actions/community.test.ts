@@ -42,7 +42,7 @@ const SITE_HTML = `<a href="https://www.facebook.com/chateau.exemple/">Facebook<
 
 beforeEach(() => {
   vi.clearAllMocks()
-  mockRequireRole.mockResolvedValue({ id: "u1", role: "EDITOR" })
+  mockRequireRole.mockResolvedValue({ id: "u1", role: "EDITOR", departments: [] })
   mockPrisma.event.findUnique.mockResolvedValue({ slug: "chateau", website: "https://chateau.fr" })
   mockPrisma.eventAssociation.findFirst.mockResolvedValue({ order: 2 })
   mockPrisma.eventAssociation.update.mockResolvedValue({ eventId: "e1" })

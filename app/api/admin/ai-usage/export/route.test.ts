@@ -24,7 +24,7 @@ describe("GET /api/admin/ai-usage/export", () => {
   })
 
   it("sends the register as an uncached CSV attachment to editors", async () => {
-    mockUser.mockResolvedValue({ id: "u", role: "EDITOR" })
+    mockUser.mockResolvedValue({ id: "u", role: "EDITOR", departments: [] })
     const response = await GET()
     expect(response.status).toBe(200)
     expect(response.headers.get("Content-Type")).toBe("text/csv; charset=utf-8")

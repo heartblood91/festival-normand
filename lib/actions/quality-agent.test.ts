@@ -48,7 +48,7 @@ import {
   startAgentRun,
 } from "./quality-agent"
 
-const editor = { id: "u1", name: "Camille", role: "EDITOR" }
+const editor = { id: "u1", name: "Camille", role: "EDITOR", departments: [] }
 const usage = { aiCalls: 1, promptTokens: 900, completionTokens: 120, costUsd: 0.0021 }
 
 beforeEach(() => {

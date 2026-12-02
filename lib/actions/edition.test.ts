@@ -23,7 +23,7 @@ const valid = { year: "2027", dateStart: "2027-05-21", dateEnd: "2027-05-23", bi
 describe("updateEdition", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockRequireRole.mockResolvedValue({ id: "u1", role: "EDITOR" })
+    mockRequireRole.mockResolvedValue({ id: "u1", role: "EDITOR", departments: [] })
     mockPrisma.edition.upsert.mockResolvedValue({})
   })
 

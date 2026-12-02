@@ -25,7 +25,7 @@ const form = (data: Record<string, string>) => {
 describe("updateDepartmentEmbargo", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockRequireRole.mockResolvedValue({ id: "u1", role: "EDITOR" })
+    mockRequireRole.mockResolvedValue({ id: "u1", role: "EDITOR", departments: [] })
     mockPrisma.departmentSetting.upsert.mockImplementation((args) => args)
     mockPrisma.$transaction.mockResolvedValue([])
   })
