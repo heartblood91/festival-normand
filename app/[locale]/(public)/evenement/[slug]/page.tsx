@@ -209,6 +209,7 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
             fill
             sizes="100vw"
             priority
+            fetchPriority="high"
             className="object-cover"
           />
           {hero.credit ? (

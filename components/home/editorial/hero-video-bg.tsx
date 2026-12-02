@@ -44,7 +44,17 @@ const HeroVideoBg = ({ src }: HeroVideoBgProps) => {
   }, [src])
 
   if (!src) {
-    return <Image src={POSTER} alt="" fill priority sizes="100vw" className={MEDIA_CLASS} />
+    return (
+      <Image
+        src={POSTER}
+        alt=""
+        fill
+        priority
+        fetchPriority="high"
+        sizes="100vw"
+        className={MEDIA_CLASS}
+      />
+    )
   }
 
   const toggle = () => {
