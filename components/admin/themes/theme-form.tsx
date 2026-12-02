@@ -240,7 +240,7 @@ export const ThemeForm = ({ theme }: ThemeFormProps) => {
             </p>
             <p className="text-muted-foreground mb-2 text-xs">
               Image carrée ou en forme d&apos;épingle, fond transparent. Sans image, les épingles
-              prennent la couleur de la thématique.
+              restent ambre comme sur toutes les cartes du site.
             </p>
             <ImageUpload value={markerImage} onChange={setMarkerImage} preset="logo" />
             <FieldError id="markerImage" messages={errors.markerImage} />

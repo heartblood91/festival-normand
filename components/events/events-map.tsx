@@ -105,7 +105,6 @@ const EventsMap = ({
             city: event.city ? formatCity(event.city) : "",
             dateStart: event.dateStart ? formatEventDate(event.dateStart, locale) : "",
             timeStart: event.timeStart?.slice(0, 5) || "",
-            pinColor: event.pin.color,
             ...(event.pin.marker && markers.has(event.pin.marker)
               ? { pinMarker: event.pin.marker }
               : {}),
@@ -153,7 +152,7 @@ const EventsMap = ({
         },
       })
 
-      // Individual markers — pins in the colour of the event's theme (amber by default)
+      // Individual markers: amber like every public map; only a theme's marker image differs
       // Amber glow under the hovered pin (feature-state, no animation)
       map.addLayer({
         id: "unclustered-halo",
@@ -174,7 +173,7 @@ const EventsMap = ({
         source: "events",
         filter: ["all", ["!", ["has", "point_count"]], ["!", ["has", "pinMarker"]]],
         paint: {
-          "circle-color": ["get", "pinColor"],
+          "circle-color": MAP_COLORS.amber,
           "circle-radius": ["case", ["boolean", ["feature-state", "hover"], false], 11, 8],
           "circle-stroke-color": MAP_COLORS.cream,
           "circle-stroke-width": 2,
