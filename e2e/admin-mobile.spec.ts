@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test"
-import { editorCredentials, loginAsEditor, MISSING_EDITOR } from "./helpers/admin"
+import { credentialsFor, editorCredentials, loginAsAdmin, loginAsEditor, MISSING_ADMIN, MISSING_EDITOR } from "./helpers/admin"
 
 const ADMIN_PAGES = [
   "/fr/admin",
@@ -114,5 +114,29 @@ test.describe("Admin on a 390px phone", () => {
     await page.mouse.move(195, 400)
     await page.mouse.wheel(0, 2000)
     await expect(save).toBeInViewport()
+  })
+})
+
+test.describe("Admin on a touch phone", () => {
+  test.skip(!credentialsFor("admin"), MISSING_ADMIN)
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test.beforeEach(async ({ page }) => {
+    await loginAsAdmin(page)
+  })
+
+  test("every button is at least 44px tall", async ({ page }) => {
+    // RGAA touch targets: the "Inviter un utilisateur" button was ~30px.
+    test.setTimeout(120_000)
+    for (const path of [...ADMIN_PAGES, "/fr/admin/users"]) {
+      await page.goto(path)
+      await page.waitForLoadState("networkidle")
+      const small = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>("[data-slot=button]")]
+          .map((button) => ({ label: button.innerText.trim() || button.getAttribute("aria-label"), height: button.getBoundingClientRect().height }))
+          .filter(({ height }) => height > 0 && height < 44)
+      )
+      expect(small, path).toEqual([])
+    }
   })
 })
