@@ -4,6 +4,7 @@ import { accessibilityDeclaration } from "@/lib/accessibility/declaration"
 import { getTranslations } from "next-intl/server"
 import { ClassicPage } from "@/components/editorial/classic-page"
 import { localeAlternates } from "@/lib/seo/alternates"
+import { ogImages } from "@/lib/seo/og-image"
 
 export const generateMetadata = async ({
   params,
@@ -21,6 +22,7 @@ export const generateMetadata = async ({
     openGraph: {
       title: `${title} — Pierres en Lumières`,
       description,
+      images: ogImages(),
     },
     alternates: localeAlternates(locale, `/accessibilite`),
   }

@@ -8,6 +8,7 @@ import { ClassicPage } from "@/components/editorial/classic-page"
 import { DepartmentRegistrationLinks } from "@/components/inscription/department-registration-links"
 import { RegistrationSteps } from "@/components/inscription/registration-steps"
 import { localeAlternates } from "@/lib/seo/alternates"
+import { ogImages } from "@/lib/seo/og-image"
 
 export const revalidate = 86400
 
@@ -31,6 +32,7 @@ export const generateMetadata = async ({
     openGraph: {
       title: `${title} — Pierres en Lumières`,
       description,
+      images: ogImages(),
     },
     alternates: localeAlternates(locale, `/inscription`),
   }

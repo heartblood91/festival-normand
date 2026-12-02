@@ -5,6 +5,7 @@ import { getPageBySlug } from "@/lib/queries/pages"
 import { PAGE_SLUG_PATTERN } from "@/lib/schemas/page"
 import { ClassicPage } from "@/components/editorial/classic-page"
 import { localeAlternates } from "@/lib/seo/alternates"
+import { ogImages } from "@/lib/seo/og-image"
 
 export const revalidate = 86400
 
@@ -28,7 +29,7 @@ export const generateMetadata = async (props: CmsPageProps): Promise<Metadata> =
   if (!page) return {}
   return {
     title: page.title,
-    openGraph: { title: `${page.title} — Pierres en Lumières` },
+    openGraph: { title: `${page.title} — Pierres en Lumières`, images: ogImages() },
     alternates: localeAlternates(locale, `/${page.slug}`),
   }
 }

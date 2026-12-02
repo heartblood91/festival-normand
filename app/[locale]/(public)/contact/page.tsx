@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/editorial/page-header"
 import { cn } from "@/lib/utils"
 import { BUTTON_SECONDARY, CONTAINER, HEADING_2, HEADING_3 } from "@/lib/ui/classes"
 import { localeAlternates } from "@/lib/seo/alternates"
+import { ogImages } from "@/lib/seo/og-image"
 
 export const generateMetadata = async ({
   params,
@@ -21,6 +22,7 @@ export const generateMetadata = async ({
     openGraph: {
       title: `${t("contact.title")} — Pierres en Lumières`,
       description: t("contact.subtitle"),
+      images: ogImages(),
     },
     alternates: localeAlternates(locale, `/contact`),
   }
