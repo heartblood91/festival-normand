@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma"
 import type { AuthenticatedUser } from "@/lib/rbac"
 import { isNationalUser, scopedDepartmentFilter } from "@/lib/department-scope"
 import { QUALITY_RULES, isQualityRuleCode } from "@/lib/quality/rules"
+import { HIGH_CONFIDENCE } from "@/lib/quality/agent/targets"
 import { getLastTourinsoftRun } from "@/lib/tourinsoft/sync"
 import { countPendingTextCorrections } from "@/lib/tourinsoft/text-correction"
 
@@ -10,9 +11,6 @@ type ScopedUser = Pick<AuthenticatedUser, "role" | "departments">
 
 /** Items shown on the page per section; the rest is behind "Tout voir". */
 export const TODO_ITEMS = 5
-
-/** Assistant suggestions at least this sure can be validated in bulk ("élevée"). */
-export const HIGH_CONFIDENCE = 0.8
 
 /** A sync older than this is reported, as it should run every night. */
 const STALE_SYNC_MS = 26 * 60 * 60 * 1000

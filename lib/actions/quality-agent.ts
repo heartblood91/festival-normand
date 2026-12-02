@@ -16,7 +16,12 @@ import {
 } from "@/lib/department-scope"
 import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
 import { acceptProposals, rejectProposals } from "@/lib/quality/agent/apply"
-import { AGENT_TARGETS, AGENT_CODES, PROPOSAL_FIELDS } from "@/lib/quality/agent/targets"
+import {
+  AGENT_TARGETS,
+  AGENT_CODES,
+  HIGH_CONFIDENCE,
+  PROPOSAL_FIELDS,
+} from "@/lib/quality/agent/targets"
 import {
   createRun,
   isRunAlive,
@@ -396,6 +401,28 @@ export const acceptProposalsAction = async (ids: string[]): Promise<AgentActionR
           ? ` ${plural(stale, "proposition périmée", "propositions périmées")} : le champ a changé depuis, relancez la recherche.`
           : ""),
     }
+  } catch (error) {
+    return failure(error)
+  }
+}
+
+/**
+ * The bulk button of "À traiter": validates the listed proposals, but only those still
+ * open with a high confidence — the server re-checks, whatever the client sends.
+ */
+export const acceptConfidentProposalsAction = async (ids: string[]): Promise<AgentActionResult> => {
+  try {
+    const user = await requireRole("EDITOR")
+    if (!validIds(ids)) return { success: false, message: "Aucune proposition sélectionnée." }
+    await requireProposalsInScope(user, ids)
+    const confident = await prisma.qualityProposal.findMany({
+      where: { id: { in: ids }, status: "PROPOSED", confidence: { gte: HIGH_CONFIDENCE } },
+      select: { id: true },
+    })
+    if (!confident.length) {
+      return { success: false, message: "Aucune proposition à confiance élevée à valider." }
+    }
+    return await acceptProposalsAction(confident.map((proposal) => proposal.id))
   } catch (error) {
     return failure(error)
   }

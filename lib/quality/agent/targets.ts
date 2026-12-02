@@ -95,9 +95,12 @@ export const formatProposalValue = (field: string, value: string | null): string
 
 export const isWebSource = (source: string) => /^https?:\/\//.test(source)
 
+/** "Élevée": the only proposals an editor may validate in bulk. */
+export const HIGH_CONFIDENCE = 0.8
+
 /** Confidence in words, for editors who do not read probabilities. */
 export const confidenceLabel = (confidence: number) =>
-  confidence >= 0.8 ? "élevée" : confidence >= 0.6 ? "moyenne" : "faible"
+  confidence >= HIGH_CONFIDENCE ? "élevée" : confidence >= 0.6 ? "moyenne" : "faible"
 
 export const NO_AI_EXPLANATION =
   "L'IA n'est pas disponible sur ce serveur : seule la liste officielle des communes est consultée pour le moment."
