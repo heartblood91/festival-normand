@@ -194,6 +194,8 @@ describe("quality actions", () => {
     })
     expect(mockMark).toHaveBeenCalledWith("e1", ["titleFr", "descriptionFr"])
     expect(mockRefresh).toHaveBeenCalledWith("e1")
+    // The English copy is translated again after the response.
+    expect(mockAfter).toHaveBeenCalledTimes(1)
   })
 
   it("leaves a spelling correction the editor's later edit made stale", async () => {

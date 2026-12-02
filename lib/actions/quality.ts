@@ -16,7 +16,7 @@ import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
 import { isSuggestionField, SEVERITIES, suggestionData } from "@/lib/quality/fields"
 import { detectIssues } from "@/lib/quality/rules"
 import { pendingSpelling } from "@/lib/quality/spelling"
-import { appliedSpellingCheck } from "@/lib/quality/spelling-review"
+import { appliedSpellingCheck, retranslateCorrectedTexts } from "@/lib/quality/spelling-review"
 import { loadQualityContext, refreshAllQuality, refreshEventQuality } from "@/lib/quality/store"
 import { markEditorEdited, markHumanAction } from "@/lib/tourinsoft/changes"
 
@@ -226,21 +226,33 @@ export const restoreQualityIssues = async (ids: string[]): Promise<QualityAction
  * edit form since their English translation must follow.
  */
 // The corrected copy replaces the French texts only while they are the ones the AI read.
-const applySpelling = async (event: Parameters<typeof pendingSpelling>[0] & { id: string }) => {
+const applySpelling = async (
+  event: Parameters<typeof pendingSpelling>[0] & { id: string },
+  userId: string
+) => {
   const corrected = pendingSpelling(event)
   if (!corrected) return false
+  const before = { titleFr: event.titleFr, descriptionFr: event.descriptionFr }
   const { count } = await prisma.event.updateMany({
-    where: { id: event.id, titleFr: event.titleFr, descriptionFr: event.descriptionFr },
+    where: { id: event.id, ...before },
     data: { ...corrected, spellingCheck: appliedSpellingCheck(corrected) },
   })
   if (!count) return false
   await markEditorEdited(event.id, ["titleFr", "descriptionFr"])
+  // The English copy was translated from the uncorrected text.
+  after(async () => {
+    try {
+      await retranslateCorrectedTexts(event.id, before, corrected, { userId })
+    } catch (error) {
+      console.error(`Retranslation of event ${event.id} failed:`, error)
+    }
+  })
   return true
 }
 
 export const applyQualitySuggestions = async (ids: string[]): Promise<QualityActionResult> => {
   try {
-    await requireRole("EDITOR")
+    const user = await requireRole("EDITOR")
     if (!validIds(ids)) return { success: false, message: "Aucun signalement sélectionné." }
     const [issues, context] = await Promise.all([
       prisma.qualityIssue.findMany({
@@ -256,7 +268,7 @@ export const applyQualitySuggestions = async (ids: string[]): Promise<QualityAct
       const current = detectIssues(event, context).find((issue) => issue.key === key)
       if (!current?.suggestion) continue
       if (key === "TEXT_SPELLING") {
-        if (!(await applySpelling(event))) continue
+        if (!(await applySpelling(event, user.id))) continue
       } else {
         if (!isSuggestionField(field) || field === "titleFr") continue
         await prisma.event.update({

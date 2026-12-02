@@ -37,6 +37,7 @@ import {
   needsPublishWizard,
 } from "@/lib/admin/publish-flow"
 import { translateMissingFields } from "@/lib/admin/translate-missing"
+import { translateMultipleFields } from "@/lib/actions/ai-publish"
 import {
   slugify,
   DEPARTMENT_OPTIONS,
@@ -280,9 +281,30 @@ export const EventForm = ({
       )
       return false
     }
+    const correctedDescription = descriptionToEditorHtml(corrected.descriptionFr)
     setTitleFr(corrected.titleFr)
-    setDescriptionFr(descriptionToEditorHtml(corrected.descriptionFr))
+    setDescriptionFr(correctedDescription)
+    // The English copy was translated from the uncorrected text.
+    const stale = {
+      ...(corrected.titleFr !== titleFr && titleEn.trim() ? { title: corrected.titleFr } : {}),
+      ...(corrected.descriptionFr !== event.descriptionFr && descriptionEn.trim()
+        ? { description: correctedDescription }
+        : {}),
+    }
+    if (Object.keys(stale).length) void retranslate(stale)
     return true
+  }
+
+  const retranslate = async (fields: Record<string, string>) => {
+    try {
+      const translated = await translateMultipleFields(fields, "fr", "en")
+      if (fields.title && translated.title) setTitleEn(translated.title)
+      if (fields.description && translated.description) setDescriptionEn(translated.description)
+      if (!translated.title && !translated.description) throw new Error("empty")
+      toast.success("Version anglaise retraduite : relisez-la avant d'enregistrer.")
+    } catch {
+      toast.error("La version anglaise n'a pas pu être retraduite : pensez à la mettre à jour.")
+    }
   }
 
   const handleSaveClick = useCallback(() => {

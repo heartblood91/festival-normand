@@ -1,7 +1,8 @@
-import { getAiStatus } from "@/lib/ai/client"
+import { getAiStatus, translateText } from "@/lib/ai/client"
 import { proofreadEditorTexts } from "@/lib/ai/spelling"
 import { prisma } from "@/lib/prisma"
 import { refreshEventQualitySafely } from "@/lib/quality/store"
+import { expirePublicDataNow } from "@/lib/revalidate-public"
 import {
   parseSpellingCheck,
   sameTexts,
@@ -71,3 +72,45 @@ export const reviewEventSpelling = async (
 /** Marks the stored correction as applied: the event now has the corrected texts. */
 export const appliedSpellingCheck = (corrected: SpellingTexts) =>
   spellingCheck(corrected, corrected)
+
+const EN_FIELD = { titleFr: "titleEn", descriptionFr: "descriptionEn" } as const
+
+/**
+ * After a spelling correction is applied, the English copy of each corrected
+ * text is translated again. Written only while the French texts are still the
+ * corrected ones; a failed translation keeps the previous English text.
+ */
+export const retranslateCorrectedTexts = async (
+  eventId: string,
+  before: SpellingTexts,
+  corrected: SpellingTexts,
+  { userId }: { userId?: string } = {}
+) => {
+  if (!getAiStatus().enabled) return false
+  const fields = (["titleFr", "descriptionFr"] as const).filter(
+    (field) => before[field] !== corrected[field] && corrected[field].trim()
+  )
+  const translations = await Promise.all(
+    fields.map(async (field) => {
+      try {
+        const text = await translateText(corrected[field], "fr", "en", { eventId, userId })
+        return text.trim() ? ([EN_FIELD[field], text.trim()] as const) : null
+      } catch (error) {
+        console.error(`Translation of corrected ${field} of event ${eventId} failed:`, error)
+        return null
+      }
+    })
+  )
+  const data = Object.fromEntries(translations.filter((entry) => entry !== null))
+  if (!Object.keys(data).length) return false
+  const { count } = await prisma.event.updateMany({
+    where: { id: eventId, titleFr: corrected.titleFr, descriptionFr: corrected.descriptionFr },
+    data,
+  })
+  if (!count) return false
+  await refreshEventQualitySafely(eventId)
+  if (!(await expirePublicDataNow("events"))) {
+    console.warn("Spelling retranslation: cached pages refresh within their revalidate window")
+  }
+  return true
+}

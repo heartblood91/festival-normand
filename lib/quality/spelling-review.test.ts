@@ -1,18 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { mockPrisma, mockProofread, mockStatus, mockRefresh } = vi.hoisted(() => ({
-  mockPrisma: { event: { findUnique: vi.fn(), updateMany: vi.fn() } },
-  mockProofread: vi.fn(),
-  mockStatus: vi.fn(),
-  mockRefresh: vi.fn(),
-}))
+const { mockPrisma, mockProofread, mockStatus, mockRefresh, mockTranslate, mockExpire } =
+  vi.hoisted(() => ({
+    mockPrisma: { event: { findUnique: vi.fn(), updateMany: vi.fn() } },
+    mockProofread: vi.fn(),
+    mockStatus: vi.fn(),
+    mockRefresh: vi.fn(),
+    mockTranslate: vi.fn(),
+    mockExpire: vi.fn(),
+  }))
 
 vi.mock("@/lib/prisma", () => ({ prisma: mockPrisma }))
 vi.mock("@/lib/ai/spelling", () => ({ proofreadEditorTexts: mockProofread }))
-vi.mock("@/lib/ai/client", () => ({ getAiStatus: mockStatus }))
+vi.mock("@/lib/ai/client", () => ({ getAiStatus: mockStatus, translateText: mockTranslate }))
 vi.mock("@/lib/quality/store", () => ({ refreshEventQualitySafely: mockRefresh }))
+vi.mock("@/lib/revalidate-public", () => ({ expirePublicDataNow: mockExpire }))
 
-import { reviewEventSpelling } from "./spelling-review"
+import { retranslateCorrectedTexts, reviewEventSpelling } from "./spelling-review"
 
 const texts = { titleFr: "Le chateau illuminé", descriptionFr: "<p>Une soirée.</p>" }
 const corrected = { ...texts, titleFr: "Le château illuminé" }
@@ -87,5 +91,40 @@ describe("reviewEventSpelling", () => {
 
     expect(await reviewEventSpelling("e1")).toBe("ai-disabled")
     expect(mockPrisma.event.findUnique).not.toHaveBeenCalled()
+  })
+})
+
+describe("retranslateCorrectedTexts", () => {
+  it("translates again only the corrected texts, while they are still on the event", async () => {
+    mockTranslate.mockResolvedValue("The illuminated castle")
+    mockExpire.mockResolvedValue(true)
+
+    expect(await retranslateCorrectedTexts("e1", texts, corrected, { userId: "u1" })).toBe(true)
+
+    expect(mockTranslate).toHaveBeenCalledTimes(1)
+    expect(mockTranslate).toHaveBeenCalledWith("Le château illuminé", "fr", "en", {
+      eventId: "e1",
+      userId: "u1",
+    })
+    expect(mockPrisma.event.updateMany).toHaveBeenCalledWith({
+      where: { id: "e1", ...corrected },
+      data: { titleEn: "The illuminated castle" },
+    })
+    expect(mockExpire).toHaveBeenCalledWith("events")
+  })
+
+  it("keeps the English text when the translation fails", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {})
+    mockTranslate.mockRejectedValue(new Error("timeout"))
+
+    expect(await retranslateCorrectedTexts("e1", texts, corrected)).toBe(false)
+    expect(mockPrisma.event.updateMany).not.toHaveBeenCalled()
+    error.mockRestore()
+  })
+
+  it("does nothing without AI", async () => {
+    mockStatus.mockReturnValue({ enabled: false })
+    expect(await retranslateCorrectedTexts("e1", texts, corrected)).toBe(false)
+    expect(mockTranslate).not.toHaveBeenCalled()
   })
 })
