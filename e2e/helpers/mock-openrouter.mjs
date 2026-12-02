@@ -83,6 +83,11 @@ const ANSWER = {
 }
 
 createServer((request, response) => {
+  // Readiness probe of the Playwright webServer entry.
+  if (request.method === "GET" && request.url === "/health") {
+    response.writeHead(200).end("ok")
+    return
+  }
   if (request.method !== "POST" || !request.url?.endsWith("/chat/completions")) {
     response.writeHead(404).end()
     return

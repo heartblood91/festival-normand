@@ -40,6 +40,11 @@ const record = ({ id, title, category }) => ({
 })
 
 createServer((request, response) => {
+  // Readiness probe of the Playwright webServer entry.
+  if (request.method === "GET" && request.url === "/health") {
+    response.writeHead(200).end("ok")
+    return
+  }
   const url = new URL(request.url ?? "/", "http://localhost")
   if (request.method !== "GET" || url.pathname !== "/items/evenements") {
     response.writeHead(404).end()

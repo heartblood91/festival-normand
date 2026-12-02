@@ -1,6 +1,6 @@
-import { existsSync, mkdirSync, readFileSync } from "node:fs"
+import { existsSync, mkdirSync, readFileSync, renameSync } from "node:fs"
 import { dirname } from "node:path"
-import { expect, type Page } from "@playwright/test"
+import { expect, test, type Cookie, type Page } from "@playwright/test"
 
 export type Account = "editor" | "admin" | "localEditor"
 
@@ -52,21 +52,37 @@ export const signIn = async (page: Page, account: Account) => {
   }
 }
 
+/** Reads a saved session; null when it is missing or still being written. */
+const savedCookies = (file: string) => {
+  if (!existsSync(file)) return null
+  try {
+    return JSON.parse(readFileSync(file, "utf8")).cookies as Cookie[]
+  } catch {
+    return null
+  }
+}
+
 /**
- * Reuses the session saved by e2e/global-setup.ts; signs in again only when it
- * is missing or expired.
+ * Reuses the session saved by e2e/auth.setup.ts. When it no longer works, the
+ * worker signs in again and keeps that session in a file of its own, written
+ * whole (temp file then rename), so parallel workers never read a half-written one.
  */
 const loginAs = async (page: Page, account: Account) => {
   const { session } = ACCOUNTS[account]
-  if (existsSync(session)) {
-    const { cookies } = JSON.parse(readFileSync(session, "utf8"))
+  const workerSession = session.replace(/\.json$/, `-worker-${test.info().parallelIndex}.json`)
+  for (const file of [workerSession, session]) {
+    const cookies = savedCookies(file)
+    if (!cookies) continue
     await page.context().addCookies(cookies)
     await page.goto("/fr/admin")
     if (!new URL(page.url()).pathname.includes("/admin/login")) return
+    await page.context().clearCookies()
   }
   await signIn(page, account)
-  mkdirSync(dirname(session), { recursive: true })
-  await page.context().storageState({ path: session })
+  mkdirSync(dirname(workerSession), { recursive: true })
+  const temp = `${workerSession}.${process.pid}.tmp`
+  await page.context().storageState({ path: temp })
+  renameSync(temp, workerSession)
 }
 
 export const loginAsEditor = (page: Page) => loginAs(page, "editor")
