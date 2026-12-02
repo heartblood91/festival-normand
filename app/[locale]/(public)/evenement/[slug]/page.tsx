@@ -31,6 +31,7 @@ import { MarkdownContent } from "@/components/news/markdown-content"
 import { htmlToMarkdown } from "@/lib/utils/markdown"
 import { descriptionToPlainText, isHtmlDescription } from "@/lib/events/description"
 import { HEADING_3 } from "@/lib/ui/classes"
+import { eventStructuredData, jsonForScript } from "@/lib/events/structured-data"
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pierresenlumieres.fr"
 
@@ -143,9 +144,27 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
     communitySocials(event).length > 0 ||
     event.associations.length > 0
   )
+  const structuredData = eventStructuredData(
+    {
+      ...event,
+      latitude: hasNormandyCoordinates ? event.latitude : null,
+      longitude: hasNormandyCoordinates ? event.longitude : null,
+    },
+    {
+      url: `${BASE_URL}/${locale}/evenement/${slug}`,
+      images: photos.slice(0, 3).map((photo) => photo.url),
+      locale,
+    }
+  )
 
   return (
     <>
+      {structuredData ? (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonForScript(structuredData) }}
+        />
+      ) : null}
       <nav
         aria-label={t("a11y.breadcrumb")}
         className="mx-auto max-w-7xl px-4 pt-3 font-sans md:px-6"
