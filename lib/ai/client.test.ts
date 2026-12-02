@@ -93,6 +93,47 @@ describe("AI client", () => {
     expect(usage.costUsd).toBeCloseTo(0.00155, 8)
   })
 
+  it("uses OpenRouter by default once its key is set and records the billed cost", async () => {
+    vi.stubEnv("AI_PROVIDER", "")
+    vi.stubEnv("OPENROUTER_API_KEY", "sk-or-test")
+    vi.stubEnv("OPENROUTER_MODEL", "")
+    vi.stubEnv("OPENROUTER_BASE_URL", "http://127.0.0.1:4010/api/v1")
+    fetchMock.mockResolvedValue(
+      gatewayAnswer({
+        model: "google/gemini-3.5-flash-lite",
+        choices: [{ message: { content: "ok" } }],
+        usage: { prompt_tokens: 1000, completion_tokens: 100, cost: 0.0123 },
+      })
+    )
+    const { usage } = await chatCompletionWithUsage([{ role: "user", content: "hi" }], {
+      feature: "seo-check",
+    })
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).usage).toEqual({ include: true })
+    expect(usage).toMatchObject({ provider: "openrouter", exact: true, costUsd: 0.0123 })
+    expect(createMock).toHaveBeenCalledWith({
+      data: expect.objectContaining({ provider: "openrouter", costUsd: 0.0123 }),
+    })
+  })
+
+  it("falls back to the price grid when OpenRouter does not report a cost", async () => {
+    vi.stubEnv("AI_PROVIDER", "openrouter")
+    vi.stubEnv("OPENROUTER_API_KEY", "sk-or-test")
+    vi.stubEnv("OPENROUTER_MODEL", "")
+    vi.stubEnv("OPENROUTER_BASE_URL", "http://127.0.0.1:4010/api/v1")
+    fetchMock.mockResolvedValue(
+      gatewayAnswer({
+        model: "google/gemini-3.5-flash-lite",
+        choices: [{ message: { content: "ok" } }],
+        usage: { prompt_tokens: 1000, completion_tokens: 100 },
+      })
+    )
+    const { usage } = await chatCompletionWithUsage([{ role: "user", content: "hi" }], {
+      feature: "seo-check",
+    })
+    // 1000 × $0.30 + 100 × $2.50, per million.
+    expect(usage.costUsd).toBeCloseTo(0.00055, 8)
+  })
+
   it("records failed calls with their kind and rethrows an AiError", async () => {
     fetchMock.mockResolvedValue(new Response("busy", { status: 429 }))
     const call = chatCompletion([{ role: "user", content: "hi" }], {

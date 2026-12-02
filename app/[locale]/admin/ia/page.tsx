@@ -228,10 +228,11 @@ const AdminAiUsageRoute = async () => {
 
       <div className="text-muted-foreground grid gap-2 text-xs">
         <p>
-          Les montants sont l&apos;équivalent au tarif public des API (prix relevés le{" "}
-          {new Date(`${PRICES_AS_OF}T12:00:00Z`).toLocaleDateString("fr-FR", { timeZone: "UTC" })},
-          1 $ = {String(USD_TO_EUR).replace(".", ",")} €) : la passerelle Terra et les outils en
-          ligne de commande sont couverts par un abonnement, ce n&apos;est donc pas une facture.
+          Pour OpenRouter, le montant est celui facturé pour chaque appel. Pour la passerelle Terra
+          et les outils en ligne de commande, couverts par un abonnement, c&apos;est
+          l&apos;équivalent au tarif public des API (prix relevés le{" "}
+          {new Date(`${PRICES_AS_OF}T12:00:00Z`).toLocaleDateString("fr-FR", { timeZone: "UTC" })}),
+          pas une facture. 1 $ = {String(USD_TO_EUR).replace(".", ",")} €.
         </p>
         <p>
           Quand le fournisseur ne renvoie pas le nombre de tokens, il est estimé à partir de la

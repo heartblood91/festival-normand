@@ -18,6 +18,7 @@ describe("selectProvider", () => {
     vi.stubEnv("TERRA_GATEWAY_URL", "")
     vi.stubEnv("AI_GATEWAY_TOKEN", "")
     vi.stubEnv("OPENROUTER_API_KEY", "")
+    vi.stubEnv("OPENROUTER_MODEL", "")
     vi.stubEnv("CODEX_AUTH_SOURCE", "/nonexistent/auth.json")
   })
 
@@ -40,9 +41,25 @@ describe("selectProvider", () => {
     expect(choose()).toBe("codex")
   })
 
-  it("never picks the paid OpenRouter API on its own", () => {
+  it("prefers OpenRouter over the gateway and Codex as soon as its key is set", () => {
+    vi.stubEnv("CODEX_AUTH_SOURCE", login)
+    vi.stubEnv("TERRA_GATEWAY_URL", "http://10.77.0.1:39443/v1/terra")
+    vi.stubEnv("AI_GATEWAY_TOKEN", "token")
+    expect(choose()).toBe("gateway")
     vi.stubEnv("OPENROUTER_API_KEY", "sk-or-test")
-    expect(choose()).toMatch(/aucun fournisseur/)
+    expect(choose()).toBe("openrouter")
+    expect(selectProvider().provider?.model).toBe("google/gemini-3.1-flash-lite")
+    vi.stubEnv("OPENROUTER_MODEL", "google/gemini-3.5-flash-lite")
+    expect(selectProvider().provider?.model).toBe("google/gemini-3.5-flash-lite")
+  })
+
+  it("lets an explicit AI_PROVIDER win over the OpenRouter default", () => {
+    vi.stubEnv("OPENROUTER_API_KEY", "sk-or-test")
+    vi.stubEnv("CODEX_AUTH_SOURCE", login)
+    vi.stubEnv("AI_PROVIDER", "codex")
+    expect(choose()).toBe("codex")
+    vi.stubEnv("AI_PROVIDER", "off")
+    expect(choose()).toMatch(/AI_PROVIDER=off/)
     vi.stubEnv("AI_PROVIDER", "openrouter")
     expect(choose()).toBe("openrouter")
     vi.stubEnv("OPENROUTER_API_KEY", "")

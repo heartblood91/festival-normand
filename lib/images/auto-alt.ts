@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { isUsableImageUrl } from "@/lib/admin/alt-text"
+import { altContext, isUsableImageUrl } from "@/lib/admin/alt-text"
 import { generateAltTexts, type GeneratedAlt } from "@/lib/ai/alt-text"
 import { AiError, getAiStatus } from "@/lib/ai/client"
 import { prisma } from "@/lib/prisma"
@@ -131,7 +131,7 @@ const describeEvent = async (pass: Pass, eventId: string, retryFailedBefore: Dat
     },
   })
   if (!event) return
-  const context = [event.titleFr, event.location, event.city].filter(Boolean).join(" — ")
+  const context = altContext({ title: event.titleFr, place: event.location, commune: event.city })
   let cover = isBlank(event.coverImageAltFr)
     ? null
     : {
@@ -177,7 +177,8 @@ const describeEvent = async (pass: Pass, eventId: string, retryFailedBefore: Dat
     // The first photo is usually the cover: one description serves both.
     const reused = photo.url === event.coverImage ? cover : null
     if (!reused && !canContinue(pass)) break
-    const alt = reused ?? (await describeImage(pass, photo.url, photo.title || context, eventId))
+    const photoContext = photo.title ? `Légende de la photo : ${photo.title}\n${context}` : context
+    const alt = reused ?? (await describeImage(pass, photo.url, photoContext, eventId))
     const samePhoto = { id: photo.id, url: photo.url }
     if (alt) {
       pass.touched.add("events")

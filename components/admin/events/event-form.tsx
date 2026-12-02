@@ -28,6 +28,7 @@ import { TourinsoftChangesPanel } from "@/components/admin/tourinsoft/tourinsoft
 import type { AgentSettings, EventProposal } from "@/lib/actions/quality-agent"
 import type { EventTourinsoftChange } from "@/lib/actions/tourinsoft-changes"
 import { createEvent, updateEvent } from "@/lib/actions/events"
+import { altContext } from "@/lib/admin/alt-text"
 import { draftKey } from "@/lib/admin/form-draft"
 import { localeTabStatus } from "@/lib/admin/form-status"
 import {
@@ -930,7 +931,7 @@ export const EventForm = ({
               onChange={setCoverImage}
               alt={coverAlt}
               onAltChange={setCoverAlt}
-              context={titleFr}
+              context={altContext({ title: titleFr, place: location, commune: city })}
               errors={errors}
             />
           </CardContent>

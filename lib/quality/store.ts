@@ -78,7 +78,11 @@ const upsertIssue = (
   })
 }
 
-/** Replaces the stored issues of one event with `detected`. */
+/**
+ * Replaces the stored issues of one event with `detected`. The assistant's open
+ * answers to a fixed issue (an alt text written by the automatic pass, a field
+ * the editor typed) can no longer apply: they go stale with it.
+ */
 const saveIssues = async (eventId: string, detected: DetectedIssue[]) =>
   prisma.$transaction(async (tx) => {
     const stored = await tx.qualityIssue.findMany({
@@ -89,6 +93,10 @@ const saveIssues = async (eventId: string, detected: DetectedIssue[]) =>
     const keys = new Set(detected.map((issue) => issue.key))
     await tx.qualityIssue.deleteMany({
       where: { eventId, key: { notIn: [...keys] } },
+    })
+    await tx.qualityProposal.updateMany({
+      where: { eventId, issueKey: { notIn: [...keys] }, status: { in: ["PROPOSED", "NOT_FOUND"] } },
+      data: { status: "STALE" },
     })
     for (const issue of detected) await upsertIssue(tx, eventId, issue, byKey.get(issue.key))
   })
@@ -129,7 +137,10 @@ export const refreshEventQuality = async (eventId: string): Promise<void> => {
     select: QUALITY_EVENT_SELECT,
   })
   if (!event) return
-  const [context, candidates] = await Promise.all([loadQualityContext(), sameNightCandidates(event)])
+  const [context, candidates] = await Promise.all([
+    loadQualityContext(),
+    sameNightCandidates(event),
+  ])
   const partners = candidates.filter((other) => isDuplicate(event, other))
   await saveIssues(eventId, [...detectIssues(event, context), ...detectDuplicates(event, partners)])
   await syncPartnerIssues(event, partners)

@@ -7,7 +7,7 @@ vi.mock("@/lib/ai/client", async (importOriginal) => ({
   chatCompletionWithUsage: mockChat,
 }))
 
-import { proposeCoverAlt, proposeFromSources, readAiAnswer } from "./ai"
+import { proposeFromSources, readAiAnswer } from "./ai"
 
 const sources = [
   {
@@ -134,38 +134,5 @@ describe("proposeFromSources", () => {
     const result = await proposeFromSources(["location"], sources, context)
     expect(result.drafts).toEqual([])
     expect(result.notFound).toEqual(["location"])
-  })
-})
-
-describe("proposeCoverAlt", () => {
-  beforeEach(() => {
-    mockChat.mockReset()
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://pierresenlumieres.fr")
-  })
-
-  it("returns French and English alt text from the image", async () => {
-    mockChat.mockResolvedValue({
-      content:
-        '{"fr":"Façade de l\'église illuminée en bleu","en":"Church front lit in blue","confidence":0.8}',
-      usage,
-    })
-    const result = await proposeCoverAlt("/media/events/abc.jpg", "Illumination — Bayeux")
-    const [messages] = mockChat.mock.calls[0]
-    expect(messages[1].content[1]).toEqual({
-      type: "image_url",
-      image_url: { url: "/media/events/abc.jpg" },
-    })
-    expect(result.draft).toMatchObject({
-      field: "coverImageAltFr",
-      value: "Façade de l'église illuminée en bleu",
-      valueEn: "Church front lit in blue",
-      source: "Image de couverture (analyse visuelle)",
-    })
-  })
-
-  it("refuses an image that is not a web or site path, without calling the model", async () => {
-    const result = await proposeCoverAlt("data:image/png;base64,AAAA", "Contexte")
-    expect(mockChat).not.toHaveBeenCalled()
-    expect(result).toEqual({ draft: null, usage: [], error: "image non accessible" })
   })
 })

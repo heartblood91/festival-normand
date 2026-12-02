@@ -1,4 +1,3 @@
-import { isUsableImageUrl } from "@/lib/admin/alt-text"
 import {
   chatCompletionWithUsage,
   extractJson,
@@ -7,7 +6,7 @@ import {
 } from "@/lib/ai/client"
 import type { DraftProposal } from "@/lib/quality/agent/deterministic"
 import type { SourceText } from "@/lib/quality/agent/sources"
-import { IMAGE_SOURCE, type ProposalField } from "@/lib/quality/agent/targets"
+import type { ProposalField } from "@/lib/quality/agent/targets"
 import {
   clampConfidence,
   quoteInSource,
@@ -135,54 +134,6 @@ export const proposeFromSources = async (
   )
   return {
     ...readAiAnswer(parseAnswer<AiAnswer>(content), fields, sources, context),
-    usage: [usage],
-  }
-}
-
-const ALT_PROMPT = `Tu rédiges le texte alternatif (RGAA) de l'image d'un événement du festival Pierres en Lumières.
-Décris ce qu'on voit d'utile : monument, lieu, ambiance lumineuse. Une phrase de moins de 150 caractères, sans commencer par « Image de » ou « Photo de ». Ne nomme un lieu que s'il est dans le contexte.
-Si l'image ne montre rien d'identifiable, réponds {"notFound":true}.
-Sinon réponds uniquement en JSON : {"fr":"…","en":"…(même texte en anglais)","confidence":0.8}`
-
-const NO_CONTEXT: ValidationContext = { startDay: "", titleFr: "" }
-
-type AltAnswer = { fr?: unknown; en?: unknown; confidence?: unknown; notFound?: unknown }
-
-/** French and English alt text from the cover image itself. */
-export const proposeCoverAlt = async (
-  coverImage: string,
-  context: string,
-  usageContext: UsageContext = {}
-): Promise<{ draft: DraftProposal | null; usage: ChatUsage[]; error?: string }> => {
-  if (!isUsableImageUrl(coverImage))
-    return { draft: null, usage: [], error: "image non accessible" }
-  const url = coverImage
-  const { content, usage } = await chatCompletionWithUsage(
-    [
-      { role: "system", content: ALT_PROMPT },
-      {
-        role: "user",
-        content: [
-          { type: "text", text: `Contexte : ${context.slice(0, 500)}` },
-          { type: "image_url", image_url: { url } },
-        ],
-      },
-    ],
-    { ...usageContext, feature: "quality-agent", temperature: 0.2, json: true }
-  )
-  const answer = parseAnswer<AltAnswer>(content)
-  const fr = validateProposalValue("coverImageAltFr", answer.fr, NO_CONTEXT)
-  const en = validateProposalValue("coverImageAltFr", answer.en, NO_CONTEXT)
-  if (answer.notFound === true || !fr) return { draft: null, usage: [usage] }
-  return {
-    draft: {
-      field: "coverImageAltFr",
-      value: fr,
-      valueEn: en ?? undefined,
-      source: IMAGE_SOURCE,
-      confidence: clampConfidence(answer.confidence, 0.85),
-      rationale: "Décrit à partir de l'image de couverture.",
-    },
     usage: [usage],
   }
 }

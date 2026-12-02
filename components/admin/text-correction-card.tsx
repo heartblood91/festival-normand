@@ -59,8 +59,7 @@ export const TextCorrectionCard = ({ pending, aiConfigured }: TextCorrectionCard
           </Button>
         ) : (
           <p className="mt-3 text-sm text-amber-300">
-            La relecture demande l&apos;IA, qui n&apos;est pas disponible sur ce serveur (passerelle
-            Terra ou connexion Codex).
+            La relecture demande l&apos;IA, qui n&apos;est pas disponible sur ce serveur.
           </p>
         ))}
       <p

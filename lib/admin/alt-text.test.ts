@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest"
 import {
-  ALT_MAX_LENGTH,
+  AI_ALT_MAX_LENGTH,
+  altContext,
   cleanAltProposal,
   imagesWithoutAlt,
   missingAltMessage,
@@ -42,8 +43,17 @@ describe("cleanAltProposal", () => {
   it("cuts long proposals on a word boundary", () => {
     const long = `${"mot ".repeat(80)}fin`
     const cleaned = cleanAltProposal(long)
-    expect(cleaned.length).toBeLessThanOrEqual(ALT_MAX_LENGTH)
+    expect(cleaned.length).toBeLessThanOrEqual(AI_ALT_MAX_LENGTH)
     expect(cleaned.endsWith("mot")).toBe(true)
+  })
+})
+
+describe("altContext", () => {
+  it("names the event, its place and its commune, skipping blanks", () => {
+    expect(altContext({ title: "Nuit à la mairie", place: " Hôtel de ville ", commune: "" })).toBe(
+      "Événement : Nuit à la mairie\nLieu : Hôtel de ville"
+    )
+    expect(altContext({})).toBe("")
   })
 })
 

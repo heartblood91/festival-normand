@@ -43,8 +43,8 @@ export type AgentTarget = {
   fields: ProposalField[]
   /** Official communes list, without AI. */
   communes?: boolean
-  /** AI reading the event sheet and the organiser's website, or the cover image. */
-  ai?: "text" | "vision"
+  /** AI reading the event sheet and the organiser's website. */
+  ai?: "text"
   /** Skip when the rule already suggests a value: the panel applies it in one click. */
   unlessSuggested?: boolean
 }
@@ -63,7 +63,8 @@ export const AGENT_TARGETS: Record<string, AgentTarget> = {
   DATE_END_BEFORE_START: { fields: ["dateEnd"], ai: "text" },
   DESCRIPTION_MISSING: { fields: ["descriptionFr"], ai: "text" },
   DESCRIPTION_TOO_SHORT: { fields: ["descriptionFr"], ai: "text" },
-  COVER_ALT_MISSING: { fields: ["coverImageAltFr"], ai: "vision" },
+  // COVER_ALT_MISSING is not here: the automatic alt text pass (lib/images/auto-alt)
+  // writes the cover's alt itself, and one description per image is enough.
 }
 
 export const AGENT_CODES = Object.keys(AGENT_TARGETS)
@@ -81,7 +82,6 @@ export const isSearchableIssue = (issue: {
 /** Named sources that are not a web page. */
 export const SHEET_SOURCE = "Fiche de l'événement"
 export const COMMUNES_SOURCE = "Liste officielle des communes"
-export const IMAGE_SOURCE = "Image de couverture (analyse visuelle)"
 
 const PRICING_LABELS: Record<string, string> = { FREE: "Gratuit", PAID: "Payant" }
 
@@ -100,4 +100,4 @@ export const confidenceLabel = (confidence: number) =>
   confidence >= 0.8 ? "élevée" : confidence >= 0.6 ? "moyenne" : "faible"
 
 export const NO_AI_EXPLANATION =
-  "L'IA n'est pas disponible sur ce serveur : seule la liste officielle des communes est consultée. Les autres champs demandent la passerelle Terra (ou une connexion Codex)."
+  "L'IA n'est pas disponible sur ce serveur : seule la liste officielle des communes est consultée. Les autres champs demandent l'IA."
