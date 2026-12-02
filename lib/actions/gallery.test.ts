@@ -35,7 +35,7 @@ import {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  mockRequireRole.mockResolvedValue({ id: "u1", role: "EDITOR" })
+  mockRequireRole.mockResolvedValue({ id: "u1", role: "EDITOR", departments: [] })
   mockPrisma.galleryPhoto.findFirst.mockResolvedValue({ order: 4 })
   mockPrisma.galleryPhoto.createManyAndReturn.mockResolvedValue([{ id: "p5" }, { id: "p6" }])
 })

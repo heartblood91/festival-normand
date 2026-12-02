@@ -359,11 +359,17 @@ const AssociationsSection = ({ eventId, community }: EventCommunityCardProps) =>
 }
 
 export const EventCommunityCard = ({ eventId, community }: EventCommunityCardProps) => (
-  <Card className="mt-8 border-white/10 bg-white/5">
+  // Lines up with the form column, left of the summary and quality panels.
+  <Card
+    id="event-community"
+    className="mt-8 scroll-mt-24 border-white/10 bg-white/5 xl:mr-[25.5rem]"
+  >
     <CardHeader>
-      <CardTitle className="text-white">Réseaux &amp; associations</CardTitle>
+      <CardTitle role="heading" aria-level={2} className="text-white">
+        Réseaux &amp; associations
+      </CardTitle>
       <CardDescription>
-        Enregistrés séparément du formulaire ci-dessus, avec leurs propres boutons.
+        Enregistrés à part, chacun avec son bouton : « Mettre à jour » ne les enregistre pas.
       </CardDescription>
     </CardHeader>
     <CardContent className="grid gap-8">

@@ -11,6 +11,7 @@ import { TiptapEditor } from "@/components/admin/tiptap-editor"
 import { FormActionBar } from "@/components/admin/shared/form-action-bar"
 import { CoverImageField, type CoverAlt } from "@/components/admin/shared/cover-image-field"
 import { DraftBanner } from "@/components/admin/shared/draft-banner"
+import { NewsSpellingPanel } from "@/components/admin/news/news-spelling-panel"
 import {
   LocaleTabs,
   localePanelProps,
@@ -18,6 +19,7 @@ import {
 } from "@/components/admin/shared/locale-tabs"
 import { useFormDraft } from "@/components/admin/shared/use-form-draft"
 import { PublishWizard, type PublishWizardResult } from "@/components/admin/publish/publish-wizard"
+import { translateMultipleFields } from "@/lib/actions/ai-publish"
 import { createNews, updateNews } from "@/lib/actions/news"
 import { draftKey } from "@/lib/admin/form-draft"
 import { localeTabStatus, toLocalDateInput } from "@/lib/admin/form-status"
@@ -28,6 +30,7 @@ import {
   needsPublishWizard,
 } from "@/lib/admin/publish-flow"
 import { translateMissingFields } from "@/lib/admin/translate-missing"
+import type { SpellingTexts } from "@/lib/quality/spelling"
 import { slugify } from "@/lib/schemas/event"
 import type { News } from "@prisma/client"
 
@@ -40,11 +43,10 @@ const LOCALE_FIELDS = {
   en: ["titleEn", "excerptEn", "contentEn"],
 }
 
-const formatDateForInput = (date: Date | null | undefined): string => {
-  if (!date) return ""
-  const d = new Date(date)
-  return d.toISOString().split("T")[0]
-}
+// Stored dates are calendar days: show them as the Paris day so a value saved at
+// Paris midnight (22:00 or 23:00 UTC) is not displayed one day early.
+const formatDateForInput = (date: Date | null | undefined): string =>
+  date ? toLocalDateInput(new Date(date)) : ""
 
 export const NewsForm = ({ article }: NewsFormProps) => {
   const router = useRouter()
@@ -187,6 +189,31 @@ export const NewsForm = ({ article }: NewsFormProps) => {
     return saved
   }
 
+  const applySpelling = (corrected: SpellingTexts) => {
+    setTitleFr(corrected.titleFr)
+    setContentFr(corrected.descriptionFr)
+    // The English copy was translated from the uncorrected text.
+    const stale = {
+      ...(corrected.titleFr !== titleFr && titleEn.trim() ? { title: corrected.titleFr } : {}),
+      ...(corrected.descriptionFr !== contentFr && contentEn.trim()
+        ? { content: corrected.descriptionFr }
+        : {}),
+    }
+    if (Object.keys(stale).length) void retranslate(stale)
+  }
+
+  const retranslate = async (fields: Record<string, string>) => {
+    try {
+      const translated = await translateMultipleFields(fields, "fr", "en")
+      if (fields.title && translated.title) setTitleEn(translated.title)
+      if (fields.content && translated.content) setContentEn(translated.content)
+      if (!translated.title && !translated.content) throw new Error("empty")
+      toast.success("Version anglaise retraduite : relisez-la avant d'enregistrer.")
+    } catch {
+      toast.error("La version anglaise n'a pas pu être retraduite : pensez à la mettre à jour.")
+    }
+  }
+
   const handleWizardCancel = () => {
     setShowPublishWizard(false)
     setPublished(wasPublished)
@@ -247,6 +274,14 @@ export const NewsForm = ({ article }: NewsFormProps) => {
         />
 
         {draft && <DraftBanner draft={draft} onRestore={restoreDraft} onDiscard={discardDraft} />}
+
+        {article && (
+          <NewsSpellingPanel
+            saved={article}
+            current={{ titleFr, contentFr }}
+            onApply={applySpelling}
+          />
+        )}
 
         <Card className="border-white/10 bg-white/5">
           <CardHeader className="flex flex-row items-center justify-between">

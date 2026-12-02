@@ -19,7 +19,7 @@ import { correctImportedTextsBatch } from "./text-correction"
 describe("correctImportedTextsBatch", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockRequireRole.mockResolvedValue({ id: "u1", role: "EDITOR" })
+    mockRequireRole.mockResolvedValue({ id: "u1", role: "EDITOR", departments: [] })
     mockAiConfigured.mockReturnValue(true)
     mockCorrect.mockResolvedValue({
       corrected: 2,

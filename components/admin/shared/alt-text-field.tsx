@@ -16,7 +16,7 @@ type AltTextFieldProps = {
   label: string
   value: string
   onChange: (value: string) => void
-  /** Image to describe; the AI proposal is offered only for French fields. */
+  /** Image to describe; the AI proposal is offered only for French fields, when AI is on. */
   imageUrl?: string
   /** Page title or text the model may use to name the place. */
   context?: string
@@ -44,7 +44,8 @@ export const AltTextField = ({
   const [isProposing, setIsProposing] = useState(false)
   const hintId = `${id}-hint`
   const errorId = `${id}-error`
-  const canPropose = lang === "fr" && !!imageUrl
+  // Hidden while unknown and when the server has no AI: a dead button only confuses.
+  const canPropose = lang === "fr" && !!imageUrl && aiAvailable === true
 
   const handlePropose = async () => {
     if (!imageUrl) return
@@ -83,8 +84,7 @@ export const AltTextField = ({
             variant="outline"
             size="sm"
             onClick={handlePropose}
-            disabled={!aiAvailable || isProposing}
-            title={aiAvailable === false ? "IA non disponible sur ce serveur" : undefined}
+            disabled={isProposing}
             className="shrink-0"
           >
             {isProposing ? (
@@ -93,7 +93,6 @@ export const AltTextField = ({
               <Sparkles className="mr-2 h-4 w-4" aria-hidden="true" />
             )}
             Proposer avec l&apos;IA
-            {aiAvailable === false && <span className="sr-only"> (IA non configurée)</span>}
           </Button>
         )}
       </div>

@@ -4,6 +4,12 @@ import { revalidatePath } from "next/cache"
 import type { Department, Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { requireRole } from "@/lib/rbac"
+import {
+  actionErrorMessage,
+  relatedEventScopeWhere,
+  requireRowsInScope,
+  scopedDepartmentFilter,
+} from "@/lib/department-scope"
 import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
 import { refreshEventQuality } from "@/lib/quality/store"
 import { resolveTourinsoftChanges, type ChangeDecision } from "@/lib/tourinsoft/changes"
@@ -27,9 +33,9 @@ const CHANGE_SELECT = {
 const fieldOrder = (field: string) => TRACKED_FIELDS.indexOf(field as never)
 
 export const getEventTourinsoftChanges = async (eventId: string) => {
-  await requireRole("EDITOR")
+  const user = await requireRole("EDITOR")
   const changes = await prisma.tourinsoftChange.findMany({
-    where: { eventId, status: "PENDING" },
+    where: { eventId, status: "PENDING", ...relatedEventScopeWhere(user) },
     select: CHANGE_SELECT,
   })
   return changes.sort((a, b) => fieldOrder(a.field) - fieldOrder(b.field))
@@ -44,16 +50,19 @@ export type TourinsoftChangeFilters = {
 }
 
 export const countPendingTourinsoftChanges = async () => {
-  await requireRole("EDITOR")
-  return prisma.tourinsoftChange.count({ where: { status: "PENDING" } })
+  const user = await requireRole("EDITOR")
+  return prisma.tourinsoftChange.count({
+    where: { status: "PENDING", ...relatedEventScopeWhere(user) },
+  })
 }
 
 export const getTourinsoftChangesOverview = async (filters: TourinsoftChangeFilters) => {
-  await requireRole("EDITOR")
+  const user = await requireRole("EDITOR")
+  const event = scopedDepartmentFilter(user, filters.department)
   // The per-field counts ignore the field filter, so each option shows its own total.
   const scope: Prisma.TourinsoftChangeWhereInput = {
     status: "PENDING",
-    ...(filters.department ? { event: { department: filters.department } } : {}),
+    ...(Object.keys(event).length ? { event } : {}),
   }
   const where: Prisma.TourinsoftChangeWhereInput = {
     ...scope,
@@ -114,6 +123,9 @@ export const resolveTourinsoftChangesAction = async (
     if (decision !== "accept" && decision !== "keep") {
       return { success: false, message: "Choix inconnu." }
     }
+    await requireRowsInScope(user, (outside) =>
+      prisma.tourinsoftChange.count({ where: { id: { in: ids }, event: outside } })
+    )
     const { count, failed, events } = await resolveTourinsoftChanges(ids, decision, {
       id: user.id,
       name: user.name,
@@ -149,7 +161,7 @@ export const resolveTourinsoftChangesAction = async (
   } catch (error) {
     return {
       success: false,
-      message: error instanceof Error ? error.message : "Une erreur est survenue.",
+      message: actionErrorMessage(error),
     }
   }
 }

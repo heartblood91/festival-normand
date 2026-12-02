@@ -11,12 +11,18 @@ import {
   MAX_ALT_EVENTS,
 } from "@/lib/images/auto-alt"
 import { prisma } from "@/lib/prisma"
-import { requireRole } from "@/lib/rbac"
+import { requireRole, type AuthenticatedUser } from "@/lib/rbac"
+import {
+  actionErrorMessage,
+  relatedEventScopeWhere,
+  requireRowsInScope,
+  scopedDepartmentFilter,
+} from "@/lib/department-scope"
 import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
 import { isSuggestionField, SEVERITIES, suggestionData } from "@/lib/quality/fields"
 import { detectIssues } from "@/lib/quality/rules"
 import { pendingSpelling } from "@/lib/quality/spelling"
-import { appliedSpellingCheck } from "@/lib/quality/spelling-review"
+import { appliedSpellingCheck, retranslateCorrectedTexts } from "@/lib/quality/spelling-review"
 import { loadQualityContext, refreshAllQuality, refreshEventQuality } from "@/lib/quality/store"
 import { markEditorEdited, markHumanAction } from "@/lib/tourinsoft/changes"
 
@@ -60,9 +66,9 @@ const ISSUE_ORDER: Prisma.QualityIssueOrderByWithRelationInput[] = [
 ]
 
 export const getEventQualityIssues = async (eventId: string) => {
-  await requireRole("EDITOR")
+  const user = await requireRole("EDITOR")
   return prisma.qualityIssue.findMany({
-    where: { eventId },
+    where: { eventId, ...relatedEventScopeWhere(user) },
     orderBy: ISSUE_ORDER,
     select: ISSUE_SELECT,
   })
@@ -77,22 +83,30 @@ const stateWhere = (state: QualityState): Prisma.QualityIssueWhereInput =>
       ? { dismissedAt: { not: null } }
       : {}
 
-const eventWhere = ({ department, published }: QualityFilters): Prisma.QualityIssueWhereInput =>
-  department || published !== undefined
-    ? {
-        event: {
-          ...(department ? { department } : {}),
-          ...(published === undefined ? {} : { published }),
-        },
-      }
-    : {}
+// A local editor only sees the issues of their departments, whatever the filter says.
+const eventWhere = (
+  { department, published }: QualityFilters,
+  user: AuthenticatedUser
+): Prisma.QualityIssueWhereInput => {
+  const event: Prisma.EventWhereInput = {
+    ...scopedDepartmentFilter(user, department),
+    ...(published === undefined ? {} : { published }),
+  }
+  return Object.keys(event).length ? { event } : {}
+}
+
+// The client sends issue ids: each one must belong to an event of the user's departments.
+const requireIssuesInScope = (user: AuthenticatedUser, ids: string[]) =>
+  requireRowsInScope(user, (outside) =>
+    prisma.qualityIssue.count({ where: { id: { in: ids }, event: outside } })
+  )
 
 export const getQualityOverview = async (filters: QualityFilters) => {
-  await requireRole("EDITOR")
+  const user = await requireRole("EDITOR")
   // The counts ignore the severity and rule filters, so each option shows its own total.
   const scope: Prisma.QualityIssueWhereInput = {
     ...stateWhere(filters.state),
-    ...eventWhere(filters),
+    ...eventWhere(filters, user),
   }
   const where: Prisma.QualityIssueWhereInput = {
     ...scope,
@@ -139,8 +153,10 @@ export const getQualityOverview = async (filters: QualityFilters) => {
 }
 
 export const countOpenQualityIssues = async () => {
-  await requireRole("EDITOR")
-  return prisma.qualityIssue.count({ where: { dismissedAt: null } })
+  const user = await requireRole("EDITOR")
+  return prisma.qualityIssue.count({
+    where: { dismissedAt: null, ...relatedEventScopeWhere(user) },
+  })
 }
 
 export type QualityOverview = Awaited<ReturnType<typeof getQualityOverview>>
@@ -166,6 +182,7 @@ export const dismissQualityIssues = async (
   try {
     const user = await requireRole("EDITOR")
     if (!validIds(ids)) return { success: false, message: "Aucun signalement sélectionné." }
+    await requireIssuesInScope(user, ids)
     const cleanNote = note?.trim().slice(0, MAX_NOTE_LENGTH) || null
     const issues = await prisma.qualityIssue.findMany({
       where: { id: { in: ids }, dismissedAt: null },
@@ -189,15 +206,16 @@ export const dismissQualityIssues = async (
   } catch (error) {
     return {
       success: false,
-      message: error instanceof Error ? error.message : "Une erreur est survenue.",
+      message: actionErrorMessage(error),
     }
   }
 }
 
 export const restoreQualityIssues = async (ids: string[]): Promise<QualityActionResult> => {
   try {
-    await requireRole("EDITOR")
+    const user = await requireRole("EDITOR")
     if (!validIds(ids)) return { success: false, message: "Aucun signalement sélectionné." }
+    await requireIssuesInScope(user, ids)
     const issues = await prisma.qualityIssue.findMany({
       where: { id: { in: ids }, dismissedAt: { not: null } },
       select: { id: true, eventId: true },
@@ -215,7 +233,7 @@ export const restoreQualityIssues = async (ids: string[]): Promise<QualityAction
   } catch (error) {
     return {
       success: false,
-      message: error instanceof Error ? error.message : "Une erreur est survenue.",
+      message: actionErrorMessage(error),
     }
   }
 }
@@ -226,22 +244,83 @@ export const restoreQualityIssues = async (ids: string[]): Promise<QualityAction
  * edit form since their English translation must follow.
  */
 // The corrected copy replaces the French texts only while they are the ones the AI read.
-const applySpelling = async (event: Parameters<typeof pendingSpelling>[0] & { id: string }) => {
+const applySpelling = async (
+  event: Parameters<typeof pendingSpelling>[0] & { id: string },
+  userId: string
+) => {
   const corrected = pendingSpelling(event)
   if (!corrected) return false
+  const before = { titleFr: event.titleFr, descriptionFr: event.descriptionFr }
   const { count } = await prisma.event.updateMany({
-    where: { id: event.id, titleFr: event.titleFr, descriptionFr: event.descriptionFr },
+    where: { id: event.id, ...before },
     data: { ...corrected, spellingCheck: appliedSpellingCheck(corrected) },
   })
   if (!count) return false
   await markEditorEdited(event.id, ["titleFr", "descriptionFr"])
+  // The English copy was translated from the uncorrected text.
+  after(async () => {
+    try {
+      await retranslateCorrectedTexts(event.id, before, corrected, { userId })
+    } catch (error) {
+      console.error(`Retranslation of event ${event.id} failed:`, error)
+    }
+  })
   return true
 }
 
+type IssueToApply = {
+  key: string
+  field: string
+  event: Prisma.EventGetPayload<object>
+}
+
+// Re-runs the rules on each event and applies only the suggestion they still make.
+const applyIssues = async (
+  issues: IssueToApply[],
+  context: Awaited<ReturnType<typeof loadQualityContext>>,
+  user: AuthenticatedUser,
+  touched: { eventIds: Set<string>; slugs: Set<string> }
+) => {
+  let applied = 0
+  for (const { key, field, event } of issues) {
+    const current = detectIssues(event, context).find((issue) => issue.key === key)
+    if (!current?.suggestion) continue
+    if (key === "TEXT_SPELLING") {
+      if (!(await applySpelling(event, user.id))) continue
+    } else {
+      if (!isSuggestionField(field) || field === "titleFr") continue
+      await prisma.event.update({
+        where: { id: event.id },
+        data: suggestionData(field, current.suggestion),
+      })
+      // An editor's fix: the Tourinsoft sync must not undo it.
+      await markEditorEdited(event.id, [field])
+    }
+    await refreshEventQuality(event.id)
+    applied++
+    touched.eventIds.add(event.id)
+    if (event.published) touched.slugs.add(event.slug)
+  }
+  return applied
+}
+
+const revalidateApplied = ({ eventIds, slugs }: { eventIds: Set<string>; slugs: Set<string> }) => {
+  if (slugs.size) {
+    expirePublicData("events")
+    revalidatePublic("/evenements", ...[...slugs].map((slug) => `/evenement/${slug}`), "/")
+  }
+  revalidateQuality([...eventIds])
+}
+
+const appliedMessage = (applied: number, skipped: number) =>
+  `${plural(applied, "correction appliquée", "corrections appliquées")}.` +
+  (skipped ? ` ${plural(skipped, "signalement", "signalements")} sans correction automatique.` : "")
+
 export const applyQualitySuggestions = async (ids: string[]): Promise<QualityActionResult> => {
   try {
-    await requireRole("EDITOR")
+    const user = await requireRole("EDITOR")
     if (!validIds(ids)) return { success: false, message: "Aucun signalement sélectionné." }
+    await requireIssuesInScope(user, ids)
     const [issues, context] = await Promise.all([
       prisma.qualityIssue.findMany({
         where: { id: { in: ids }, suggestion: { not: null } },
@@ -249,47 +328,59 @@ export const applyQualitySuggestions = async (ids: string[]): Promise<QualityAct
       }),
       loadQualityContext(),
     ])
-    const slugs = new Set<string>()
-    const eventIds = new Set<string>()
-    let applied = 0
-    for (const { key, field, event } of issues) {
-      const current = detectIssues(event, context).find((issue) => issue.key === key)
-      if (!current?.suggestion) continue
-      if (key === "TEXT_SPELLING") {
-        if (!(await applySpelling(event))) continue
-      } else {
-        if (!isSuggestionField(field) || field === "titleFr") continue
-        await prisma.event.update({
-          where: { id: event.id },
-          data: suggestionData(field, current.suggestion),
-        })
-        // An editor's fix: the Tourinsoft sync must not undo it.
-        await markEditorEdited(event.id, [field])
-      }
-      await refreshEventQuality(event.id)
-      applied++
-      eventIds.add(event.id)
-      if (event.published) slugs.add(event.slug)
-    }
-    if (slugs.size) {
-      expirePublicData("events")
-      revalidatePublic("/evenements", ...[...slugs].map((slug) => `/evenement/${slug}`), "/")
-    }
-    revalidateQuality([...eventIds])
-    const skipped = ids.length - applied
-    return {
-      success: applied > 0,
-      message:
-        `${plural(applied, "correction appliquée", "corrections appliquées")}.` +
-        (skipped
-          ? ` ${plural(skipped, "signalement", "signalements")} sans correction automatique.`
-          : ""),
-    }
+    const touched = { eventIds: new Set<string>(), slugs: new Set<string>() }
+    const applied = await applyIssues(issues, context, user, touched)
+    revalidateApplied(touched)
+    return { success: applied > 0, message: appliedMessage(applied, ids.length - applied) }
   } catch (error) {
     return {
       success: false,
-      message: error instanceof Error ? error.message : "Une erreur est survenue.",
+      message: actionErrorMessage(error),
     }
+  }
+}
+
+// "Tout corriger" stops there; the editor clicks again for the rest.
+const MAX_MATCHING = 1000
+
+/**
+ * Applies the suggestions of every open issue of one rule matching the list filters,
+ * across all pages. Same engine-recomputed values as the selection action.
+ */
+export const applyQualitySuggestionsMatching = async (
+  filters: Omit<QualityFilters, "page" | "state">
+): Promise<QualityActionResult> => {
+  try {
+    const user = await requireRole("EDITOR")
+    if (!filters.code) return { success: false, message: "Choisissez d'abord une règle." }
+    const where: Prisma.QualityIssueWhereInput = {
+      dismissedAt: null,
+      suggestion: { not: null },
+      code: filters.code,
+      ...(filters.severity ? { severity: filters.severity } : {}),
+      ...eventWhere({ ...filters, state: "open", page: 1 }, user),
+    }
+    const context = await loadQualityContext()
+    const touched = { eventIds: new Set<string>(), slugs: new Set<string>() }
+    let applied = 0
+    let seen = 0
+    let cursor: string | undefined
+    while (seen < MAX_MATCHING) {
+      const issues = await prisma.qualityIssue.findMany({
+        where: { ...where, ...(cursor ? { id: { gt: cursor } } : {}) },
+        orderBy: { id: "asc" },
+        take: MAX_BULK,
+        select: { id: true, key: true, field: true, event: true },
+      })
+      if (!issues.length) break
+      seen += issues.length
+      cursor = issues[issues.length - 1].id
+      applied += await applyIssues(issues, context, user, touched)
+    }
+    revalidateApplied(touched)
+    return { success: applied > 0, message: appliedMessage(applied, seen - applied) }
+  } catch (error) {
+    return { success: false, message: actionErrorMessage(error) }
   }
 }
 
@@ -305,7 +396,7 @@ export const rescanQuality = async (): Promise<QualityActionResult> => {
   } catch (error) {
     return {
       success: false,
-      message: error instanceof Error ? error.message : "Une erreur est survenue.",
+      message: actionErrorMessage(error),
     }
   }
 }
@@ -331,7 +422,8 @@ export const generateMissingAlts = async (): Promise<QualityActionResult> => {
     if (!ai.enabled) {
       return {
         success: false,
-        message: `L'IA n'est pas disponible (${ai.reason ?? "non configurée"}) : les textes alternatifs manquants restent signalés.`,
+        message:
+          "L'IA n'est pas disponible sur ce serveur : les textes alternatifs manquants restent signalés.",
       }
     }
     if (altBatchRunning) {
@@ -364,7 +456,7 @@ export const generateMissingAlts = async (): Promise<QualityActionResult> => {
     altBatchRunning = false
     return {
       success: false,
-      message: error instanceof Error ? error.message : "Une erreur est survenue.",
+      message: actionErrorMessage(error),
     }
   }
 }

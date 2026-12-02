@@ -6,10 +6,13 @@ import { hasDatabase, query } from "./helpers/db"
 // Before that date they are hidden from the public site; manual events are unaffected.
 
 const setEmbargo = async (page: Page, department: string, date: string) => {
-  await page.goto("/fr/admin/edition")
+  await page.goto("/fr/admin/festival")
   const input = page.locator(`input[name="${department}"]`)
   await input.fill(date)
-  await page.locator("form", { has: input }).getByRole("button", { name: "Enregistrer" }).click()
+  await page
+    .locator("form", { has: input })
+    .getByRole("button", { name: "Enregistrer les dates de publication" })
+    .click()
   await expect(page.getByText("Dates de publication mises à jour.")).toBeVisible()
 }
 

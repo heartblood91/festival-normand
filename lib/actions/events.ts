@@ -4,6 +4,14 @@ import { after } from "next/server"
 import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
 import { prisma } from "@/lib/prisma"
 import { requireRole } from "@/lib/rbac"
+import {
+  canEditDepartment,
+  eventScopeWhere,
+  isOutOfScope,
+  OUT_OF_SCOPE_MESSAGE,
+  requireEventsInScope,
+  withEventScope,
+} from "@/lib/department-scope"
 import { fillEventAlts } from "@/lib/images/auto-alt"
 import { reviewEventSpelling } from "@/lib/quality/spelling-review"
 import { refreshEventQualitySafely } from "@/lib/quality/store"
@@ -45,11 +53,11 @@ export const getAdminEvents = async ({
   limit = 25,
   ...params
 }: GetAdminEventsParams = {}): Promise<GetAdminEventsResult> => {
-  await requireRole("EDITOR")
+  const user = await requireRole("EDITOR")
 
   const page = params.page ?? 1
   const searchIds = params.search ? await searchEventIds(params.search) : undefined
-  const where = eventListWhere(params, parisToday(), searchIds)
+  const where = withEventScope(user, eventListWhere(params, parisToday(), searchIds))
 
   const total = await prisma.event.count({ where })
   const totalPages = Math.ceil(total / limit)
@@ -81,9 +89,9 @@ export const getAdminEvents = async ({
 }
 
 export const getAdminEventById = async (id: string) => {
-  await requireRole("EDITOR")
-  return prisma.event.findUnique({
-    where: { id },
+  const user = await requireRole("EDITOR")
+  return prisma.event.findFirst({
+    where: { id, ...eventScopeWhere(user) },
     include: { themes: { select: { id: true } } },
   })
 }
@@ -106,6 +114,14 @@ export const createEvent = async (formData: FormData): Promise<EventActionResult
         success: false,
         message: "Veuillez corriger les erreurs dans le formulaire.",
         errors: result.error.flatten().fieldErrors as Record<string, string[]>,
+      }
+    }
+
+    if (!canEditDepartment(user, result.data.department as Department)) {
+      return {
+        success: false,
+        message: OUT_OF_SCOPE_MESSAGE,
+        errors: { department: ["Choisissez l'un de vos départements."] },
       }
     }
 
@@ -180,7 +196,8 @@ export const createEvent = async (formData: FormData): Promise<EventActionResult
       message: "Événement créé avec succès.",
       eventId: event.id,
     }
-  } catch {
+  } catch (error) {
+    if (isOutOfScope(error)) return { success: false, message: OUT_OF_SCOPE_MESSAGE }
     return {
       success: false,
       message: "Une erreur est survenue lors de la création de l'événement.",
@@ -199,6 +216,16 @@ export const updateEvent = async (id: string, formData: FormData): Promise<Event
         success: false,
         message: "Veuillez corriger les erreurs dans le formulaire.",
         errors: result.error.flatten().fieldErrors as Record<string, string[]>,
+      }
+    }
+
+    await requireEventsInScope(user, [id])
+
+    if (!canEditDepartment(user, result.data.department as Department)) {
+      return {
+        success: false,
+        message: OUT_OF_SCOPE_MESSAGE,
+        errors: { department: ["Choisissez l'un de vos départements."] },
       }
     }
 
@@ -327,7 +354,8 @@ export const updateEvent = async (id: string, formData: FormData): Promise<Event
       message: "Événement mis à jour avec succès.",
       eventId: event.id,
     }
-  } catch {
+  } catch (error) {
+    if (isOutOfScope(error)) return { success: false, message: OUT_OF_SCOPE_MESSAGE }
     return {
       success: false,
       message: "Une erreur est survenue lors de la mise à jour de l'événement.",
@@ -408,6 +436,7 @@ export const setEventsPricingType = async (
     if (!BULK_PRICING_TYPES.includes(pricingType)) {
       return { success: false, message: "Choisissez « Gratuit » ou « Payant »." }
     }
+    await requireEventsInScope(user, ids)
 
     const events = await prisma.event.findMany({
       where: { id: { in: ids } },
@@ -428,7 +457,8 @@ export const setEventsPricingType = async (
       success: true,
       message: `Tarif ${label} défini sur ${plural(count, "événement", "événements")}.`,
     }
-  } catch {
+  } catch (error) {
+    if (isOutOfScope(error)) return { success: false, message: OUT_OF_SCOPE_MESSAGE }
     return { success: false, message: "Une erreur est survenue lors de la mise à jour du tarif." }
   }
 }
@@ -437,20 +467,22 @@ export const setEventsPricingType = async (
 // Tourinsoft link stay, so the sync cannot recreate it and editors can undo.
 export const unpublishEvents = async (ids: string[]): Promise<EventActionResult> => {
   try {
-    await requireRole("EDITOR")
+    const user = await requireRole("EDITOR")
     if (!ids.length) {
       return { success: false, message: "Aucun événement sélectionné." }
     }
+    await requireEventsInScope(user, ids)
 
     const events = await prisma.event.findMany({
       where: { id: { in: ids }, published: true },
-      select: { slug: true },
+      select: { id: true, slug: true },
     })
     const { count } = await prisma.event.updateMany({
-      where: { id: { in: ids }, published: true },
+      where: { id: { in: events.map((event) => event.id) }, published: true },
       data: { published: false, unpublishedAt: new Date() },
     })
-    await markHumanAction(ids)
+    // Events already offline are left alone: nothing was done to them.
+    await markHumanAction(events.map((event) => event.id))
 
     revalidateEvents(events.map((event) => event.slug))
 
@@ -458,7 +490,8 @@ export const unpublishEvents = async (ids: string[]): Promise<EventActionResult>
       success: true,
       message: count > 1 ? `${count} événements dépubliés.` : `${count} événement dépublié.`,
     }
-  } catch {
+  } catch (error) {
+    if (isOutOfScope(error)) return { success: false, message: OUT_OF_SCOPE_MESSAGE }
     return {
       success: false,
       message: "Une erreur est survenue lors de la dépublication.",
@@ -536,8 +569,9 @@ const plural = (count: number, one: string, many: string) => `${count} ${count >
  */
 export const publishEvents = async (ids: string[]): Promise<EventActionResult> => {
   try {
-    await requireRole("EDITOR")
+    const user = await requireRole("EDITOR")
     if (!ids.length) return { success: false, message: "Aucun événement sélectionné." }
+    await requireEventsInScope(user, ids)
 
     const drafts = await prisma.event.findMany({
       where: { id: { in: ids }, published: false },
@@ -573,7 +607,8 @@ export const publishEvents = async (ids: string[]): Promise<EventActionResult> =
       success: true,
       message: `${plural(count, "événement publié", "événements publiés")}.${skipped}`,
     }
-  } catch {
+  } catch (error) {
+    if (isOutOfScope(error)) return { success: false, message: OUT_OF_SCOPE_MESSAGE }
     return { success: false, message: "Une erreur est survenue lors de la publication." }
   }
 }
@@ -583,18 +618,20 @@ export const setEventsFeatured = async (
   featured: boolean
 ): Promise<EventActionResult> => {
   try {
-    await requireRole("EDITOR")
+    const user = await requireRole("EDITOR")
     if (!ids.length) return { success: false, message: "Aucun événement sélectionné." }
+    await requireEventsInScope(user, ids)
 
     const events = await prisma.event.findMany({
-      where: { id: { in: ids } },
-      select: { slug: true },
+      where: { id: { in: ids }, featured: !featured },
+      select: { id: true, slug: true },
     })
+    const changedIds = events.map((event) => event.id)
     const { count } = await prisma.event.updateMany({
-      where: { id: { in: ids } },
+      where: { id: { in: changedIds } },
       data: { featured },
     })
-    await markHumanAction(ids)
+    await markHumanAction(changedIds)
     revalidateEvents(events.map((event) => event.slug))
 
     return {
@@ -603,7 +640,8 @@ export const setEventsFeatured = async (
         ? `${plural(count, "événement mis", "événements mis")} à la une.`
         : `${plural(count, "événement retiré", "événements retirés")} de la une.`,
     }
-  } catch {
+  } catch (error) {
+    if (isOutOfScope(error)) return { success: false, message: OUT_OF_SCOPE_MESSAGE }
     return { success: false, message: "Une erreur est survenue lors de la mise à jour." }
   }
 }

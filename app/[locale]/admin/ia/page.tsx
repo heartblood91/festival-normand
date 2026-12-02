@@ -1,5 +1,5 @@
 import { Download } from "lucide-react"
-import { getAiStatus } from "@/lib/ai/client"
+import { AI_UNAVAILABLE, getAiStatus } from "@/lib/ai/client"
 import { PRICES_AS_OF, USD_TO_EUR } from "@/lib/ai/pricing"
 import {
   getUsageReport,
@@ -114,7 +114,8 @@ const estimatedNote = (totals: UsageTotals) =>
     : undefined
 
 const AdminAiUsageRoute = async () => {
-  await requireRole("EDITOR")
+  // Provider names and the register stay with admins: editors see the AI as one service.
+  const isAdmin = (await requireRole("EDITOR")).role === "ADMIN"
   const status = getAiStatus()
   const report = await getUsageReport()
   const currentMonth = report.months.at(-1)
@@ -125,17 +126,23 @@ const AdminAiUsageRoute = async () => {
         <div>
           <h1 className="font-serif text-2xl font-bold text-amber-500">Consommation IA</h1>
           <p className="text-muted-foreground mt-1 max-w-3xl text-sm" role="status">
-            {status.enabled
-              ? `IA active : ${providerLabel(status.provider)}, modèle ${status.model}.`
-              : status.reason}
+            {!status.enabled
+              ? isAdmin
+                ? status.reason
+                : AI_UNAVAILABLE
+              : isAdmin
+                ? `IA active : ${providerLabel(status.provider)}, modèle ${status.model}.`
+                : "IA active."}
           </p>
         </div>
-        <Button asChild className="min-h-11">
-          <a href="/api/admin/ai-usage/export" download>
-            <Download className="mr-2 h-4 w-4" aria-hidden="true" />
-            Exporter le registre (CSV)
-          </a>
-        </Button>
+        {isAdmin && (
+          <Button asChild className="min-h-11">
+            <a href="/api/admin/ai-usage/export" download>
+              <Download className="mr-2 h-4 w-4" aria-hidden="true" />
+              Exporter le registre (CSV)
+            </a>
+          </Button>
+        )}
       </div>
 
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -205,39 +212,42 @@ const AdminAiUsageRoute = async () => {
         )}
       </Section>
 
-      <Section title={`Par fournisseur et modèle (${REPORT_MONTHS} derniers mois)`}>
-        {report.models.length ? (
-          <TotalsTable
-            caption="Consommation IA par fournisseur et modèle"
-            firstColumn="Fournisseur · modèle"
-            rows={report.models.map((model) => ({
-              ...model,
-              key: `${model.provider}-${model.model}`,
-              label: `${providerLabel(model.provider)} · ${model.model}`,
-              note: model.priced
-                ? estimatedNote(model)
-                : model.costUsd > 0
-                  ? "Modèle absent de la grille de prix : coût renvoyé par le fournisseur"
-                  : "Modèle absent de la grille de prix : équivalent compté à 0 €",
-            }))}
-          />
-        ) : (
-          <p className="text-muted-foreground text-sm">Aucun appel IA enregistré.</p>
-        )}
-      </Section>
+      {isAdmin && (
+        <Section title={`Par fournisseur et modèle (${REPORT_MONTHS} derniers mois)`}>
+          {report.models.length ? (
+            <TotalsTable
+              caption="Consommation IA par fournisseur et modèle"
+              firstColumn="Fournisseur · modèle"
+              rows={report.models.map((model) => ({
+                ...model,
+                key: `${model.provider}-${model.model}`,
+                label: `${providerLabel(model.provider)} · ${model.model}`,
+                note: model.priced
+                  ? estimatedNote(model)
+                  : model.costUsd > 0
+                    ? "Modèle absent de la grille de prix : coût renvoyé par le fournisseur"
+                    : "Modèle absent de la grille de prix : équivalent compté à 0 €",
+              }))}
+            />
+          ) : (
+            <p className="text-muted-foreground text-sm">Aucun appel IA enregistré.</p>
+          )}
+        </Section>
+      )}
 
       <div className="text-muted-foreground grid gap-2 text-xs">
         <p>
-          Pour OpenRouter, le montant est celui facturé pour chaque appel. Pour la passerelle Terra
-          et les outils en ligne de commande, couverts par un abonnement, c&apos;est
-          l&apos;équivalent au tarif public des API (prix relevés le{" "}
+          {isAdmin
+            ? "Pour OpenRouter, le montant est celui facturé pour chaque appel. Pour la passerelle Terra et les outils en ligne de commande, couverts par un abonnement, c'est l'équivalent au tarif public des API"
+            : "Quand l'IA est facturée à l'appel, le montant est celui facturé. Sinon, l'IA est couverte par un abonnement et c'est l'équivalent au tarif public des API"}{" "}
+          (prix relevés le{" "}
           {new Date(`${PRICES_AS_OF}T12:00:00Z`).toLocaleDateString("fr-FR", { timeZone: "UTC" })}),
           pas une facture. 1 $ = {String(USD_TO_EUR).replace(".", ",")} €.
         </p>
         <p>
-          Quand le fournisseur ne renvoie pas le nombre de tokens, il est estimé à partir de la
-          longueur des textes (environ 4 caractères par token, 800 par image). La projection suit le
-          rythme des {PROJECTION_DAYS} derniers jours et ignore la saison du festival.
+          Quand l&apos;IA ne renvoie pas le nombre de tokens, il est estimé à partir de la longueur
+          des textes (environ 4 caractères par token, 800 par image). La projection suit le rythme
+          des {PROJECTION_DAYS} derniers jours et ignore la saison du festival.
         </p>
         <p>
           Un lot de l&apos;assistant qualité traite au plus {MAX_RUN_EVENTS} fiches et s&apos;arrête

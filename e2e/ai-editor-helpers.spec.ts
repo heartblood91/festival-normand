@@ -1,6 +1,13 @@
 import { randomUUID } from "node:crypto"
 import { test, expect } from "@playwright/test"
-import { editorCredentials, loginAsEditor, MISSING_EDITOR } from "./helpers/admin"
+import {
+  credentialsFor,
+  editorCredentials,
+  loginAsAdmin,
+  loginAsEditor,
+  MISSING_ADMIN,
+  MISSING_EDITOR,
+} from "./helpers/admin"
 import { hasDatabase, query } from "./helpers/db"
 import { createEvent, deleteEvents } from "./helpers/event-fixture"
 import { MOCK_ALT } from "./helpers/mock-answers.mjs"
@@ -128,7 +135,10 @@ test.describe("Editor helpers: bulk pricing, AI alt texts, spelling, AI register
       .toBe(0)
   })
 
-  test("the AI register page totals the recorded calls and exports them", async ({ page }) => {
+  test("the AI register page totals the recorded calls and exports them", async ({
+    page,
+    browser,
+  }) => {
     const model = `e2e-register-${tag()}`
     const id = `e2e${randomUUID().replaceAll("-", "")}`
     await query(
@@ -137,22 +147,33 @@ test.describe("Editor helpers: bulk pricing, AI alt texts, spelling, AI register
        VALUES ($1, 'alt-text', 'openrouter', $2, 12345, 678, true, 0, 900, true)`,
       [id, model]
     )
+    const admin = credentialsFor("admin") ? await browser.newPage() : null
     try {
       await page.goto("/fr/admin/ia")
       await expect(page.getByRole("heading", { name: "Consommation IA" })).toBeVisible()
-      const models = page.getByRole("table", { name: "Consommation IA par fournisseur et modèle" })
+      await expect(page.getByRole("table", { name: "Consommation IA par fonction" })).toContainText(
+        "Textes alternatifs"
+      )
+      // Editors see the AI as one service: no provider, model or register export.
+      await expect(page.getByText(/openrouter/i)).toHaveCount(0)
+      await expect(page.getByText(model)).toHaveCount(0)
+      expect((await page.request.get("/api/admin/ai-usage/export")).status()).toBe(403)
+
+      test.skip(!admin, MISSING_ADMIN)
+      if (!admin) return
+      await loginAsAdmin(admin)
+      await admin.goto("/fr/admin/ia")
+      const models = admin.getByRole("table", { name: "Consommation IA par fournisseur et modèle" })
       const row = models.getByRole("row").filter({ hasText: model })
       await expect(row).toContainText(/12\s345/)
       await expect(row).toContainText("678")
       await expect(row).toContainText("Modèle absent de la grille de prix")
-      await expect(page.getByRole("table", { name: "Consommation IA par fonction" })).toContainText(
-        "Textes alternatifs"
-      )
 
-      const csv = await page.request.get("/api/admin/ai-usage/export")
+      const csv = await admin.request.get("/api/admin/ai-usage/export")
       expect(csv.status()).toBe(200)
       expect(await csv.text()).toContain(model)
     } finally {
+      await admin?.close()
       await query("DELETE FROM ai_usage WHERE id = $1", [id])
     }
   })

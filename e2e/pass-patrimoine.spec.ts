@@ -8,7 +8,7 @@ import {
 import { hasDatabase, query } from "./helpers/db"
 
 const PASS_URL = "https://www.pass-patrimoine.fr/fr/lieux-et-visites/chateau-de-canon"
-const SETTINGS_URL = "/fr/admin/reglages"
+const SETTINGS_URL = "/fr/admin/festival/reglages"
 
 type Settings = { passEnabled: boolean; bannerEnabled: boolean; pages: string[] }
 

@@ -10,7 +10,7 @@ const {
   mockMarkHuman,
 } = vi.hoisted(() => ({
   mockPrisma: {
-    qualityIssue: { findMany: vi.fn(), updateMany: vi.fn() },
+    qualityIssue: { findMany: vi.fn(), updateMany: vi.fn(), count: vi.fn() },
     event: { update: vi.fn(), updateMany: vi.fn() },
   },
   mockRequireRole: vi.fn(),
@@ -54,6 +54,7 @@ vi.mock("@/lib/images/auto-alt", () => ({
 
 import {
   applyQualitySuggestions,
+  applyQualitySuggestionsMatching,
   dismissQualityIssues,
   generateMissingAlts,
   rescanQuality,
@@ -89,7 +90,12 @@ const event = {
 describe("quality actions", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockRequireRole.mockResolvedValue({ id: "u1", name: "Camille", role: "EDITOR" })
+    mockRequireRole.mockResolvedValue({
+      id: "u1",
+      name: "Camille",
+      role: "EDITOR",
+      departments: [],
+    })
     mockPrisma.qualityIssue.findMany.mockResolvedValue([{ id: "q1", eventId: "e1" }])
   })
 
@@ -173,12 +179,78 @@ describe("quality actions", () => {
     expect(mockPrisma.event.update).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ["dismiss", () => dismissQualityIssues(["q-eure"])],
+    ["restore", () => restoreQualityIssues(["q-eure"])],
+    ["apply", () => applyQualitySuggestions(["q-eure"])],
+  ])("refuses a local editor's crafted %s on another department", async (_, run) => {
+    mockRequireRole.mockResolvedValue({
+      id: "u2",
+      name: "Lou",
+      role: "EDITOR",
+      departments: ["CALVADOS"],
+    })
+    mockPrisma.qualityIssue.count.mockResolvedValue(1)
+
+    const result = await run()
+
+    expect(result.success).toBe(false)
+    expect(result.message).toContain("refusée")
+    expect(mockPrisma.qualityIssue.count).toHaveBeenCalledWith({
+      where: { id: { in: ["q-eure"] }, event: { department: { notIn: ["CALVADOS"] } } },
+    })
+    expect(mockPrisma.qualityIssue.updateMany).not.toHaveBeenCalled()
+    expect(mockPrisma.event.update).not.toHaveBeenCalled()
+  })
+
+  it("fixes every matching issue across pages, page by page", async () => {
+    const page = (from: number, size: number) =>
+      Array.from({ length: size }, (_, i) => ({
+        id: `q${String(from + i).padStart(4, "0")}`,
+        key: "WEBSITE_INVALID",
+        field: "website",
+        event: { ...event, id: `e${from + i}` },
+      }))
+    mockPrisma.qualityIssue.findMany
+      .mockResolvedValueOnce(page(0, 200))
+      .mockResolvedValueOnce(page(200, 3))
+      .mockResolvedValueOnce([])
+
+    const result = await applyQualitySuggestionsMatching({
+      code: "WEBSITE_INVALID",
+      department: "CALVADOS",
+    })
+
+    expect(result).toEqual({ success: true, message: "203 corrections appliquées." })
+    expect(mockPrisma.event.update).toHaveBeenCalledTimes(203)
+    expect(mockPrisma.qualityIssue.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          code: "WEBSITE_INVALID",
+          dismissedAt: null,
+          event: { department: "CALVADOS" },
+          id: { gt: "q0202" },
+        }),
+      })
+    )
+  })
+
+  it("asks for a rule before fixing across pages", async () => {
+    const result = await applyQualitySuggestionsMatching({})
+    expect(result.success).toBe(false)
+    expect(mockPrisma.qualityIssue.findMany).not.toHaveBeenCalled()
+  })
+
   it("applies the AI spelling correction to the French texts, only on the texts it read", async () => {
     const checked = { titleFr: "Le chateau illuminé", descriptionFr: "<p>Une soirée magique.</p>" }
     const corrected = { titleFr: "Le château illuminé", descriptionFr: checked.descriptionFr }
     const spellingCheck = { checked, corrected, checkedAt: "2026-11-30T10:00:00.000Z" }
     mockPrisma.qualityIssue.findMany.mockResolvedValue([
-      { key: "TEXT_SPELLING", field: "descriptionFr", event: { ...event, ...checked, spellingCheck } },
+      {
+        key: "TEXT_SPELLING",
+        field: "descriptionFr",
+        event: { ...event, ...checked, spellingCheck },
+      },
     ])
     mockPrisma.event.updateMany.mockResolvedValue({ count: 1 })
 
@@ -194,6 +266,8 @@ describe("quality actions", () => {
     })
     expect(mockMark).toHaveBeenCalledWith("e1", ["titleFr", "descriptionFr"])
     expect(mockRefresh).toHaveBeenCalledWith("e1")
+    // The English copy is translated again after the response.
+    expect(mockAfter).toHaveBeenCalledTimes(1)
   })
 
   it("leaves a spelling correction the editor's later edit made stale", async () => {
@@ -228,7 +302,12 @@ describe("quality actions", () => {
 describe("generateMissingAlts", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockRequireRole.mockResolvedValue({ id: "u1", name: "Camille", role: "EDITOR" })
+    mockRequireRole.mockResolvedValue({
+      id: "u1",
+      name: "Camille",
+      role: "EDITOR",
+      departments: [],
+    })
     mockAiStatus.mockReturnValue({ enabled: true, reason: null })
     mockCountAlts.mockResolvedValue({ events: 12, gallery: 3, news: 0 })
     mockFillAlts.mockResolvedValue({ written: 15, failed: 0, costUsd: 0.02, stopped: null })
@@ -266,7 +345,11 @@ describe("generateMissingAlts", () => {
 
     const result = await generateMissingAlts()
 
-    expect(result).toEqual({ success: false, message: expect.stringContaining("AI_PROVIDER=none") })
+    expect(result).toEqual({
+      success: false,
+      message: expect.stringContaining("L'IA n'est pas disponible"),
+    })
+    expect(result.message).not.toContain("AI_PROVIDER")
     expect(mockAfter).not.toHaveBeenCalled()
   })
 })

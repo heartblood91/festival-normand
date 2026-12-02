@@ -8,11 +8,12 @@
 // app keeps only the fields it asked for and the quotes it finds in the sheet.
 // Image descriptions (alt texts) get a fixed FR/EN text, or a 422 when the page
 // context contains ALT_FAILURE_MARKER. The spelling review fixes the words of
-// SPELLING_FIXES in the texts it gets. Other AI calls (publish review,
-// translation) get a 503, as during an OpenRouter outage, so the other specs
-// can share the server.
+// SPELLING_FIXES in the texts it gets. Review moderation follows the markers of
+// REVIEW_MARKERS in the comment and doubts otherwise. Other AI calls (publish
+// review, translation) get a 503, as during an OpenRouter outage, so the other
+// specs can share the server.
 import { createServer } from "node:http"
-import { MOCK_ALT, SPELLING_FIXES } from "./mock-answers.mjs"
+import { MOCK_ALT, REVIEW_MARKERS, SPELLING_FIXES } from "./mock-answers.mjs"
 
 const port = Number(process.argv[2] ?? 4011)
 
@@ -23,6 +24,8 @@ const ALT_PROMPT_MARKER = "textes alternatifs d'une image"
 const ALT_FAILURE_MARKER = "[alt-ko]"
 // Written in the spelling review request (lib/ai/spelling.ts).
 const SPELLING_PROMPT_MARKER = "rédigés par un éditeur"
+// Written in the review moderation request (lib/ai/moderate-review.ts).
+const MODERATION_PROMPT_MARKER = "Tu modères les avis de visiteurs"
 
 const fixSpelling = (text) =>
   Object.entries(SPELLING_FIXES).reduce(
@@ -35,6 +38,18 @@ const spellingAnswer = (body) => {
   const { messages } = JSON.parse(body)
   const { title, description } = JSON.parse(messages.at(-1).content)
   return { title: fixSpelling(title), description: fixSpelling(description) }
+}
+
+const moderationAnswer = (body) => {
+  const { messages } = JSON.parse(body)
+  const { comment } = JSON.parse(messages.at(-1).content)
+  if (comment.includes(REVIEW_MARKERS.approve)) {
+    return { verdict: "approve", confidence: 0.96, reason: "Avis courtois sur la visite." }
+  }
+  if (comment.includes(REVIEW_MARKERS.spam)) {
+    return { verdict: "reject", category: "spam", confidence: 0.97, reason: "Publicité." }
+  }
+  return { verdict: "doubt", confidence: 0.5, reason: "Ton ambigu, à relire." }
 }
 
 const ANSWER = {
@@ -98,6 +113,17 @@ createServer((request, response) => {
           model: "mock/spelling",
           choices: [{ message: { content: JSON.stringify(spellingAnswer(body)) } }],
           usage: { prompt_tokens: 420, completion_tokens: 90, cost: 0.0002 },
+        })
+      )
+      return
+    }
+    if (body.includes(MODERATION_PROMPT_MARKER)) {
+      response.writeHead(200, { "Content-Type": "application/json" })
+      response.end(
+        JSON.stringify({
+          model: "mock/review-moderation",
+          choices: [{ message: { content: JSON.stringify(moderationAnswer(body)) } }],
+          usage: { prompt_tokens: 380, completion_tokens: 40, cost: 0.0001 },
         })
       )
       return

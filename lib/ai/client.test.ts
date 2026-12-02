@@ -179,8 +179,9 @@ describe("AI client", () => {
 
   it("explains each error kind in French", () => {
     expect(describeAiError(new AiError("unavailable", "x"))).toContain("momentanément indisponible")
-    expect(describeAiError(new AiError("disabled", "IA désactivée : test"))).toBe(
-      "IA désactivée : test"
+    // The configuration detail is for the server logs, not for editors.
+    expect(describeAiError(new AiError("disabled", "AI_PROVIDER=off"))).toBe(
+      "L'IA n'est pas disponible sur ce serveur."
     )
     expect(describeAiError(new Error("boom"))).toBe("L'IA a renvoyé une erreur.")
   })

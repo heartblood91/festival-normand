@@ -62,6 +62,10 @@ export const AdminSurveysPage = ({ surveys }: AdminSurveysPageProps) => {
       {surveys.length === 0 ? (
         <div className="rounded-xl border border-white/10 bg-white/5 p-12 text-center">
           <p className="text-muted-foreground">Aucun questionnaire pour le moment.</p>
+          <p className="text-muted-foreground mt-2 text-sm">
+            Créez-en un avec « Nouveau questionnaire » : il pourra être mis en ligne ou imprimé avec
+            son QR code.
+          </p>
         </div>
       ) : (
         <ul className="space-y-2">

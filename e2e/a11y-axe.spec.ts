@@ -43,9 +43,10 @@ const ADMIN_PATHS = [
   "/fr/admin/stats",
   "/fr/admin/partners",
   "/fr/admin/pages",
-  "/fr/admin/edition",
+  "/fr/admin/festival",
   "/fr/admin/recovery",
-  "/fr/admin/inscription",
+  "/fr/admin/festival/inscriptions",
+  "/fr/admin/festival/reglages",
   "/fr/admin/settings",
 ]
 

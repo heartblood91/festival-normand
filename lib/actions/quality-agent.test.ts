@@ -39,6 +39,7 @@ vi.mock("@/lib/quality/agent/runner", async (importOriginal) => ({
 }))
 
 import {
+  acceptConfidentProposalsAction,
   acceptProposalsAction,
   cancelAgentRun,
   getEventProposals,
@@ -48,7 +49,7 @@ import {
   startAgentRun,
 } from "./quality-agent"
 
-const editor = { id: "u1", name: "Camille", role: "EDITOR" }
+const editor = { id: "u1", name: "Camille", role: "EDITOR", departments: [] }
 const usage = { aiCalls: 1, promptTokens: 900, completionTokens: 120, costUsd: 0.0021 }
 
 beforeEach(() => {
@@ -224,5 +225,67 @@ describe("quality agent actions", () => {
       message: "1 proposition écartée.",
     })
     expect(mocks.revalidatePublic).not.toHaveBeenCalled()
+  })
+})
+
+describe("acceptConfidentProposalsAction", () => {
+  beforeEach(() => {
+    mocks.prisma.qualityProposal.count.mockResolvedValue(0)
+    mocks.acceptProposals.mockResolvedValue({ accepted: 1, stale: 0, events: [] })
+  })
+
+  it("validates only the listed proposals still open with a high confidence", async () => {
+    mocks.prisma.qualityProposal.findMany.mockResolvedValue([{ id: "p-sure" }])
+    const result = await acceptConfidentProposalsAction(["p-sure", "p-doubt"])
+    expect(mocks.prisma.qualityProposal.findMany).toHaveBeenCalledWith({
+      where: { id: { in: ["p-sure", "p-doubt"] }, status: "PROPOSED", confidence: { gte: 0.8 } },
+      select: { id: true },
+    })
+    expect(mocks.acceptProposals).toHaveBeenCalledWith(["p-sure"], editor)
+    expect(result.success).toBe(true)
+  })
+
+  it("writes nothing when none of them is confident enough", async () => {
+    mocks.prisma.qualityProposal.findMany.mockResolvedValue([])
+    const result = await acceptConfidentProposalsAction(["p-doubt"])
+    expect(result).toEqual({
+      success: false,
+      message: "Aucune proposition à confiance élevée à valider.",
+    })
+    expect(mocks.acceptProposals).not.toHaveBeenCalled()
+  })
+})
+
+describe("local editors", () => {
+  beforeEach(() => {
+    mocks.requireRole.mockResolvedValue({
+      id: "u2",
+      name: "Lou",
+      role: "EDITOR",
+      departments: ["ORNE"],
+    })
+  })
+
+  it.each([
+    ["accept", () => acceptProposalsAction(["p-eure"])],
+    ["reject", () => rejectProposalsAction(["p-eure"])],
+    ["bulk accept", () => acceptConfidentProposalsAction(["p-eure"])],
+  ])("refuses a crafted %s of another department's proposal", async (_, run) => {
+    mocks.prisma.qualityProposal.count.mockResolvedValue(1)
+    const result = await run()
+    expect(result.success).toBe(false)
+    expect(mocks.prisma.qualityProposal.count).toHaveBeenCalledWith({
+      where: { id: { in: ["p-eure"] }, event: { department: { notIn: ["ORNE"] } } },
+    })
+    expect(mocks.acceptProposals).not.toHaveBeenCalled()
+    expect(mocks.rejectProposals).not.toHaveBeenCalled()
+  })
+
+  it("keeps batch runs for national editors", async () => {
+    expect((await startAgentRun({})).success).toBe(false)
+    expect((await cancelAgentRun("r1")).success).toBe(false)
+    expect((await resumeAgentRun("r1")).success).toBe(false)
+    expect(mocks.createRun).not.toHaveBeenCalled()
+    expect(mocks.prisma.qualityAgentRun.updateMany).not.toHaveBeenCalled()
   })
 })

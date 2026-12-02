@@ -23,8 +23,15 @@ describe("GET /api/admin/ai-usage/export", () => {
     expect(mockFindMany).not.toHaveBeenCalled()
   })
 
-  it("sends the register as an uncached CSV attachment to editors", async () => {
-    mockUser.mockResolvedValue({ id: "u", role: "EDITOR" })
+  it("refuses editors: the register names providers and users", async () => {
+    mockUser.mockResolvedValue({ id: "u", role: "EDITOR", departments: [] })
+    const response = await GET()
+    expect(response.status).toBe(403)
+    expect(mockFindMany).not.toHaveBeenCalled()
+  })
+
+  it("sends the register as an uncached CSV attachment to admins", async () => {
+    mockUser.mockResolvedValue({ id: "u", role: "ADMIN", departments: [] })
     const response = await GET()
     expect(response.status).toBe(200)
     expect(response.headers.get("Content-Type")).toBe("text/csv; charset=utf-8")

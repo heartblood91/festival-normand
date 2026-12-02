@@ -1,10 +1,14 @@
 "use server"
 
+import { after } from "next/server"
+import { fillNewsAlts } from "@/lib/images/auto-alt"
 import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
 import { prisma } from "@/lib/prisma"
+import { reviewNewsSpelling } from "@/lib/quality/spelling-review"
 import { requireRole } from "@/lib/rbac"
 import { newsSchema } from "@/lib/schemas/news"
 import { searchNewsIds } from "@/lib/search"
+import type { AdminNewsListItem } from "@/lib/types/admin"
 
 export type NewsActionResult = {
   success: boolean
@@ -19,8 +23,6 @@ type GetAdminNewsParams = {
   limit?: number
   status?: "published" | "draft" | "depublished" | "all"
 }
-
-import type { AdminNewsListItem } from "@/lib/types/admin"
 
 type GetAdminNewsResult = {
   items: AdminNewsListItem[]
@@ -85,9 +87,30 @@ export const getAdminNewsById = async (id: string) => {
   return prisma.news.findUnique({ where: { id } })
 }
 
+// As for events: the AI describes a cover left without text and proofreads the
+// French texts after the response; the editor applies the correction, or not.
+const reviewNewsLater = (
+  news: { id: string; coverImage: string | null; coverImageAltFr: string | null },
+  userId: string
+) =>
+  after(async () => {
+    if (news.coverImage && !news.coverImageAltFr?.trim()) {
+      try {
+        await fillNewsAlts(news.id, { userId })
+      } catch (error) {
+        console.error(`Automatic alt text of news ${news.id} failed:`, error)
+      }
+    }
+    try {
+      await reviewNewsSpelling(news.id, { userId })
+    } catch (error) {
+      console.error(`Spelling review of news ${news.id} failed:`, error)
+    }
+  })
+
 export const createNews = async (formData: FormData): Promise<NewsActionResult> => {
   try {
-    await requireRole("EDITOR")
+    const user = await requireRole("EDITOR")
     const raw = extractNewsFormData(formData)
     const result = newsSchema.safeParse(raw)
 
@@ -133,6 +156,7 @@ export const createNews = async (formData: FormData): Promise<NewsActionResult> 
     expirePublicData("news")
 
     revalidatePublic("/actualites", `/actualite/${news.slug}`, "/")
+    reviewNewsLater(news, user.id)
 
     return {
       success: true,
@@ -149,7 +173,7 @@ export const createNews = async (formData: FormData): Promise<NewsActionResult> 
 
 export const updateNews = async (id: string, formData: FormData): Promise<NewsActionResult> => {
   try {
-    await requireRole("EDITOR")
+    const user = await requireRole("EDITOR")
     const raw = extractNewsFormData(formData)
     const result = newsSchema.safeParse(raw)
 
@@ -198,6 +222,7 @@ export const updateNews = async (id: string, formData: FormData): Promise<NewsAc
     expirePublicData("news")
 
     revalidatePublic("/actualites", `/actualite/${news.slug}`, "/")
+    reviewNewsLater(news, user.id)
 
     return {
       success: true,

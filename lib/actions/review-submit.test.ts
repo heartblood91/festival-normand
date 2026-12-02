@@ -77,7 +77,7 @@ describe("submitEventReview", () => {
     })
     expect(mockAdvise).not.toHaveBeenCalled()
     await afterCallbacks[0]()
-    expect(mockAdvise).toHaveBeenCalledWith("r1")
+    expect(mockAdvise).toHaveBeenCalledWith("r1", { decide: true })
   })
 
   it("returns field errors without storing anything", async () => {

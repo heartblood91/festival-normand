@@ -1,9 +1,8 @@
 "use client"
 
 import { useSearchParams } from "next/navigation"
-import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Link } from "@/lib/i18n/routing"
 
 type PreviewBarProps = {
   backUrl: string
@@ -18,19 +17,15 @@ export const PreviewBar = ({ backUrl }: PreviewBarProps) => {
   }
 
   return (
-    <div className="text-primary-foreground fixed top-0 right-0 left-0 z-50 flex items-center justify-between gap-4 bg-amber-500/90 px-4 py-3 backdrop-blur-sm md:px-6">
-      <p className="font-medium">Preview mode — this content is not published yet</p>
-      <Button
-        asChild
-        variant="outline"
-        size="sm"
-        className="border-primary-foreground/20 text-primary-foreground hover:bg-primary-foreground/10"
+    <div className="fixed top-0 right-0 left-0 z-50 flex items-center justify-between gap-4 bg-amber-500 px-4 py-2 text-slate-950 md:px-6">
+      <p className="font-medium">Aperçu : la page telle que les visiteurs la verront</p>
+      <Link
+        href={backUrl}
+        className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md border border-slate-950/30 px-3 text-sm font-medium hover:bg-slate-950/10 focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:outline-none"
       >
-        <Link href={backUrl}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to editor
-        </Link>
-      </Button>
+        <ArrowLeft className="size-4" aria-hidden="true" />
+        Retour à l&apos;édition
+      </Link>
     </div>
   )
 }

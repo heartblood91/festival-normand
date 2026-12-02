@@ -19,8 +19,9 @@ const ADMIN_PAGES = [
   "/fr/admin/stats",
   "/fr/admin/pages",
   "/fr/admin/settings",
-  "/fr/admin/edition",
-  "/fr/admin/inscription",
+  "/fr/admin/festival",
+  "/fr/admin/festival/inscriptions",
+  "/fr/admin/festival/reglages",
 ]
 
 /** Page-level and scroll-container overflow, in pixels. */
@@ -56,7 +57,7 @@ test.describe("Admin on a 390px phone", () => {
 
     await page.getByRole("button", { name: "Ouvrir le menu" }).click()
     const drawer = page.getByRole("dialog")
-    await expect(drawer.getByRole("link", { name: "Paramètres" })).toBeVisible()
+    await expect(drawer.getByRole("link", { name: "À traiter" })).toBeVisible()
     await drawer.getByRole("link", { name: "Actualités" }).click()
 
     await expect(page).toHaveURL(/\/fr\/admin\/news$/)

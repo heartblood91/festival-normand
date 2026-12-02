@@ -2,11 +2,12 @@ import { buildUsageCsv, reportSince } from "@/lib/ai/usage-report"
 import { prisma } from "@/lib/prisma"
 import { getAuthenticatedUser } from "@/lib/rbac"
 
-/** CSV of the AI usage register over the report window, for editors only. */
+/** CSV of the AI usage register over the report window, for admins only (providers, user ids). */
 export const GET = async () => {
   // Middleware skips /api, so this check is the only guard on the register.
   const user = await getAuthenticatedUser()
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 })
+  if (user.role !== "ADMIN") return Response.json({ error: "Forbidden" }, { status: 403 })
 
   const now = new Date()
   const rows = await prisma.aiUsage.findMany({

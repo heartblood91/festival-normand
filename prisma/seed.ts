@@ -639,10 +639,12 @@ const seedPartners = async () => {
 }
 
 const seedRegistrationLinks = async () => {
+  // Links belong to the current edition: the latest saved one, or the code default.
+  const editionYear = (await prisma.edition.findFirst({ orderBy: { year: "desc" } }))?.year ?? 2027
   const links = [
     {
       department: Department.CALVADOS,
-      url: "https://www.calvados.fr/inscriptions-pierres-en-lumieres-2026",
+      url: "https://www.calvados.fr/inscriptions-pierres-en-lumieres-2027",
       order: 0,
     },
     {
@@ -669,9 +671,9 @@ const seedRegistrationLinks = async () => {
 
   for (const link of links) {
     await prisma.registrationLink.upsert({
-      where: { department: link.department },
+      where: { editionYear_department: { editionYear, department: link.department } },
       update: { url: link.url, order: link.order },
-      create: link,
+      create: { ...link, editionYear },
     })
   }
   console.log(`${links.length} registration links seeded.`)
@@ -1012,7 +1014,7 @@ const seedAdminUser = async () => {
   console.log("Admin user seeded.")
 }
 
-// Everything off until an editor opens /admin/reglages.
+// Everything off until an editor opens /admin/festival/reglages.
 const seedSiteSettings = async () => {
   await prisma.siteSetting.upsert({
     where: { key: "pass-patrimoine" },

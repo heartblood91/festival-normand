@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { Plus, Trash2, Shield, Edit2 } from "lucide-react"
+import { Plus, Trash2, Shield, Edit2, MapPin } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
@@ -25,6 +25,11 @@ import {
 } from "@/components/ui/select"
 import { deleteUser, updateUserRole, type AdminUser } from "@/lib/actions/users"
 import { InviteUserDialog } from "./invite-user-dialog"
+import { EditDepartmentsDialog } from "./edit-departments-dialog"
+import { departmentScopeLabel } from "./department-checkboxes"
+
+// Lets the closed select show the French label, not the raw role.
+const ROLE_ITEMS = { ADMIN: "Admin", EDITOR: "Éditeur" }
 
 type AdminUsersPageProps = {
   users: AdminUser[]
@@ -37,6 +42,7 @@ export const AdminUsersPage = ({ users, currentUserId, emailEnabled }: AdminUser
   const [isDeleting, setIsDeleting] = useState<string | null>(null)
   const [isUpdatingRole, setIsUpdatingRole] = useState<string | null>(null)
   const [inviteOpen, setInviteOpen] = useState(false)
+  const [scopeUser, setScopeUser] = useState<AdminUser | null>(null)
 
   const adminCount = users.filter((u) => u.role === "ADMIN").length
   const isUserAdmin = users.find((u) => u.id === currentUserId)?.role === "ADMIN"
@@ -125,6 +131,11 @@ export const AdminUsersPage = ({ users, currentUserId, emailEnabled }: AdminUser
         onOpenChange={setInviteOpen}
         emailEnabled={emailEnabled}
       />
+      <EditDepartmentsDialog
+        key={scopeUser?.id ?? "none"}
+        user={scopeUser}
+        onOpenChange={(open) => !open && setScopeUser(null)}
+      />
 
       {users.length === 0 ? (
         <div className="rounded-xl border border-white/10 bg-white/5 p-12 text-center">
@@ -140,6 +151,9 @@ export const AdminUsersPage = ({ users, currentUserId, emailEnabled }: AdminUser
                   Email
                 </th>
                 <th className="text-muted-foreground px-4 py-3 text-left font-medium">Rôle</th>
+                <th className="text-muted-foreground px-4 py-3 text-left font-medium">
+                  Départements
+                </th>
                 <th className="text-muted-foreground hidden px-4 py-3 text-left font-medium lg:table-cell">
                   Créé le
                 </th>
@@ -178,6 +192,22 @@ export const AdminUsersPage = ({ users, currentUserId, emailEnabled }: AdminUser
                       )}
                     </div>
                   </td>
+                  <td className="px-4 py-3">
+                    {user.role === "EDITOR" && isUserAdmin ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="min-h-11 justify-start px-2 text-left whitespace-normal"
+                        onClick={() => setScopeUser(user)}
+                        aria-label={`Départements de ${user.name} : ${departmentScopeLabel(user.departments)}. Modifier`}
+                      >
+                        <MapPin className="size-3.5 shrink-0 text-amber-500" aria-hidden />
+                        {departmentScopeLabel(user.departments)}
+                      </Button>
+                    ) : (
+                      <span className="text-muted-foreground">Tous les départements</span>
+                    )}
+                  </td>
                   <td className="text-muted-foreground hidden px-4 py-3 lg:table-cell">
                     {formatDate(user.createdAt)}
                   </td>
@@ -185,13 +215,17 @@ export const AdminUsersPage = ({ users, currentUserId, emailEnabled }: AdminUser
                     {isUserAdmin && user.id !== currentUserId && (
                       <div className="flex items-center justify-end gap-2">
                         <Select
+                          items={ROLE_ITEMS}
                           value={user.role}
                           onValueChange={(newRole) => newRole && handleRoleChange(user.id, newRole)}
                           disabled={
                             isUpdatingRole === user.id || (user.role === "ADMIN" && isSoleAdmin)
                           }
                         >
-                          <SelectTrigger className="w-24 border-white/10 bg-white/5 text-white">
+                          <SelectTrigger
+                            aria-label={`Rôle de ${user.name}`}
+                            className="w-28 border-white/10 bg-white/5 text-white"
+                          >
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>

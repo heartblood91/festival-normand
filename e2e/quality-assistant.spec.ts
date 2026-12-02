@@ -187,7 +187,8 @@ test.describe("Content quality: fixes that wait for the editor", () => {
       await expect(time).toContainText("Fiche de l'événement")
       await expect(time).toContainText("« Rendez-vous à 20h30 devant le portail »")
       await expect(time).toContainText("élevée (90 %)")
-      await expect(time).toContainText("mock/quality-assistant")
+      // Model names are for admins only (the AI ledger page).
+      await expect(time).not.toContainText("mock/quality-assistant")
       // A quote that is not in the sheet is dropped, whatever the model says.
       await expect(panel.getByRole("listitem").filter({ hasText: "02 31 00 00 00" })).toHaveCount(0)
       await panel.getByText(/^Introuvable :/).click()
@@ -221,7 +222,9 @@ test.describe("Content quality: fixes that wait for the editor", () => {
         "aria-current",
         "page"
       )
-      await expect(page.getByRole("region", { name: "Recherche par lot" })).toContainText(
+      // Model names are provider details, kept for admins.
+      await expect(page.getByRole("region", { name: "Recherche par lot" })).toBeVisible()
+      await expect(page.getByRole("region", { name: "Recherche par lot" })).not.toContainText(
         "Modèle :"
       )
       const item = page

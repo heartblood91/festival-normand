@@ -3,6 +3,7 @@
 import { requireRole } from "@/lib/rbac"
 import {
   chatCompletion,
+  AI_UNAVAILABLE,
   describeAiError,
   extractJson,
   getAiStatus,
@@ -34,9 +35,9 @@ export const getAiAvailability = async (): Promise<{
   available: boolean
   reason: string | null
 }> => {
-  await requireRole("EDITOR")
+  const user = await requireRole("EDITOR")
   const status = getAiStatus()
-  return { available: status.enabled, reason: status.reason }
+  return { available: status.enabled, reason: user.role === "ADMIN" ? status.reason : null }
 }
 
 const askAi = (prompt: string, feature: AiFeature, userId: string): Promise<string> =>
@@ -175,7 +176,7 @@ export const proposeAltText = async (
 ): Promise<AltTextProposal> => {
   const user = await requireRole("EDITOR")
   const status = getAiStatus()
-  if (!status.enabled) return { error: status.reason }
+  if (!status.enabled) return { error: AI_UNAVAILABLE }
   if (!isUsableImageUrl(imageUrl)) return { error: "Cette image n'est pas accessible." }
 
   try {

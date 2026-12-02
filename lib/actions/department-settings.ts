@@ -4,6 +4,7 @@ import { Department } from "@prisma/client"
 import { revalidatePath } from "next/cache"
 import { prisma } from "@/lib/prisma"
 import { requireRole } from "@/lib/rbac"
+import { actionErrorMessage, requireDepartmentInScope } from "@/lib/department-scope"
 import { expirePublicData } from "@/lib/revalidate-public"
 
 export type DepartmentSettingsActionResult = {
@@ -13,14 +14,18 @@ export type DepartmentSettingsActionResult = {
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
-// One `<input type="date" name={department}>` per department; empty = no embargo.
+// One `<input type="date" name={department}>` per department shown; empty = no embargo.
+// A department the form does not post is left as it is.
 export const updateDepartmentEmbargo = async (
   formData: FormData
 ): Promise<DepartmentSettingsActionResult> => {
   try {
-    await requireRole("EDITOR")
+    const user = await requireRole("EDITOR")
 
-    const updates = Object.values(Department).map((department) => {
+    const posted = Object.values(Department).filter((department) => formData.has(department))
+    for (const department of posted) requireDepartmentInScope(user, department)
+
+    const updates = posted.map((department) => {
       const raw = ((formData.get(department) as string | null) ?? "").trim()
       if (raw && !DATE_PATTERN.test(raw)) {
         throw new Error(`Date invalide pour ${department}.`)
@@ -42,8 +47,7 @@ export const updateDepartmentEmbargo = async (
   } catch (error) {
     return {
       success: false,
-      message:
-        error instanceof Error ? error.message : "Une erreur est survenue lors de la mise à jour.",
+      message: actionErrorMessage(error),
     }
   }
 }

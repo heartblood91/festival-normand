@@ -63,6 +63,10 @@ export const AdminThemesPage = ({ themes }: AdminThemesPageProps) => {
       {themes.length === 0 ? (
         <div className="rounded-xl border border-white/10 bg-white/5 p-12 text-center">
           <p className="text-muted-foreground">Aucune thématique pour le moment.</p>
+          <p className="text-muted-foreground mt-2 text-sm">
+            Créez un fil rouge avec « Nouvelle thématique », puis rattachez-y des événements depuis
+            leur fiche.
+          </p>
         </div>
       ) : (
         <ul className="space-y-2">

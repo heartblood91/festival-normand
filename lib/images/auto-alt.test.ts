@@ -113,6 +113,18 @@ describe("fillEventAlts", () => {
     expect(mockExpire).toHaveBeenCalledWith("events")
   })
 
+  it("says when the cached pages could not be refreshed at once", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    mockExpire.mockResolvedValue(false)
+    mockPrisma.event.findUnique.mockResolvedValue(event({ photos: [event().photos[0]] }))
+    mockGenerate.mockResolvedValue(described("Abbaye illuminée de nuit"))
+
+    await fillEventAlts("e1")
+
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("revalidate window"))
+    warn.mockRestore()
+  })
+
   it("reuses an editor's cover text for the same photo, still marked as the editor's", async () => {
     mockPrisma.event.findUnique.mockResolvedValue(
       event({ coverImageAltFr: "Le portail roman", photos: [event().photos[0]] })

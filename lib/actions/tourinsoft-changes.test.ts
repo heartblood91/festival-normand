@@ -18,7 +18,7 @@ import { getEventTourinsoftChanges, resolveTourinsoftChangesAction } from "./tou
 
 beforeEach(() => {
   vi.clearAllMocks()
-  mockRequireRole.mockResolvedValue({ id: "u1", name: "Camille", role: "EDITOR" })
+  mockRequireRole.mockResolvedValue({ id: "u1", name: "Camille", role: "EDITOR", departments: [] })
   mockResolve.mockResolvedValue({
     count: 1,
     events: new Map([["e1", { slug: "canon", published: true }]]),
@@ -72,5 +72,21 @@ describe("tourinsoft change actions", () => {
       success: false,
       message: "Ces modifications ont déjà été traitées.",
     })
+  })
+})
+
+describe("local editors", () => {
+  it("cannot resolve another department's Tourinsoft change", async () => {
+    mockRequireRole.mockResolvedValue({
+      id: "u2",
+      name: "Lou",
+      role: "EDITOR",
+      departments: ["ORNE"],
+    })
+    mockPrisma.tourinsoftChange.count.mockResolvedValue(1)
+    const result = await resolveTourinsoftChangesAction(["c-eure"], "accept")
+    expect(result.success).toBe(false)
+    expect(result.message).toContain("refusée")
+    expect(mockResolve).not.toHaveBeenCalled()
   })
 })

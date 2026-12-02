@@ -48,9 +48,17 @@ test.describe("Content quality checks", () => {
       timeout: 90_000,
     })
 
+    // The page opens on errors; an invalid e-mail is a point to check.
+    const severity = page.getByRole("navigation", { name: "Gravité" })
+    await expect(severity.getByRole("link", { name: /^Erreur/ })).toHaveAttribute(
+      "aria-current",
+      "page"
+    )
+    await severity.getByRole("link", { name: /^À vérifier/ }).click()
+    await expect(page).toHaveURL(/gravite=a-verifier$/)
+    // Choosing a rule filters at once, without a submit button.
     await page.getByLabel("Règle").selectOption("EMAIL_INVALID")
-    await page.getByRole("button", { name: "Filtrer" }).click()
-    await expect(page).toHaveURL(/\/admin\/qualite\?regle=EMAIL_INVALID$/)
+    await expect(page).toHaveURL(/\/admin\/qualite\?gravite=a-verifier&regle=EMAIL_INVALID$/)
     const item = issueItem(page, event.title)
     await expect(item).toContainText(EMAIL_MESSAGE)
     await expect(item.getByRole("link", { name: event.title })).toHaveAttribute(

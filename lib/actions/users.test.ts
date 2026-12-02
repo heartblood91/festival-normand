@@ -38,15 +38,17 @@ vi.mock("resend", () => ({
   },
 }))
 
-import { inviteUser, setupAccount } from "./users"
+import { inviteUser, setupAccount, updateUserDepartments, updateUserRole } from "./users"
 
-const createFormData = (data: Record<string, string>): FormData => {
+const createFormData = (data: Record<string, string | string[]>): FormData => {
   const formData = new FormData()
   Object.entries(data).forEach(([key, value]) => {
-    formData.append(key, value)
+    for (const item of [value].flat()) formData.append(key, item)
   })
   return formData
 }
+
+const USER_ID = "cjld2cjxh0000qzrmn831i7rn"
 
 describe("inviteUser", () => {
   beforeEach(() => {
@@ -102,6 +104,84 @@ describe("inviteUser", () => {
       /\/admin\/setup-account\?token=[\w-]{43}&email=new%40example\.com$/
     )
     expect(mockSend).not.toHaveBeenCalled()
+  })
+})
+
+describe("editor departments", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockRequireRole.mockResolvedValue({ id: "admin-id", role: "ADMIN", departments: [] })
+    mockIsEmailEnabled.mockReturnValue(false)
+    mockPrisma.user.findUnique.mockResolvedValue(null)
+    mockPrisma.user.create.mockResolvedValue({ id: "user-1", email: "new@example.com" })
+    mockPrisma.verification.create.mockResolvedValue({ id: "verif-1" })
+  })
+
+  it("invites a local editor limited to the chosen departments", async () => {
+    const result = await inviteUser(
+      createFormData({
+        email: "new@example.com",
+        role: "EDITOR",
+        departments: ["ORNE", "ORNE", "EURE"],
+      })
+    )
+    expect(result.success).toBe(true)
+    expect(mockPrisma.user.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ role: "EDITOR", departments: ["ORNE", "EURE"] }),
+    })
+  })
+
+  it("keeps an invited admin national and refuses unknown departments", async () => {
+    await inviteUser(
+      createFormData({ email: "new@example.com", role: "ADMIN", departments: "ORNE" })
+    )
+    expect(mockPrisma.user.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ role: "ADMIN", departments: [] }),
+    })
+    const invalid = await inviteUser(
+      createFormData({ email: "new@example.com", role: "EDITOR", departments: "PARIS" })
+    )
+    expect(invalid.success).toBe(false)
+  })
+
+  it("lets an admin set or clear an editor's departments", async () => {
+    mockPrisma.user.findUnique.mockResolvedValue({ role: "EDITOR" })
+    const result = await updateUserDepartments(
+      createFormData({ userId: USER_ID, departments: ["MANCHE"] })
+    )
+    expect(result.success).toBe(true)
+    expect(mockPrisma.user.update).toHaveBeenCalledWith({
+      where: { id: USER_ID },
+      data: { departments: ["MANCHE"] },
+    })
+    await updateUserDepartments(createFormData({ userId: USER_ID }))
+    expect(mockPrisma.user.update).toHaveBeenLastCalledWith({
+      where: { id: USER_ID },
+      data: { departments: [] },
+    })
+  })
+
+  it("never scopes an admin and requires the admin role", async () => {
+    mockPrisma.user.findUnique.mockResolvedValue({ role: "ADMIN" })
+    expect(
+      (await updateUserDepartments(createFormData({ userId: USER_ID, departments: "ORNE" })))
+        .success
+    ).toBe(false)
+    mockRequireRole.mockRejectedValue(new Error("Forbidden"))
+    expect(
+      (await updateUserDepartments(createFormData({ userId: USER_ID, departments: "ORNE" })))
+        .success
+    ).toBe(false)
+    expect(mockRequireRole).toHaveBeenCalledWith("ADMIN")
+    expect(mockPrisma.user.update).not.toHaveBeenCalled()
+  })
+
+  it("drops the department scope of an editor promoted to admin", async () => {
+    await updateUserRole(createFormData({ userId: USER_ID, role: "ADMIN" }))
+    expect(mockPrisma.user.update).toHaveBeenCalledWith({
+      where: { id: USER_ID },
+      data: { role: "ADMIN", departments: [] },
+    })
   })
 })
 

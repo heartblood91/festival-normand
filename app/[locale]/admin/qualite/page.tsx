@@ -26,6 +26,8 @@ import { DEPARTMENTS } from "@/lib/festival/departments"
 import { QUALITY_RULE_CODES, QUALITY_RULES } from "@/lib/quality/rules"
 import { AGENT_CODES, AGENT_TARGETS, isProposalField } from "@/lib/quality/agent/targets"
 import { MAX_RUN_EVENTS } from "@/lib/quality/agent/runner"
+import { requireRole } from "@/lib/rbac"
+import { isNationalUser } from "@/lib/department-scope"
 
 export const metadata = {
   title: "Qualité des fiches - Administration",
@@ -65,6 +67,8 @@ const AGENT_RULES = AGENT_CODES.filter((code) => code in QUALITY_RULES).map((cod
 
 const AdminQualityRoute = async ({ searchParams }: Props) => {
   const params = await searchParams
+  // Batch AI runs cover every department: only national editors start them.
+  const national = isNationalUser(await requireRole("EDITOR"))
   const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1)
   const department: Department | undefined = DEPARTMENTS.find(
     (dept) => dept.code === params.departement
@@ -86,7 +90,7 @@ const AdminQualityRoute = async ({ searchParams }: Props) => {
         countOpenProposals(),
         getLatestAgentRun(),
         getAgentSettings(),
-        countEventsToSearch({}),
+        national ? countEventsToSearch({}) : 0,
       ])
     return (
       <AdminProposals
@@ -105,14 +109,16 @@ const AdminQualityRoute = async ({ searchParams }: Props) => {
           />
         }
         runPanel={
-          <AgentRunPanel
-            run={run}
-            aiConfigured={settings.aiConfigured}
-            model={settings.model}
-            rules={AGENT_RULES}
-            eventsToSearch={eventsToSearch}
-            maxEvents={MAX_RUN_EVENTS}
-          />
+          national && (
+            <AgentRunPanel
+              run={run}
+              aiConfigured={settings.aiConfigured}
+              model={settings.model}
+              rules={AGENT_RULES}
+              eventsToSearch={eventsToSearch}
+              maxEvents={MAX_RUN_EVENTS}
+            />
+          )
         }
       />
     )
@@ -142,8 +148,15 @@ const AdminQualityRoute = async ({ searchParams }: Props) => {
     )
   }
 
-  const severity = SEVERITY_PARAMS[params.gravite ?? ""]
   const code = RULES.some((rule) => rule.code === params.regle) ? params.regle : undefined
+  // The page opens on errors; a link to one rule shows it whatever its severity.
+  const gravite =
+    params.gravite && (params.gravite in SEVERITY_PARAMS || params.gravite === "tous")
+      ? params.gravite
+      : code
+        ? "tous"
+        : "erreur"
+  const severity = SEVERITY_PARAMS[gravite]
   const state = STATE_PARAMS[params.etat ?? ""] ?? "open"
   const published = PUBLISHED_PARAMS[params.publication ?? ""]
 
@@ -157,7 +170,7 @@ const AdminQualityRoute = async ({ searchParams }: Props) => {
 
   // Only the values that were understood are kept in links and the filter form.
   const query = {
-    gravite: severity ? params.gravite : undefined,
+    gravite,
     regle: code,
     departement: department ? params.departement : undefined,
     etat: state === "open" ? undefined : params.etat,
@@ -170,6 +183,7 @@ const AdminQualityRoute = async ({ searchParams }: Props) => {
       missingAlts={missingAlts}
       rules={RULES}
       query={query}
+      matching={state === "open" && code ? { severity, code, department, published } : null}
       tabs={
         <QualityViewTabs
           current="signalements"

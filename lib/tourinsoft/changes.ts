@@ -1,5 +1,6 @@
 import type { Category, Department, Prisma, PricingType } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
+import { toLocalDateInput } from "@/lib/admin/form-status"
 import { isAiConfigured, translateText } from "@/lib/ai/client"
 import { persistPhotos, replacePhotosData } from "@/lib/tourinsoft/photos"
 import {
@@ -142,9 +143,9 @@ export const recordUpstreamDecisions = async (
   }
 }
 
-// The form shows stored dates as their UTC day (formatDateForInput): a date is
-// touched when the submitted day differs from that, whatever the time zone.
-const formDay = (date: Date | null) => (date ? date.toISOString().slice(0, 10) : "")
+// The form shows stored dates as their Paris day (formatDateForInput): a date is
+// touched when the submitted day differs from that.
+const formDay = (date: Date | null) => (date ? toLocalDateInput(date) : "")
 
 /**
  * Markers after an admin save: every tracked field the editor changed becomes

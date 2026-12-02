@@ -264,9 +264,10 @@ const describeGallery = async (pass: Pass, retryFailedBefore: Date, ids?: string
   })
 }
 
-const describeNews = async (pass: Pass, retryFailedBefore: Date) => {
+const describeNews = async (pass: Pass, retryFailedBefore: Date, ids?: string[]) => {
   const news = await prisma.news.findMany({
     where: {
+      ...(ids ? { id: { in: ids } } : {}),
       coverImage: { not: null },
       AND: [
         { NOT: { coverImage: "" } },
@@ -308,7 +309,14 @@ const describeNews = async (pass: Pass, retryFailedBefore: Date) => {
 
 // Runs after the request (after(), timer, CLI): pages are refreshed through the shared cache.
 const result = async ({ written, failed, costUsd, stopped, touched }: Pass) => {
-  if (touched.size) await expirePublicDataNow(...touched).catch(() => false)
+  if (touched.size) {
+    const expired = await expirePublicDataNow(...touched).catch((error) => {
+      console.error("Automatic alt text: cache refresh failed:", error)
+      return true
+    })
+    if (!expired)
+      console.warn("Automatic alt text: cached pages refresh within their revalidate window")
+  }
   return { written, failed, costUsd, stopped } satisfies AltPassResult
 }
 
@@ -343,6 +351,16 @@ export const fillGalleryAlts = async (
     where: { id: { in: ids }, altFr: "", altFailedAt: null },
     data: { altFailedAt: new Date() },
   })
+  return result(pass)
+}
+
+/** After a news save without a cover text. */
+export const fillNewsAlts = async (
+  newsId: string,
+  options: PassOptions = {}
+): Promise<AltPassResult> => {
+  const pass = startPass(options)
+  if (!pass.stopped) await describeNews(pass, new Date(Date.now() - ALT_RETRY_AFTER_MS), [newsId])
   return result(pass)
 }
 

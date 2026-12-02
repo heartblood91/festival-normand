@@ -2,6 +2,8 @@ import type { Locale } from "@/lib/i18n/config"
 import { notFound } from "next/navigation"
 import { getTranslations } from "next-intl/server"
 import { prisma } from "@/lib/prisma"
+import { requireRole } from "@/lib/rbac"
+import { eventScopeWhere } from "@/lib/department-scope"
 import { localizeEntity } from "@/lib/i18n/db"
 import { PreviewBar } from "@/components/admin/preview-bar"
 import Image from "next/image"
@@ -26,9 +28,10 @@ const EventPreviewPage = async ({ params }: EventPreviewPageProps) => {
   await requireAdminPage()
   const { locale, id } = (await params) as { locale: Locale; id: string }
   const t = await getTranslations()
+  const user = await requireRole("EDITOR")
 
-  const rawEvent = await prisma.event.findUnique({
-    where: { id },
+  const rawEvent = await prisma.event.findFirst({
+    where: { id, ...eventScopeWhere(user) },
     include: {
       photos: {
         orderBy: { order: "asc" },

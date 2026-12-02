@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache"
 import { requireRole } from "@/lib/rbac"
-import { getAiStatus, isAiConfigured } from "@/lib/ai/client"
+import { actionErrorMessage, requireNational } from "@/lib/department-scope"
+import { AI_UNAVAILABLE, isAiConfigured } from "@/lib/ai/client"
 import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
 import { correctPendingTexts } from "@/lib/tourinsoft/text-correction"
 
@@ -19,11 +20,12 @@ const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? "
 
 export const correctImportedTextsBatch = async (): Promise<TextCorrectionActionResult> => {
   try {
-    await requireRole("EDITOR")
+    // The batch walks every department's imported texts.
+    requireNational(await requireRole("EDITOR"))
     if (!isAiConfigured()) {
       return {
         success: false,
-        message: getAiStatus().reason ?? "IA indisponible.",
+        message: AI_UNAVAILABLE,
       }
     }
 
@@ -50,7 +52,7 @@ export const correctImportedTextsBatch = async (): Promise<TextCorrectionActionR
   } catch (error) {
     return {
       success: false,
-      message: error instanceof Error ? error.message : "La correction a échoué.",
+      message: error instanceof Error ? actionErrorMessage(error) : "La correction a échoué.",
     }
   }
 }

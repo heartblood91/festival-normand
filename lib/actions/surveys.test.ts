@@ -42,7 +42,7 @@ const valid = {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  mockRequireRole.mockResolvedValue({ id: "u1", role: "EDITOR" })
+  mockRequireRole.mockResolvedValue({ id: "u1", role: "EDITOR", departments: [] })
   mockPrisma.survey.findFirst.mockResolvedValue(null)
   mockPrisma.survey.create.mockResolvedValue({ id: "s1" })
 })
