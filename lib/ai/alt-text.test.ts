@@ -32,6 +32,8 @@ describe("generateAltTexts", () => {
     const [messages, options] = mockChat.mock.calls[0]
     expect(messages[0].content).toMatch(/inscriptions visibles/)
     expect(messages[0].content).toMatch(/Ne devine jamais le type d'un bâtiment/)
+    expect(messages[0].content).toMatch(/RÉPUBLIQUE FRANÇAISE.*désignent une mairie/)
+    expect(messages[0].content).toMatch(/Ne les remplace jamais par un autre nom/)
     expect(messages[0].content).toMatch(/125 caractères/)
     expect(messages[1].content[0].text).toContain("Commune : Montville")
     expect(messages[1].content[1]).toEqual({
