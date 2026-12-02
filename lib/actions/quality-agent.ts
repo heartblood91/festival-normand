@@ -5,7 +5,15 @@ import { after } from "next/server"
 import { Prisma, type Department, type QualityProposalStatus } from "@prisma/client"
 import { getAiModel, isAiConfigured } from "@/lib/ai/client"
 import { prisma } from "@/lib/prisma"
-import { requireRole } from "@/lib/rbac"
+import { requireRole, type AuthenticatedUser } from "@/lib/rbac"
+import {
+  actionErrorMessage,
+  relatedEventScopeWhere,
+  requireEventsInScope,
+  requireNational,
+  requireRowsInScope,
+  scopedDepartmentFilter,
+} from "@/lib/department-scope"
 import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
 import { acceptProposals, rejectProposals } from "@/lib/quality/agent/apply"
 import { AGENT_TARGETS, AGENT_CODES, PROPOSAL_FIELDS } from "@/lib/quality/agent/targets"
@@ -31,8 +39,14 @@ const formatCost = (usd: number) =>
 
 const failure = (error: unknown): AgentActionResult => ({
   success: false,
-  message: error instanceof Error ? error.message : "Une erreur est survenue.",
+  message: actionErrorMessage(error),
 })
+
+// The client sends proposal ids: each one must belong to an event of the user's departments.
+const requireProposalsInScope = (user: AuthenticatedUser, ids: string[]) =>
+  requireRowsInScope(user, (outside) =>
+    prisma.qualityProposal.count({ where: { id: { in: ids }, event: outside } })
+  )
 
 const validIds = (ids: string[]) =>
   Array.isArray(ids) &&
@@ -76,9 +90,9 @@ const fieldOrder = (field: string) => PROPOSAL_FIELDS.indexOf(field as never)
 
 /** Open proposals and "introuvable" answers of one event, in form order. */
 export const getEventProposals = async (eventId: string) => {
-  await requireRole("EDITOR")
+  const user = await requireRole("EDITOR")
   const proposals = await prisma.qualityProposal.findMany({
-    where: { eventId, status: { in: ["PROPOSED", "NOT_FOUND"] } },
+    where: { eventId, status: { in: ["PROPOSED", "NOT_FOUND"] }, ...relatedEventScopeWhere(user) },
     select: PROPOSAL_SELECT,
   })
   return proposals.sort((a, b) => fieldOrder(a.field) - fieldOrder(b.field))
@@ -93,6 +107,7 @@ export const proposeForEvent = async (eventId: string): Promise<AgentActionResul
     if (typeof eventId !== "string" || !eventId) {
       return { success: false, message: "Événement introuvable." }
     }
+    await requireEventsInScope(user, [eventId])
     const { result, totals } = await runForEvent(eventId, user)
     revalidateAdmin([eventId])
     if (!result) return { success: false, message: "La recherche a échoué. Réessayez plus tard." }
@@ -156,7 +171,9 @@ const eventsToSearch = async ({ code, department }: AgentRunFilters, limit: numb
 }
 
 export const countEventsToSearch = async (filters: AgentRunFilters) => {
-  await requireRole("EDITOR")
+  const user = await requireRole("EDITOR")
+  // Batch runs cover every department: local editors search event by event.
+  requireNational(user)
   return (await eventsToSearch(filters, 10_000)).length
 }
 
@@ -164,6 +181,7 @@ export const countEventsToSearch = async (filters: AgentRunFilters) => {
 export const startAgentRun = async (filters: AgentRunFilters): Promise<AgentActionResult> => {
   try {
     const user = await requireRole("EDITOR")
+    requireNational(user)
     const running = await prisma.qualityAgentRun.findFirst({
       where: { status: "RUNNING", batch: true },
       orderBy: { startedAt: "desc" },
@@ -248,7 +266,7 @@ export const getLatestAgentRun = async (): Promise<AgentRunView | null> => {
 
 export const cancelAgentRun = async (runId: string): Promise<AgentActionResult> => {
   try {
-    await requireRole("EDITOR")
+    requireNational(await requireRole("EDITOR"))
     const { count } = await prisma.qualityAgentRun.updateMany({
       where: { id: runId, status: "RUNNING" },
       data: { status: "CANCELLED", finishedAt: new Date() },
@@ -268,7 +286,7 @@ export const cancelAgentRun = async (runId: string): Promise<AgentActionResult> 
 /** Continues a stopped, capped or interrupted run with the events it has not seen. */
 export const resumeAgentRun = async (runId: string): Promise<AgentActionResult> => {
   try {
-    await requireRole("EDITOR")
+    requireNational(await requireRole("EDITOR"))
     const run = await prisma.qualityAgentRun.findUnique({ where: { id: runId } })
     if (!run || !run.batch) return { success: false, message: "Recherche introuvable." }
     if (isRunAlive(run)) return { success: false, message: "Cette recherche est déjà en cours." }
@@ -296,17 +314,20 @@ export type ProposalFilters = {
 }
 
 export const countOpenProposals = async () => {
-  await requireRole("EDITOR")
-  return prisma.qualityProposal.count({ where: { status: "PROPOSED" } })
+  const user = await requireRole("EDITOR")
+  return prisma.qualityProposal.count({
+    where: { status: "PROPOSED", ...relatedEventScopeWhere(user) },
+  })
 }
 
 export const getProposalsOverview = async (filters: ProposalFilters) => {
-  await requireRole("EDITOR")
+  const user = await requireRole("EDITOR")
   const status: QualityProposalStatus = filters.status
+  const event = scopedDepartmentFilter(user, filters.department)
   // The per-field counts ignore the field filter, so each option shows its own total.
   const scope: Prisma.QualityProposalWhereInput = {
     status,
-    ...(filters.department ? { event: { department: filters.department } } : {}),
+    ...(Object.keys(event).length ? { event } : {}),
   }
   const where: Prisma.QualityProposalWhereInput = {
     ...scope,
@@ -347,6 +368,7 @@ export const acceptProposalsAction = async (ids: string[]): Promise<AgentActionR
   try {
     const user = await requireRole("EDITOR")
     if (!validIds(ids)) return { success: false, message: "Aucune proposition sélectionnée." }
+    await requireProposalsInScope(user, ids)
     const { accepted, stale, events } = await acceptProposals(ids, user)
     const slugs = events.filter((event) => event.published).map((event) => event.slug)
     if (slugs.length) {
@@ -374,6 +396,7 @@ export const rejectProposalsAction = async (ids: string[]): Promise<AgentActionR
   try {
     const user = await requireRole("EDITOR")
     if (!validIds(ids)) return { success: false, message: "Aucune proposition sélectionnée." }
+    await requireProposalsInScope(user, ids)
     const { rejected, eventIds } = await rejectProposals(ids, user)
     revalidateAdmin(eventIds)
     return rejected

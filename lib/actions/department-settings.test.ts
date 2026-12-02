@@ -38,11 +38,12 @@ describe("updateDepartmentEmbargo", () => {
     expect(mockPrisma.$transaction).not.toHaveBeenCalled()
   })
 
-  it("stores one date per department, empty meaning no embargo", async () => {
+  it("stores one date per posted department, empty meaning no embargo", async () => {
     const result = await updateDepartmentEmbargo(form({ CALVADOS: "2027-03-15", ORNE: "" }))
     expect(result.success).toBe(true)
     const upserts = mockPrisma.departmentSetting.upsert.mock.calls.map(([args]) => args)
-    expect(upserts).toHaveLength(5)
+    // Departments the form does not post keep their date.
+    expect(upserts).toHaveLength(2)
     const calvados = upserts.find((args) => args.where.department === "CALVADOS")
     expect(calvados.update.publishFrom).toEqual(new Date("2027-03-15T00:00:00"))
     const orne = upserts.find((args) => args.where.department === "ORNE")
@@ -59,5 +60,20 @@ describe("updateDepartmentEmbargo", () => {
     const result = await updateDepartmentEmbargo(form({ CALVADOS: "15/03/2027" }))
     expect(result.success).toBe(false)
     expect(mockPrisma.$transaction).not.toHaveBeenCalled()
+  })
+
+  it("refuses a local editor's crafted date for another department", async () => {
+    mockRequireRole.mockResolvedValue({ id: "u2", role: "EDITOR", departments: ["ORNE"] })
+    const result = await updateDepartmentEmbargo(form({ ORNE: "", EURE: "2027-03-15" }))
+    expect(result.success).toBe(false)
+    expect(result.message).toContain("refusée")
+    expect(mockPrisma.$transaction).not.toHaveBeenCalled()
+  })
+
+  it("lets a local editor set their own department", async () => {
+    mockRequireRole.mockResolvedValue({ id: "u2", role: "EDITOR", departments: ["ORNE"] })
+    const result = await updateDepartmentEmbargo(form({ ORNE: "2027-03-15" }))
+    expect(result.success).toBe(true)
+    expect(mockPrisma.departmentSetting.upsert).toHaveBeenCalledTimes(1)
   })
 })

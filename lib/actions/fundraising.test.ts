@@ -7,6 +7,7 @@ const { mockPrisma, mockRequireRole, mockUpdateTag } = vi.hoisted(() => ({
       findMany: vi.fn(),
       findUnique: vi.fn(),
       update: vi.fn(),
+      count: vi.fn(),
     },
     event: { update: vi.fn(), updateMany: vi.fn() },
     $transaction: vi.fn(),
@@ -121,5 +122,16 @@ describe("fundraising suggestion actions", () => {
       data: { status: "REJECTED" },
     })
     expect(mockPrisma.event.update).not.toHaveBeenCalled()
+  })
+})
+
+describe("local editors", () => {
+  it("cannot attach or dismiss another department's collect", async () => {
+    mockRequireRole.mockResolvedValue({ id: "u2", name: "Lou", role: "EDITOR", departments: ["ORNE"] })
+    mockPrisma.fundraisingSuggestion.count.mockResolvedValue(1)
+    expect((await attachFundraisingSuggestion("s1")).success).toBe(false)
+    expect((await dismissFundraisingSuggestion("s1")).success).toBe(false)
+    expect(mockPrisma.$transaction).not.toHaveBeenCalled()
+    expect(mockPrisma.fundraisingSuggestion.update).not.toHaveBeenCalled()
   })
 })

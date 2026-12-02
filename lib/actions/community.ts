@@ -3,7 +3,14 @@
 import { revalidatePath } from "next/cache"
 import { prisma } from "@/lib/prisma"
 import { markHumanAction } from "@/lib/tourinsoft/changes"
-import { requireRole } from "@/lib/rbac"
+import { requireRole, type AuthenticatedUser } from "@/lib/rbac"
+import {
+  eventScopeWhere,
+  isOutOfScope,
+  OUT_OF_SCOPE_MESSAGE,
+  requireEventsInScope,
+  requireRowsInScope,
+} from "@/lib/department-scope"
 import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
 import { associationSchema, type AssociationInput } from "@/lib/schemas/community"
 import { fetchPublicPage } from "@/lib/events/fetch-public-page"
@@ -19,9 +26,9 @@ export type CommunityActionResult = {
 const BULK_BATCH = 6
 
 export const getEventCommunity = async (eventId: string) => {
-  await requireRole("EDITOR")
-  const event = await prisma.event.findUnique({
-    where: { id: eventId },
+  const user = await requireRole("EDITOR")
+  const event = await prisma.event.findFirst({
+    where: { id: eventId, ...eventScopeWhere(user) },
     select: {
       website: true,
       socialLinks: true,
@@ -45,6 +52,16 @@ const revalidateEvent = async (eventId: string) => {
   revalidatePath(`/[locale]/admin/events/${eventId}/edit`, "page")
 }
 
+const requireAssociationInScope = (user: AuthenticatedUser, id: string) =>
+  requireRowsInScope(user, (outside) =>
+    prisma.eventAssociation.count({ where: { id, event: outside } })
+  )
+
+const scopeFailure = (error: unknown, message: string): CommunityActionResult => ({
+  success: false,
+  message: isOutOfScope(error) ? OUT_OF_SCOPE_MESSAGE : message,
+})
+
 /** Normalizes the links, drops exact duplicates and sets aside the unusable ones. */
 const cleanSocialLinks = (urls: string[]) => {
   const valid: string[] = []
@@ -64,7 +81,8 @@ export const saveSocialLinks = async (
   urls: string[]
 ): Promise<CommunityActionResult> => {
   try {
-    await requireRole("EDITOR")
+    const user = await requireRole("EDITOR")
+    await requireEventsInScope(user, [eventId])
     if (!Array.isArray(urls) || urls.some((url) => typeof url !== "string")) {
       return { success: false, message: "Liens invalides." }
     }
@@ -83,8 +101,8 @@ export const saveSocialLinks = async (
     await markHumanAction(eventId)
     await revalidateEvent(eventId)
     return { success: true, message: "Réseaux sociaux enregistrés." }
-  } catch {
-    return { success: false, message: "Impossible d'enregistrer les réseaux sociaux." }
+  } catch (error) {
+    return scopeFailure(error, "Impossible d'enregistrer les réseaux sociaux.")
   }
 }
 
@@ -102,7 +120,8 @@ export type SocialSearchResult = CommunityActionResult & { links?: string[] }
 /** Looks for social pages on the official website; suggestions are not saved. */
 export const findSocialLinks = async (eventId: string): Promise<SocialSearchResult> => {
   try {
-    await requireRole("EDITOR")
+    const user = await requireRole("EDITOR")
+    await requireEventsInScope(user, [eventId])
     const event = await prisma.event.findUnique({
       where: { id: eventId },
       select: { website: true },
@@ -123,8 +142,8 @@ export const findSocialLinks = async (eventId: string): Promise<SocialSearchResu
           links,
         }
       : { success: true, message: "Aucun réseau social trouvé sur le site officiel.", links: [] }
-  } catch {
-    return { success: false, message: "La recherche a échoué." }
+  } catch (error) {
+    return scopeFailure(error, "La recherche a échoué.")
   }
 }
 
@@ -134,11 +153,13 @@ export type BulkSocialResult = CommunityActionResult & {
   remaining: number
 }
 
-const bulkCandidatesWhere = {
+// A local editor's batch only visits the sites of their departments.
+const bulkCandidatesWhere = (user: AuthenticatedUser) => ({
   website: { not: null },
   socialLinks: { isEmpty: true },
   socialLinksCheckedAt: null,
-}
+  ...eventScopeWhere(user),
+})
 
 /**
  * Searches a small batch of sites that have an official website, no social
@@ -147,9 +168,9 @@ const bulkCandidatesWhere = {
  */
 export const findMissingSocialLinks = async (): Promise<BulkSocialResult> => {
   try {
-    await requireRole("EDITOR")
+    const user = await requireRole("EDITOR")
     const events = await prisma.event.findMany({
-      where: bulkCandidatesWhere,
+      where: bulkCandidatesWhere(user),
       select: { id: true, slug: true, website: true },
       orderBy: { createdAt: "asc" },
       take: BULK_BATCH,
@@ -177,7 +198,7 @@ export const findMissingSocialLinks = async (): Promise<BulkSocialResult> => {
       expirePublicData("events")
       for (const { event } of updated) revalidatePublic(`/evenement/${event.slug}`)
     }
-    const remaining = await prisma.event.count({ where: bulkCandidatesWhere })
+    const remaining = await prisma.event.count({ where: bulkCandidatesWhere(user) })
     return {
       success: true,
       message: `${events.length} site${events.length > 1 ? "s" : ""} analysé${events.length > 1 ? "s" : ""}.`,
@@ -197,8 +218,8 @@ export const findMissingSocialLinks = async (): Promise<BulkSocialResult> => {
 }
 
 export const countMissingSocialLinks = async () => {
-  await requireRole("EDITOR")
-  return prisma.event.count({ where: bulkCandidatesWhere })
+  const user = await requireRole("EDITOR")
+  return prisma.event.count({ where: bulkCandidatesWhere(user) })
 }
 
 const parseAssociation = (input: AssociationInput) => {
@@ -226,7 +247,8 @@ export const addAssociation = async (
   input: AssociationInput
 ): Promise<CommunityActionResult> => {
   try {
-    await requireRole("EDITOR")
+    const user = await requireRole("EDITOR")
+    await requireEventsInScope(user, [eventId])
     const parsed = parseAssociation(input)
     if (parsed.error) return parsed.error
     const event = await prisma.event.findUnique({ where: { id: eventId }, select: { id: true } })
@@ -242,8 +264,8 @@ export const addAssociation = async (
     await markHumanAction(eventId)
     await revalidateEvent(eventId)
     return { success: true, message: "Association ajoutée." }
-  } catch {
-    return { success: false, message: "Impossible d'ajouter l'association." }
+  } catch (error) {
+    return scopeFailure(error, "Impossible d'ajouter l'association.")
   }
 }
 
@@ -252,7 +274,8 @@ export const updateAssociation = async (
   input: AssociationInput
 ): Promise<CommunityActionResult> => {
   try {
-    await requireRole("EDITOR")
+    const user = await requireRole("EDITOR")
+    await requireAssociationInScope(user, id)
     const parsed = parseAssociation(input)
     if (parsed.error) return parsed.error
     const association = await prisma.eventAssociation.update({
@@ -263,14 +286,15 @@ export const updateAssociation = async (
     await markHumanAction(association.eventId)
     await revalidateEvent(association.eventId)
     return { success: true, message: "Association mise à jour." }
-  } catch {
-    return { success: false, message: "Impossible de mettre à jour l'association." }
+  } catch (error) {
+    return scopeFailure(error, "Impossible de mettre à jour l'association.")
   }
 }
 
 export const deleteAssociation = async (id: string): Promise<CommunityActionResult> => {
   try {
-    await requireRole("EDITOR")
+    const user = await requireRole("EDITOR")
+    await requireAssociationInScope(user, id)
     const association = await prisma.eventAssociation.delete({
       where: { id },
       select: { eventId: true },
@@ -278,7 +302,7 @@ export const deleteAssociation = async (id: string): Promise<CommunityActionResu
     await markHumanAction(association.eventId)
     await revalidateEvent(association.eventId)
     return { success: true, message: "Association retirée." }
-  } catch {
-    return { success: false, message: "Impossible de retirer l'association." }
+  } catch (error) {
+    return scopeFailure(error, "Impossible de retirer l'association.")
   }
 }

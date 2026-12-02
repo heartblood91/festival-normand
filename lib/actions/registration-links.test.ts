@@ -70,4 +70,12 @@ describe("updateRegistrationLinks", () => {
     expect(result).toEqual({ success: false, message: "URL invalide pour Eure." })
     expect(mockPrisma.$transaction).not.toHaveBeenCalled()
   })
+
+  it("refuses a local editor's crafted link for another department", async () => {
+    mockRequireRole.mockResolvedValue({ id: "u2", role: "EDITOR", departments: ["ORNE"] })
+    const result = await updateRegistrationLinks(form({ ORNE, EURE: "https://evil.example/" }))
+    expect(result.success).toBe(false)
+    expect(result.message).toContain("refusée")
+    expect(mockPrisma.$transaction).not.toHaveBeenCalled()
+  })
 })

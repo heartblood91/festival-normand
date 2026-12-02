@@ -226,3 +226,31 @@ describe("quality agent actions", () => {
     expect(mocks.revalidatePublic).not.toHaveBeenCalled()
   })
 })
+
+describe("local editors", () => {
+  beforeEach(() => {
+    mocks.requireRole.mockResolvedValue({ id: "u2", name: "Lou", role: "EDITOR", departments: ["ORNE"] })
+  })
+
+  it.each([
+    ["accept", () => acceptProposalsAction(["p-eure"])],
+    ["reject", () => rejectProposalsAction(["p-eure"])],
+  ])("refuses a crafted %s of another department's proposal", async (_, run) => {
+    mocks.prisma.qualityProposal.count.mockResolvedValue(1)
+    const result = await run()
+    expect(result.success).toBe(false)
+    expect(mocks.prisma.qualityProposal.count).toHaveBeenCalledWith({
+      where: { id: { in: ["p-eure"] }, event: { department: { notIn: ["ORNE"] } } },
+    })
+    expect(mocks.acceptProposals).not.toHaveBeenCalled()
+    expect(mocks.rejectProposals).not.toHaveBeenCalled()
+  })
+
+  it("keeps batch runs for national editors", async () => {
+    expect((await startAgentRun({})).success).toBe(false)
+    expect((await cancelAgentRun("r1")).success).toBe(false)
+    expect((await resumeAgentRun("r1")).success).toBe(false)
+    expect(mocks.createRun).not.toHaveBeenCalled()
+    expect(mocks.prisma.qualityAgentRun.updateMany).not.toHaveBeenCalled()
+  })
+})

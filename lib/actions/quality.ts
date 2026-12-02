@@ -13,8 +13,7 @@ import {
 import { prisma } from "@/lib/prisma"
 import { requireRole, type AuthenticatedUser } from "@/lib/rbac"
 import {
-  isOutOfScope,
-  OUT_OF_SCOPE_MESSAGE,
+  actionErrorMessage,
   relatedEventScopeWhere,
   requireRowsInScope,
   scopedDepartmentFilter,
@@ -95,13 +94,6 @@ const eventWhere = (
   }
   return Object.keys(event).length ? { event } : {}
 }
-
-const errorMessage = (error: unknown) =>
-  isOutOfScope(error)
-    ? OUT_OF_SCOPE_MESSAGE
-    : error instanceof Error
-      ? error.message
-      : "Une erreur est survenue."
 
 // The client sends issue ids: each one must belong to an event of the user's departments.
 const requireIssuesInScope = (user: AuthenticatedUser, ids: string[]) =>
@@ -212,7 +204,7 @@ export const dismissQualityIssues = async (
   } catch (error) {
     return {
       success: false,
-      message: errorMessage(error),
+      message: actionErrorMessage(error),
     }
   }
 }
@@ -239,7 +231,7 @@ export const restoreQualityIssues = async (ids: string[]): Promise<QualityAction
   } catch (error) {
     return {
       success: false,
-      message: errorMessage(error),
+      message: actionErrorMessage(error),
     }
   }
 }
@@ -341,7 +333,7 @@ export const applyQualitySuggestions = async (ids: string[]): Promise<QualityAct
   } catch (error) {
     return {
       success: false,
-      message: errorMessage(error),
+      message: actionErrorMessage(error),
     }
   }
 }
@@ -386,7 +378,7 @@ export const applyQualitySuggestionsMatching = async (
     revalidateApplied(touched)
     return { success: applied > 0, message: appliedMessage(applied, seen - applied) }
   } catch (error) {
-    return { success: false, message: errorMessage(error) }
+    return { success: false, message: actionErrorMessage(error) }
   }
 }
 
@@ -402,7 +394,7 @@ export const rescanQuality = async (): Promise<QualityActionResult> => {
   } catch (error) {
     return {
       success: false,
-      message: errorMessage(error),
+      message: actionErrorMessage(error),
     }
   }
 }
@@ -461,7 +453,7 @@ export const generateMissingAlts = async (): Promise<QualityActionResult> => {
     altBatchRunning = false
     return {
       success: false,
-      message: errorMessage(error),
+      message: actionErrorMessage(error),
     }
   }
 }

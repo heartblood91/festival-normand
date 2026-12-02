@@ -91,3 +91,16 @@ export const withEventScope = (
   const scope = departmentScope(user)
   return scope === null ? where : { AND: [where, { department: { in: scope } }] }
 }
+
+/** Actions over every department (batch runs, bulk searches) are for national users. */
+export const requireNational = (user: ScopedUser): void => {
+  if (!isNationalUser(user)) throw new Error(OUT_OF_SCOPE)
+}
+
+/** The message of a failed action, with the scope refusal in plain French. */
+export const actionErrorMessage = (error: unknown): string =>
+  isOutOfScope(error)
+    ? OUT_OF_SCOPE_MESSAGE
+    : error instanceof Error
+      ? error.message
+      : "Une erreur est survenue."

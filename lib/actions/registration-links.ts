@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { prisma } from "@/lib/prisma"
 import { requireRole } from "@/lib/rbac"
+import { actionErrorMessage, requireDepartmentInScope } from "@/lib/department-scope"
 import { registrationLinkUrlSchema } from "@/lib/schemas/registration-link"
 import { DEPARTMENTS_BY_CODE } from "@/lib/festival/registration"
 
@@ -18,10 +19,12 @@ export const updateRegistrationLinks = async (
   formData: FormData
 ): Promise<RegistrationLinkActionResult> => {
   try {
-    await requireRole("EDITOR")
+    const user = await requireRole("EDITOR")
 
     const updates = DEPARTMENTS_BY_CODE.flatMap((dept, order) => {
       if (!formData.has(dept.enum)) return []
+      // A local editor's form only posts their departments; anything else is refused.
+      requireDepartmentInScope(user, dept.enum)
       const raw = String(formData.get(dept.enum) ?? "").trim()
       const parsed = registrationLinkUrlSchema.safeParse(raw)
       if (!parsed.success) {
@@ -45,8 +48,7 @@ export const updateRegistrationLinks = async (
   } catch (error) {
     return {
       success: false,
-      message:
-        error instanceof Error ? error.message : "Une erreur est survenue lors de la mise à jour.",
+      message: actionErrorMessage(error),
     }
   }
 }
