@@ -1,5 +1,6 @@
 "use server"
 
+import { randomBytes } from "node:crypto"
 import { revalidatePath } from "next/cache"
 import { Resend } from "resend"
 import { hashPassword } from "better-auth/crypto"
@@ -37,9 +38,8 @@ export const getAdminUsers = async () => {
 
 export type AdminUser = Awaited<ReturnType<typeof getAdminUsers>>[number]
 
-const generateToken = (): string => {
-  return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15)
-}
+// The invitation link sets the account's password: it needs an unguessable token.
+const generateToken = (): string => randomBytes(32).toString("base64url")
 
 export const inviteUser = async (formData: FormData): Promise<UserActionResult> => {
   try {
