@@ -14,6 +14,8 @@ import { BUTTON_QUIET, CONTAINER } from "@/lib/ui/classes"
 import { formatNewsDate } from "@/lib/utils/format-date"
 import { localeAlternates } from "@/lib/seo/alternates"
 import { ogImages } from "@/lib/seo/og-image"
+import { descriptionToPlainText } from "@/lib/events/description"
+import { markdownToHtml, stripLeadingTitle } from "@/lib/utils/markdown"
 
 export const revalidate = 1800
 // Fail the build instead of serving 500s if a dynamic API (headers, cookies)
@@ -35,15 +37,23 @@ export const generateMetadata = async ({ params }: NewsDetailPageProps): Promise
   const article = await getNewsBySlug(slug, locale)
 
   if (!article) {
-    return { title: "Article introuvable" }
+    return { title: locale === "en" ? "Article not found" : "Article introuvable" }
   }
+
+  // Without an excerpt, the opening of the text, without its Markdown marks.
+  const description =
+    article.excerpt ||
+    descriptionToPlainText(markdownToHtml(stripLeadingTitle(article.content, article.title))).slice(
+      0,
+      160
+    )
 
   return {
     title: article.title,
-    description: article.excerpt ?? article.content.slice(0, 160),
+    description,
     openGraph: {
       title: article.title,
-      description: article.excerpt ?? article.content.slice(0, 160),
+      description,
       images: ogImages(article.coverImage),
       type: "article",
       publishedTime: article.publishedAt ?? undefined,
