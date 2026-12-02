@@ -12,7 +12,7 @@ const STATUS_COLORS: Record<SyncRunSummary["status"], string> = {
 }
 
 export const SyncStatusCard = ({ lastRun }: { lastRun: SyncRunSummary | null }) => {
-  const t = useTranslations("admin.dashboard.sync")
+  const t = useTranslations("admin.syncStatus")
   const format = useFormatter()
 
   return (

@@ -343,43 +343,18 @@
       "userMenu": "Account menu",
       "pending": "{count} pending"
     },
-    "dashboard": {
-      "title": "Dashboard",
-      "greeting": "Hello, {name}",
-      "totalEvents": "Events",
-      "totalNews": "News",
-      "totalPartners": "Partners",
-      "totalPages": "Pages",
-      "none": "None",
-      "drafts": "Drafts",
-      "draftsDescription": "Work in progress, never published",
-      "draftsTooltip": "Drafts are content you are currently creating that has never been published on the site.",
-      "depublished": "Unpublished",
-      "depublishedDescription": "Content removed from the site, previously published",
-      "published": "Published",
-      "recentActivity": "Recent activity",
-      "quickActions": "Quick actions",
-      "createEvent": "Create event",
-      "createNews": "Create news article",
-      "managePartners": "Manage partners",
-      "sync": {
-        "title": "Tourinsoft sync",
-        "never": "No sync recorded yet.",
-        "lastRun": "Last run: {date}",
-        "counts": "{created} created · {updated} updated · {skipped} unchanged · {failed} failed",
-        "trigger": "Trigger: {trigger}",
-        "status": {
-          "RUNNING": "Running",
-          "SUCCESS": "Succeeded",
-          "PARTIAL": "Partial",
-          "FAILED": "Failed"
-        }
-      },
-      "todo": "To do",
-      "todoDescription": "Published or draft events to complete before the festival.",
-      "todoMissingEn": "Missing EN translation",
-      "todoMissingAlt": "Image without alt text",
-      "todoMissingGps": "Missing GPS coordinates"
+    "syncStatus": {
+      "title": "Tourinsoft sync",
+      "never": "No sync recorded yet.",
+      "lastRun": "Last run: {date}",
+      "counts": "{created} created · {updated} updated · {skipped} unchanged · {failed} failed",
+      "trigger": "Trigger: {trigger}",
+      "status": {
+        "RUNNING": "Running",
+        "SUCCESS": "Succeeded",
+        "PARTIAL": "Partial",
+        "FAILED": "Failed"
+      }
     },
     "common": {
       "save": "Save",

@@ -9,6 +9,7 @@ import {
   ExternalLink,
   RotateCcw,
   Search,
+  SlidersHorizontal,
   Sparkles,
   Star,
   Trash2,
@@ -184,6 +185,8 @@ export const AdminReviewsPage = ({
   const [busy, setBusy] = useState(false)
   const [selected, setSelected] = useState<string[]>([])
   const [search, setSearch] = useState(query.q ?? "")
+  const refinements = [query.decision, query.departement, query.du, query.au].filter(Boolean).length
+  const [moreFilters, setMoreFilters] = useState(refinements > 0)
 
   const visibleIds = reviews.map((review) => review.id)
   const selection = selected.filter((id) => visibleIds.includes(id))
@@ -298,77 +301,95 @@ export const AdminReviewsPage = ({
             />
           </div>
         </div>
-        <div>
-          <label htmlFor="reviews-decision" className="text-muted-foreground mb-1 block text-sm">
-            Décidé par
-          </label>
-          <select
-            id="reviews-decision"
-            name="decision"
-            defaultValue={query.decision ?? ""}
-            className={FIELD_CLASS}
-            onChange={(changeEvent) => changeEvent.currentTarget.form?.requestSubmit()}
-          >
-            <option value="" className="bg-background">
-              Tous
-            </option>
-            <option value="ia" className="bg-background">
-              L&apos;IA
-            </option>
-            <option value="equipe" className="bg-background">
-              L&apos;équipe
-            </option>
-          </select>
-        </div>
-        {departments.length > 1 && (
+        {/* On a phone the other filters fold away, so the reviews stay on the first screen. */}
+        <button
+          type="button"
+          className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg border border-white/10 bg-white/5 px-4 text-sm font-medium text-white hover:border-white/30 md:hidden"
+          aria-expanded={moreFilters}
+          aria-controls="reviews-more-filters"
+          onClick={() => setMoreFilters((open) => !open)}
+        >
+          <SlidersHorizontal className="size-4" aria-hidden="true" />
+          {moreFilters ? "Masquer les filtres" : "Plus de filtres"}
+          {refinements > 0 && (
+            <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-xs text-amber-200">
+              {refinements}
+            </span>
+          )}
+        </button>
+        <div id="reviews-more-filters" className={cn("contents", !moreFilters && "max-md:hidden")}>
           <div>
-            <label
-              htmlFor="reviews-department"
-              className="text-muted-foreground mb-1 block text-sm"
-            >
-              Département
+            <label htmlFor="reviews-decision" className="text-muted-foreground mb-1 block text-sm">
+              Décidé par
             </label>
             <select
-              id="reviews-department"
-              name="departement"
-              defaultValue={query.departement ?? ""}
+              id="reviews-decision"
+              name="decision"
+              defaultValue={query.decision ?? ""}
               className={FIELD_CLASS}
               onChange={(changeEvent) => changeEvent.currentTarget.form?.requestSubmit()}
             >
               <option value="" className="bg-background">
                 Tous
               </option>
-              {departments.map((dept) => (
-                <option key={dept.code} value={dept.code} className="bg-background">
-                  {dept.name}
-                </option>
-              ))}
+              <option value="ia" className="bg-background">
+                L&apos;IA
+              </option>
+              <option value="equipe" className="bg-background">
+                L&apos;équipe
+              </option>
             </select>
           </div>
-        )}
-        <div>
-          <label htmlFor="reviews-from" className="text-muted-foreground mb-1 block text-sm">
-            Reçus du
-          </label>
-          <input
-            id="reviews-from"
-            name="du"
-            type="date"
-            defaultValue={query.du}
-            className={FIELD_CLASS}
-          />
-        </div>
-        <div>
-          <label htmlFor="reviews-to" className="text-muted-foreground mb-1 block text-sm">
-            au
-          </label>
-          <input
-            id="reviews-to"
-            name="au"
-            type="date"
-            defaultValue={query.au}
-            className={FIELD_CLASS}
-          />
+          {departments.length > 1 && (
+            <div>
+              <label
+                htmlFor="reviews-department"
+                className="text-muted-foreground mb-1 block text-sm"
+              >
+                Département
+              </label>
+              <select
+                id="reviews-department"
+                name="departement"
+                defaultValue={query.departement ?? ""}
+                className={FIELD_CLASS}
+                onChange={(changeEvent) => changeEvent.currentTarget.form?.requestSubmit()}
+              >
+                <option value="" className="bg-background">
+                  Tous
+                </option>
+                {departments.map((dept) => (
+                  <option key={dept.code} value={dept.code} className="bg-background">
+                    {dept.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <div>
+            <label htmlFor="reviews-from" className="text-muted-foreground mb-1 block text-sm">
+              Reçus du
+            </label>
+            <input
+              id="reviews-from"
+              name="du"
+              type="date"
+              defaultValue={query.du}
+              className={FIELD_CLASS}
+            />
+          </div>
+          <div>
+            <label htmlFor="reviews-to" className="text-muted-foreground mb-1 block text-sm">
+              au
+            </label>
+            <input
+              id="reviews-to"
+              name="au"
+              type="date"
+              defaultValue={query.au}
+              className={FIELD_CLASS}
+            />
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 md:col-span-2 lg:col-span-6">
           <Button type="submit" className="min-h-11">
@@ -388,7 +409,7 @@ export const AdminReviewsPage = ({
               <Link
                 href={hrefFor({ ...query, evenement: undefined })}
                 aria-label={`Retirer le filtre sur ${event.titleFr}`}
-                className="inline-flex size-8 items-center justify-center rounded hover:bg-white/10"
+                className="inline-flex size-11 items-center justify-center rounded hover:bg-white/10 md:size-8"
               >
                 <X className="size-4" aria-hidden="true" />
               </Link>
