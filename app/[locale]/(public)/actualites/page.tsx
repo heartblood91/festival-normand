@@ -13,8 +13,8 @@ import { EventThumb } from "@/components/editorial/event-thumb"
 import { PageHeader } from "@/components/editorial/page-header"
 import { Notice } from "@/components/editorial/notice"
 import { formatNewsDate } from "@/lib/utils/format-date"
-
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pierresenlumieres.fr"
+import { localeAlternates } from "@/lib/seo/alternates"
+import { ogImages } from "@/lib/seo/og-image"
 
 export const revalidate = 600
 
@@ -32,13 +32,9 @@ export const generateMetadata = async ({
     openGraph: {
       title: `${t("news.title")} — Pierres en Lumières`,
       description: t("news.subtitle"),
+      images: ogImages(),
     },
-    alternates: {
-      languages: {
-        fr: `${BASE_URL}/fr/actualites`,
-        en: `${BASE_URL}/en/actualites`,
-      },
-    },
+    alternates: localeAlternates(locale, `/actualites`),
   }
 }
 

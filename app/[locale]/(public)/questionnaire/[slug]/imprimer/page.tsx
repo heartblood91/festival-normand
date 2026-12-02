@@ -6,6 +6,7 @@ import { PrintButton } from "@/components/survey/print-button"
 import { getPublishedSurvey } from "@/lib/queries/surveys"
 import { RATING_VALUES } from "@/lib/schemas/survey"
 import type { Locale } from "@/lib/i18n/config"
+import { localeAlternates } from "@/lib/seo/alternates"
 
 export const revalidate = 86400
 
@@ -18,9 +19,11 @@ type PrintPageProps = {
 export const generateMetadata = async ({ params }: PrintPageProps): Promise<Metadata> => {
   const { locale, slug } = (await params) as { locale: Locale; slug: string }
   const survey = await getPublishedSurvey(slug, locale)
+  const t = await getTranslations({ locale, namespace: "survey" })
   return {
-    title: survey ? `${survey.title} — version imprimable` : "Questionnaire",
+    title: survey ? t("printMetaTitle", { title: survey.title }) : t("printTitle"),
     robots: { index: false, follow: false },
+    alternates: localeAlternates(locale, `/questionnaire/${slug}/imprimer`),
   }
 }
 
@@ -55,9 +58,7 @@ const SurveyPrintPage = async ({ params }: PrintPageProps) => {
 
         <header className="flex items-start justify-between gap-6 border-b-2 border-black pb-5">
           <div>
-            <p className="font-sans text-sm font-medium">
-              Pierres en Lumières · {t("printTitle")}
-            </p>
+            <p className="font-sans text-sm font-medium">Pierres en Lumières · {t("printTitle")}</p>
             <h1 className="font-display mt-2 text-3xl leading-tight font-medium">{survey.title}</h1>
             {survey.intro && (
               <p className="mt-3 font-sans text-base whitespace-pre-line">{survey.intro}</p>

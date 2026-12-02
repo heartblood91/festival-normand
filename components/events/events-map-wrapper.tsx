@@ -4,6 +4,8 @@ import dynamic from "next/dynamic"
 import "mapbox-gl/dist/mapbox-gl.css"
 import type { ComponentProps } from "react"
 import { cn } from "@/lib/utils"
+import { hasMapboxToken } from "@/lib/map/token"
+import { MapBoundary, MapUnavailable } from "@/components/editorial/map-boundary"
 
 const EventsMap = dynamic(
   () => import("./events-map").then((mod) => ({ default: mod.EventsMap })),
@@ -20,10 +22,15 @@ type EventsMapWrapperProps = ComponentProps<typeof EventsMap>
 const EventsMapWrapper = ({
   className = "border-primary/20 h-[500px] w-full border md:h-[650px]",
   ...props
-}: EventsMapWrapperProps) => (
-  <div className={cn("overflow-hidden", className)}>
-    <EventsMap {...props} className="size-full" />
-  </div>
-)
+}: EventsMapWrapperProps) =>
+  hasMapboxToken() ? (
+    <div className={cn("overflow-hidden", className)}>
+      <MapBoundary>
+        <EventsMap {...props} className="size-full" />
+      </MapBoundary>
+    </div>
+  ) : (
+    <MapUnavailable />
+  )
 
 export { EventsMapWrapper }

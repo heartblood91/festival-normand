@@ -1,15 +1,17 @@
 "use client"
 
+import { useEffect, useRef, useState } from "react"
 import dynamic from "next/dynamic"
+import { MapBoundary } from "@/components/editorial/map-boundary"
 import type { NeighbourEvent } from "@/lib/queries/events"
+
+const PLACEHOLDER_CLASS = "bg-ed-bg-soft h-[300px] w-full md:h-[420px]"
 
 const EventMap = dynamic(
   () => import("@/components/event-detail/event-map").then((m) => ({ default: m.EventMap })),
   {
     ssr: false,
-    loading: () => (
-      <div className="bg-ed-bg-soft h-[300px] w-full motion-safe:animate-pulse md:h-[420px]" />
-    ),
+    loading: () => <div className={`${PLACEHOLDER_CLASS} motion-safe:animate-pulse`} />,
   }
 )
 
@@ -24,6 +26,35 @@ type EventMapWrapperProps = {
   visitor?: { latitude: number; longitude: number } | null
 }
 
-const EventMapWrapper = (props: EventMapWrapperProps) => <EventMap {...props} />
+// Mapbox GL weighs seconds of main-thread work on a phone: it only loads as the map nears the viewport.
+const EventMapWrapper = (props: EventMapWrapperProps) => {
+  const placeholder = useRef<HTMLDivElement>(null)
+  const [near, setNear] = useState(false)
+
+  useEffect(() => {
+    const node = placeholder.current
+    if (!node) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return
+        observer.disconnect()
+        setNear(true)
+      },
+      { rootMargin: "400px 0px" }
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+
+  return (
+    <MapBoundary>
+      {near ? (
+        <EventMap {...props} />
+      ) : (
+        <div ref={placeholder} className={PLACEHOLDER_CLASS} data-testid="event-map-placeholder" />
+      )}
+    </MapBoundary>
+  )
+}
 
 export { EventMapWrapper }

@@ -1,10 +1,33 @@
-import { describe, it, expect } from "vitest"
+import { afterEach, describe, it, expect, vi } from "vitest"
 import {
   formatEventDate,
   formatEventDateRange,
   formatFullDate,
   formatFullDateRange,
+  formatNewsDate,
 } from "./format-date"
+
+describe("time zones", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it("keeps an event day whatever the visitor's time zone", () => {
+    // Plain event days are stored at midnight UTC.
+    const day = new Date("2027-05-21T00:00:00.000Z")
+    vi.stubEnv("TZ", "America/New_York")
+    expect(formatEventDate(day, "fr")).toBe("ven. 21 mai")
+    expect(formatFullDate(day, "en")).toBe("Friday, May 21, 2027")
+    expect(formatEventDateRange(day, new Date("2027-05-21T23:00:00.000Z"), "fr")).toBe(
+      "ven. 21 mai"
+    )
+  })
+
+  it("shows a publication date as it was in France", () => {
+    vi.stubEnv("TZ", "UTC")
+    expect(formatNewsDate("2026-11-30T23:30:00.000Z", "fr")).toBe("1 décembre 2026")
+  })
+})
 
 describe("formatEventDateRange", () => {
   it("renders a single date when no end is provided", () => {

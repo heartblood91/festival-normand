@@ -31,6 +31,10 @@ import { MarkdownContent } from "@/components/news/markdown-content"
 import { htmlToMarkdown } from "@/lib/utils/markdown"
 import { descriptionToPlainText, isHtmlDescription } from "@/lib/events/description"
 import { HEADING_3 } from "@/lib/ui/classes"
+import { eventStructuredData, jsonForScript } from "@/lib/events/structured-data"
+import { localeAlternates } from "@/lib/seo/alternates"
+import { ogImages } from "@/lib/seo/og-image"
+import { hasMapboxToken } from "@/lib/map/token"
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pierresenlumieres.fr"
 
@@ -65,15 +69,10 @@ export const generateMetadata = async ({ params }: EventDetailPageProps): Promis
     openGraph: {
       title: event.title,
       description,
-      images: event.coverImage ? [{ url: event.coverImage }] : [],
+      images: ogImages(event.photos[0]?.url ?? event.coverImage),
       type: "article",
     },
-    alternates: {
-      languages: {
-        fr: `${BASE_URL}/fr/evenement/${slug}`,
-        en: `${BASE_URL}/en/evenement/${slug}`,
-      },
-    },
+    alternates: localeAlternates(locale, `/evenement/${slug}`),
   }
 }
 
@@ -143,9 +142,27 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
     communitySocials(event).length > 0 ||
     event.associations.length > 0
   )
+  const structuredData = eventStructuredData(
+    {
+      ...event,
+      latitude: hasNormandyCoordinates ? event.latitude : null,
+      longitude: hasNormandyCoordinates ? event.longitude : null,
+    },
+    {
+      url: `${BASE_URL}/${locale}/evenement/${slug}`,
+      images: photos.slice(0, 3).map((photo) => photo.url),
+      locale,
+    }
+  )
 
   return (
     <>
+      {structuredData ? (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonForScript(structuredData) }}
+        />
+      ) : null}
       <nav
         aria-label={t("a11y.breadcrumb")}
         className="mx-auto max-w-7xl px-4 pt-3 font-sans md:px-6"
@@ -192,6 +209,7 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
             fill
             sizes="100vw"
             priority
+            fetchPriority="high"
             className="object-cover"
           />
           {hero.credit ? (
@@ -296,7 +314,12 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
             neighbours={neighbours}
             mapLabel={t("events.mapLabel", { title: event.title, count: nearby.items.length })}
           >
-            <NearbySuggestions items={nearby.items} sameDay={nearby.sameDay} locale={locale} />
+            <NearbySuggestions
+              items={nearby.items}
+              sameDay={nearby.sameDay}
+              withMap={hasNormandyCoordinates && hasMapboxToken()}
+              locale={locale}
+            />
           </GettingThere>
         </EventSection>
 

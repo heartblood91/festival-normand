@@ -14,8 +14,7 @@ export const revalidate = 86400
 type GalleryPageProps = {
   params: Promise<{ locale: string; annee?: string[] }>
 }
-
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pierresenlumieres.fr"
+import { localeAlternates } from "@/lib/seo/alternates"
 
 /** The requested edition, or the latest one; null when the URL names no gallery year. */
 const resolveYear = async (annee?: string[]) => {
@@ -34,9 +33,7 @@ export const generateMetadata = async ({ params }: GalleryPageProps): Promise<Me
   return {
     title: year ? `${t("title")} — ${t("yearTitle", { year })}` : t("title"),
     description: t("intro"),
-    alternates: {
-      languages: { fr: `${BASE_URL}/fr${path}`, en: `${BASE_URL}/en${path}` },
-    },
+    alternates: localeAlternates(locale, `${path}`),
   }
 }
 

@@ -4,8 +4,8 @@ import { notFound } from "next/navigation"
 import { getPageBySlug } from "@/lib/queries/pages"
 import { getTranslations } from "next-intl/server"
 import { ClassicPage } from "@/components/editorial/classic-page"
-
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pierresenlumieres.fr"
+import { localeAlternates } from "@/lib/seo/alternates"
+import { ogImages } from "@/lib/seo/og-image"
 
 export const revalidate = 86400
 
@@ -26,13 +26,9 @@ export const generateMetadata = async ({
     openGraph: {
       title: `${title} — Pierres en Lumières`,
       description,
+      images: ogImages(),
     },
-    alternates: {
-      languages: {
-        fr: `${BASE_URL}/fr/festival`,
-        en: `${BASE_URL}/en/festival`,
-      },
-    },
+    alternates: localeAlternates(locale, `/festival`),
   }
 }
 

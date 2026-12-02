@@ -7,7 +7,8 @@ export default defineConfig({
   test: {
     environment: "node",
     globals: true,
-    exclude: ["node_modules", "e2e"],
+    // .next/standalone copies the sources (tests included) at every build.
+    exclude: ["node_modules", "e2e", ".next"],
   },
   resolve: {
     alias: {

@@ -67,7 +67,7 @@ const addDays = (isoDate: string, days: number) =>
 const isValidIsoDate = (value: string) =>
   ISO_DATE.test(value) && utcNoon(value).toISOString().slice(0, 10) === value
 
-const parisOffset = (isoDate: string) => {
+export const parisOffset = (isoDate: string) => {
   const name = new Intl.DateTimeFormat("en-US", { timeZone: PARIS, timeZoneName: "shortOffset" })
     .formatToParts(utcNoon(isoDate))
     .find((part) => part.type === "timeZoneName")?.value

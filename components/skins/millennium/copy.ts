@@ -18,8 +18,11 @@ const COPY = {
   },
 } as const
 
-export const millenniumCopy = (locale: Locale, texts: SkinTexts = EMPTY_SKIN_TEXTS) => ({
-  title: texts.title ?? COPY[locale].title,
-  dates: texts.dates ?? COPY[locale].dates,
-  cta: texts.cta ?? COPY[locale].cta,
-})
+export const millenniumCopy = (locale: Locale, texts: SkinTexts = EMPTY_SKIN_TEXTS) => {
+  const copy = COPY[locale] ?? COPY.fr
+  return {
+    title: texts.title ?? copy.title,
+    dates: texts.dates ?? copy.dates,
+    cta: texts.cta ?? copy.cta,
+  }
+}

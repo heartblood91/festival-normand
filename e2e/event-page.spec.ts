@@ -272,3 +272,26 @@ test.describe("Event page v2", () => {
     })
   })
 })
+
+test.describe("Event page without a working map", () => {
+  test.skip(!hasDatabase(), "Needs DATABASE_URL to create events")
+
+  test("a map that cannot start leaves the rest of the page usable", async ({ page }) => {
+    const event = await createEvent({ startInDays: 20 })
+    try {
+      // No WebGL: Mapbox throws while starting, as on old devices or without a token.
+      await page.addInitScript(() => {
+        HTMLCanvasElement.prototype.getContext = () => null
+      })
+      await page.goto(event.url)
+      const section = page.getByRole("region", { name: "Y aller" })
+      await section.scrollIntoViewIfNeeded()
+      await expect(page.getByText("Un incident technique")).toHaveCount(0)
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
+      await expect(section.getByText("Abbaye aux Hommes", { exact: true })).toBeVisible()
+      await expect(section.getByRole("button", { name: "Me situer" })).toBeVisible()
+    } finally {
+      await deleteEvents([event.id])
+    }
+  })
+})

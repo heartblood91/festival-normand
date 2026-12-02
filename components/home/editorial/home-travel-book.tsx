@@ -56,7 +56,7 @@ export const HomeTravelBook = () => {
           action={
             <Link
               href="/parcours"
-              className="text-primary hover:text-ed-amber-soft focus-visible:ring-primary/50 border-primary inline-flex items-center rounded-sm border-b pb-1 font-sans text-xs tracking-[0.16em] uppercase transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              className="text-primary hover:text-ed-amber-soft focus-visible:ring-primary border-primary inline-flex items-center rounded-sm border-b pb-1 font-sans text-xs tracking-[0.16em] uppercase transition-colors focus-visible:ring-2 focus-visible:outline-none"
             >
               {t("travelBook.openMine")}
             </Link>
@@ -67,7 +67,7 @@ export const HomeTravelBook = () => {
             <li key={event.id}>
               <Link
                 href={`/evenement/${event.slug}`}
-                className="border-primary/15 hover:border-primary/50 focus-visible:ring-primary/50 flex items-center gap-4 border p-3 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                className="border-primary/15 hover:border-primary/50 focus-visible:ring-primary flex items-center gap-4 border p-3 transition-colors focus-visible:ring-2 focus-visible:outline-none"
               >
                 <span
                   aria-hidden="true"

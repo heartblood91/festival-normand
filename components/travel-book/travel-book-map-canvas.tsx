@@ -5,6 +5,7 @@ import mapboxgl from "mapbox-gl"
 import "mapbox-gl/dist/mapbox-gl.css"
 import { useLocale, useTranslations } from "next-intl"
 import { mapboxLocale } from "@/lib/map/mapbox-locale"
+import { mapboxToken } from "@/lib/map/token"
 import { MAP_COLORS } from "@/lib/map/colors"
 import { buildMarker, popupHtml } from "@/lib/map/markers"
 
@@ -30,7 +31,7 @@ export const TravelBookMapCanvas = ({ stops }: { stops: MapStop[] }) => {
 
   const createMap = useEffectEvent((container: HTMLDivElement) => {
     const current = stops
-    mapboxgl.accessToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ""
+    mapboxgl.accessToken = mapboxToken()
     const map = new mapboxgl.Map({
       container,
       style: "mapbox://styles/mapbox/dark-v11",

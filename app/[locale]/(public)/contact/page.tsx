@@ -5,8 +5,8 @@ import { ContactForm } from "@/components/contact/contact-form"
 import { PageHeader } from "@/components/editorial/page-header"
 import { cn } from "@/lib/utils"
 import { BUTTON_SECONDARY, CONTAINER, HEADING_2, HEADING_3 } from "@/lib/ui/classes"
-
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pierresenlumieres.fr"
+import { localeAlternates } from "@/lib/seo/alternates"
+import { ogImages } from "@/lib/seo/og-image"
 
 export const generateMetadata = async ({
   params,
@@ -22,13 +22,9 @@ export const generateMetadata = async ({
     openGraph: {
       title: `${t("contact.title")} — Pierres en Lumières`,
       description: t("contact.subtitle"),
+      images: ogImages(),
     },
-    alternates: {
-      languages: {
-        fr: `${BASE_URL}/fr/contact`,
-        en: `${BASE_URL}/en/contact`,
-      },
-    },
+    alternates: localeAlternates(locale, `/contact`),
   }
 }
 

@@ -6,6 +6,7 @@ import { SharedTravelBook } from "@/components/travel-book/shared-travel-book"
 import { getTravelBookEvents } from "@/lib/queries/travel-book"
 import { SHARE_PARAM, parseShareParam } from "@/lib/travel-book/share-url"
 import type { Locale } from "@/lib/i18n/config"
+import { localeAlternates } from "@/lib/seo/alternates"
 
 type ParcoursPageProps = {
   params: Promise<{ locale: string }>
@@ -24,6 +25,7 @@ export const generateMetadata = async ({
     description: t("metaDescription"),
     // Content depends on this browser's storage or on a private link: nothing to index.
     robots: { index: false, follow: true },
+    alternates: localeAlternates(locale, "/parcours"),
   }
 }
 

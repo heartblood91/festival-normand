@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react"
 import mapboxgl from "mapbox-gl"
 import "mapbox-gl/dist/mapbox-gl.css"
 import { mapboxLocale } from "@/lib/map/mapbox-locale"
+import { mapboxToken } from "@/lib/map/token"
 import { MAP_COLORS } from "@/lib/map/colors"
 import { buildMarker, popupHtml } from "@/lib/map/markers"
 import { distanceKm } from "@/lib/geo/distance"
@@ -51,7 +52,7 @@ const EventMap = ({
   useEffect(() => {
     if (!mapRef.current || mapInstanceRef.current) return
 
-    mapboxgl.accessToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ""
+    mapboxgl.accessToken = mapboxToken()
 
     const map = new mapboxgl.Map({
       container: mapRef.current,
