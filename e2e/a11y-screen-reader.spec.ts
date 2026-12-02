@@ -75,6 +75,8 @@ test.describe("screen reader: event page", () => {
     // "Me situer" only shows next to a map.
     const hasMap = (await around.getByRole("button", { name: "Me situer" }).count()) > 0
     test.skip(!hasMap, "no map on this event")
+    // The map only loads as it nears the viewport.
+    await around.scrollIntoViewIfNeeded()
     await expect(around.getByRole("button", { name: "Zoomer", exact: true })).toBeVisible({
       timeout: 15_000,
     })
