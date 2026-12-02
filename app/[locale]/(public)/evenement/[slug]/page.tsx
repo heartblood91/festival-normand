@@ -33,6 +33,7 @@ import { descriptionToPlainText, isHtmlDescription } from "@/lib/events/descript
 import { HEADING_3 } from "@/lib/ui/classes"
 import { eventStructuredData, jsonForScript } from "@/lib/events/structured-data"
 import { localeAlternates } from "@/lib/seo/alternates"
+import { hasMapboxToken } from "@/lib/map/token"
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pierresenlumieres.fr"
 
@@ -311,7 +312,12 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
             neighbours={neighbours}
             mapLabel={t("events.mapLabel", { title: event.title, count: nearby.items.length })}
           >
-            <NearbySuggestions items={nearby.items} sameDay={nearby.sameDay} locale={locale} />
+            <NearbySuggestions
+              items={nearby.items}
+              sameDay={nearby.sameDay}
+              withMap={hasNormandyCoordinates && hasMapboxToken()}
+              locale={locale}
+            />
           </GettingThere>
         </EventSection>
 

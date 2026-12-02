@@ -9,11 +9,13 @@ import type { NeighbourEvent } from "@/lib/queries/events"
 type NearbySuggestionsProps = {
   items: NeighbourEvent[]
   sameDay: boolean
+  /** False when the map is left out: the numbers then refer to nothing. */
+  withMap: boolean
   locale: string
 }
 
 // Readable counterpart of the map: same numbers as the map markers.
-const NearbySuggestions = async ({ items, sameDay, locale }: NearbySuggestionsProps) => {
+const NearbySuggestions = async ({ items, sameDay, withMap, locale }: NearbySuggestionsProps) => {
   const t = await getTranslations()
 
   if (items.length === 0) return null
@@ -27,6 +29,7 @@ const NearbySuggestions = async ({ items, sameDay, locale }: NearbySuggestionsPr
         {t(sameDay ? "events.nearbySameDayHint" : "events.nearbyClosestHint", {
           radius: NEARBY_SUGGESTION_RADIUS_KM,
         })}
+        {withMap ? ` ${t("events.nearbyMapHint")}` : null}
       </p>
       <ol className="mt-4">
         {items.map((item, index) => (
