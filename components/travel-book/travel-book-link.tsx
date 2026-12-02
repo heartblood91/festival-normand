@@ -26,7 +26,7 @@ export const TravelBookLink = ({ active = false }: { active?: boolean }) => {
       aria-current={active ? "page" : undefined}
       title={t("title")}
       className={cn(
-        "hover:text-primary focus-visible:ring-primary/50 relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm transition-colors focus-visible:ring-2 focus-visible:outline-none",
+        "hover:text-primary focus-visible:ring-primary relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm transition-colors focus-visible:ring-2 focus-visible:outline-none",
         active ? "text-primary" : "text-foreground"
       )}
     >
