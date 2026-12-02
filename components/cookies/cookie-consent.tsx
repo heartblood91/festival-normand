@@ -3,6 +3,7 @@
 import type { KeyboardEvent } from "react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import posthog from "posthog-js"
+import { scrubAnalyticsEvent } from "@/lib/analytics/scrub-event"
 import {
   CookieBanner,
   CookiePreferencesModal,
@@ -41,6 +42,7 @@ const enablePostHog = () => {
     defaults: "2026-05-30",
     disable_session_recording: true,
     person_profiles: "identified_only",
+    before_send: scrubAnalyticsEvent,
   })
   isPostHogEnabled = true
 }
