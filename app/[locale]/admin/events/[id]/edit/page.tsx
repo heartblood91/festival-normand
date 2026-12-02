@@ -1,6 +1,6 @@
-import { headers } from "next/headers"
 import { redirect, notFound } from "next/navigation"
-import { auth } from "@/lib/auth"
+import { getAuthenticatedUser } from "@/lib/rbac"
+import { departmentScope } from "@/lib/department-scope"
 import { getAdminEventById } from "@/lib/actions/events"
 import { getThemeOptions } from "@/lib/actions/themes"
 import { getFundraisingSuggestions } from "@/lib/actions/fundraising"
@@ -21,11 +21,9 @@ type Props = {
 }
 
 const EditEventRoute = async ({ params }: Props) => {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  })
+  const user = await getAuthenticatedUser()
 
-  if (!session) {
+  if (!user) {
     redirect("/admin/login")
   }
 
@@ -69,6 +67,7 @@ const EditEventRoute = async ({ params }: Props) => {
         tourinsoftChanges={tourinsoftChanges}
         proposals={proposals}
         agentSettings={agentSettings}
+        departmentScope={departmentScope(user) ?? []}
       />
       <EventCommunityCard eventId={event.id} community={community} />
     </div>

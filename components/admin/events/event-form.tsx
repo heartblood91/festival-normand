@@ -67,6 +67,8 @@ type EventFormProps = {
   /** Values the quality assistant found, waiting for the editor. */
   proposals?: EventProposal[]
   agentSettings?: AgentSettings
+  /** A local editor's departments; empty for a national editor. */
+  departmentScope?: string[]
 }
 
 const LOCALE_FIELDS = {
@@ -119,6 +121,7 @@ export const EventForm = ({
   tourinsoftChanges,
   proposals,
   agentSettings,
+  departmentScope = [],
 }: EventFormProps) => {
   const router = useRouter()
   const locale = useLocale()
@@ -149,7 +152,12 @@ export const EventForm = ({
   const [location, setLocation] = useState(event?.location ?? "")
   const [city, setCity] = useState(event?.city ?? "")
   const [postalCode, setPostalCode] = useState(event?.postalCode ?? "")
-  const [department, setDepartment] = useState(event?.department ?? "")
+  const [department, setDepartment] = useState(
+    event?.department ?? (departmentScope.length === 1 ? departmentScope[0] : "")
+  )
+  const departmentOptions = departmentScope.length
+    ? DEPARTMENT_OPTIONS.filter((option) => departmentScope.includes(option.value))
+    : DEPARTMENT_OPTIONS
   const [latitude, setLatitude] = useState(event?.latitude ?? 0)
   const [longitude, setLongitude] = useState(event?.longitude ?? 0)
   const [showPublishWizard, setShowPublishWizard] = useState(false)
@@ -650,7 +658,7 @@ export const EventForm = ({
                   <option value="" className="bg-background">
                     Sélectionner...
                   </option>
-                  {DEPARTMENT_OPTIONS.map((dept) => (
+                  {departmentOptions.map((dept) => (
                     <option key={dept.value} value={dept.value} className="bg-background">
                       {dept.label}
                     </option>

@@ -6,7 +6,12 @@ import { hashPassword } from "better-auth/crypto"
 import { prisma } from "@/lib/prisma"
 import { isEmailEnabled } from "@/lib/email"
 import { requireRole } from "@/lib/rbac"
-import { inviteUserSchema, setupAccountSchema, updateRoleSchema } from "@/lib/schemas/user"
+import {
+  inviteUserSchema,
+  setupAccountSchema,
+  updateDepartmentsSchema,
+  updateRoleSchema,
+} from "@/lib/schemas/user"
 import type { Role } from "@prisma/client"
 
 const getResend = () => new Resend(process.env.RESEND_API_KEY)
@@ -29,6 +34,7 @@ export const getAdminUsers = async () => {
       name: true,
       email: true,
       role: true,
+      departments: true,
       createdAt: true,
     },
     orderBy: { createdAt: "desc" },
@@ -48,6 +54,7 @@ export const inviteUser = async (formData: FormData): Promise<UserActionResult> 
     const raw = {
       email: formData.get("email") as string,
       role: formData.get("role") as string,
+      departments: formData.getAll("departments"),
     }
 
     const result = inviteUserSchema.safeParse(raw)
@@ -89,6 +96,7 @@ export const inviteUser = async (formData: FormData): Promise<UserActionResult> 
         name: data.email.split("@")[0],
         email: data.email,
         role: data.role as Role,
+        departments: data.role === "ADMIN" ? [] : [...new Set(data.departments)],
       },
     })
 
@@ -293,9 +301,10 @@ export const updateUserRole = async (formData: FormData): Promise<UserActionResu
       }
     }
 
+    // An admin is always national: promoting someone drops their department scope.
     await prisma.user.update({
       where: { id: data.userId },
-      data: { role: data.role as Role },
+      data: data.role === "ADMIN" ? { role: "ADMIN", departments: [] } : { role: data.role },
     })
 
     revalidatePath("/admin/users")
@@ -310,6 +319,41 @@ export const updateUserRole = async (formData: FormData): Promise<UserActionResu
       success: false,
       message: "Une erreur est survenue lors de la mise à jour du rôle.",
     }
+  }
+}
+
+export const updateUserDepartments = async (formData: FormData): Promise<UserActionResult> => {
+  try {
+    await requireRole("ADMIN")
+    const result = updateDepartmentsSchema.safeParse({
+      userId: formData.get("userId"),
+      departments: formData.getAll("departments"),
+    })
+    if (!result.success) {
+      return { success: false, message: "Données invalides." }
+    }
+    const { userId, departments } = result.data
+    const target = await prisma.user.findUnique({ where: { id: userId }, select: { role: true } })
+    if (!target) return { success: false, message: "Utilisateur introuvable." }
+    if (target.role === "ADMIN") {
+      return {
+        success: false,
+        message: "Un administrateur voit tous les départements : changez d'abord son rôle.",
+      }
+    }
+    await prisma.user.update({
+      where: { id: userId },
+      data: { departments: [...new Set(departments)] },
+    })
+    revalidatePath("/admin/users")
+    return {
+      success: true,
+      message: departments.length
+        ? "Départements de l'éditeur mis à jour."
+        : "L'éditeur voit désormais tous les départements.",
+    }
+  } catch {
+    return { success: false, message: "Une erreur est survenue lors de la mise à jour." }
   }
 }
 

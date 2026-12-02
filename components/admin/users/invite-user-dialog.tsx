@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { inviteUser } from "@/lib/actions/users"
+import { DepartmentCheckboxes } from "./department-checkboxes"
 
 type InviteUserDialogProps = {
   open: boolean
@@ -29,7 +30,7 @@ type InviteUserDialogProps = {
   emailEnabled: boolean
 }
 
-const initialForm = { email: "", role: "EDITOR" }
+const initialForm = { email: "", role: "EDITOR", departments: [] as string[] }
 
 export const InviteUserDialog = ({ open, onOpenChange, emailEnabled }: InviteUserDialogProps) => {
   const router = useRouter()
@@ -62,6 +63,9 @@ export const InviteUserDialog = ({ open, onOpenChange, emailEnabled }: InviteUse
     const formData = new FormData()
     formData.append("email", form.email)
     formData.append("role", form.role)
+    if (form.role === "EDITOR") {
+      for (const department of form.departments) formData.append("departments", department)
+    }
 
     const result = await inviteUser(formData)
     setIsSubmitting(false)
@@ -139,6 +143,14 @@ export const InviteUserDialog = ({ open, onOpenChange, emailEnabled }: InviteUse
           </SelectContent>
         </Select>
       </div>
+
+      {form.role === "EDITOR" && (
+        <DepartmentCheckboxes
+          value={form.departments}
+          onChange={(departments) => setForm({ ...form, departments })}
+          disabled={isSubmitting}
+        />
+      )}
 
       <DialogFooter className="gap-2 sm:gap-2">
         <Button type="button" variant="outline" onClick={handleClose} disabled={isSubmitting}>
