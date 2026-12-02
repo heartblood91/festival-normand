@@ -30,7 +30,7 @@ test.describe("AI proofreading of imported texts", () => {
     const card = page.getByRole("region", { name: "Correction des textes importés" })
     await expect(card).toContainText(`${count} fiche`)
     if (!process.env.OPENROUTER_API_KEY) {
-      await expect(card).toContainText("Ajoutez la clé OpenRouter")
+      await expect(card).toContainText("n'est pas disponible sur ce serveur")
       await expect(card.getByRole("button")).toHaveCount(0)
     }
   })

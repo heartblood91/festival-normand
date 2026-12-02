@@ -67,106 +67,133 @@ const EVENT_SELECT = {
   published: true,
 } satisfies Prisma.EventSelect
 
-/** The first items of each queue, and the warnings grouped by rule. */
+/** A section that fails to load says so on the page without hiding the others. */
+const orNull = <T>(query: Promise<T>): Promise<T | null> =>
+  query.catch((error: unknown) => {
+    console.error("To-do section failed to load:", error)
+    return null
+  })
+
+/** The first items of each queue, and the warnings grouped by rule; null when a query failed. */
 export const getTodoItems = async (user: ScopedUser, department?: Department) => {
   const event = eventFilter(user, department)
   const [errors, reviews, changes, proposals, confidentProposals, fundraising, drafts, warnings] =
     await Promise.all([
-      prisma.qualityIssue.findMany({
-        where: { severity: "ERROR", dismissedAt: null, ...related(event) },
-        // Published events first: visitors see their errors.
-        orderBy: [{ event: { published: "desc" } }, { detectedAt: "asc" }, { id: "asc" }],
-        take: TODO_ITEMS,
-        select: {
-          id: true,
-          code: true,
-          field: true,
-          messageFr: true,
-          event: { select: EVENT_SELECT },
-        },
-      }),
-      prisma.eventReview.findMany({
-        where: { status: "PENDING", ...related(event) },
-        orderBy: { createdAt: "asc" },
-        take: TODO_ITEMS,
-        select: {
-          id: true,
-          authorName: true,
-          rating: true,
-          comment: true,
-          aiVerdict: true,
-          aiReason: true,
-          aiConfidence: true,
-          event: { select: EVENT_SELECT },
-        },
-      }),
-      prisma.tourinsoftChange.findMany({
-        where: { status: "PENDING", ...related(event) },
-        orderBy: [{ detectedAt: "asc" }, { id: "asc" }],
-        take: TODO_ITEMS,
-        select: {
-          id: true,
-          field: true,
-          editorValue: true,
-          upstreamValue: true,
-          event: { select: EVENT_SELECT },
-        },
-      }),
-      prisma.qualityProposal.findMany({
-        where: { status: "PROPOSED", ...related(event) },
-        orderBy: [{ confidence: "desc" }, { createdAt: "asc" }, { id: "asc" }],
-        take: TODO_ITEMS,
-        select: {
-          id: true,
-          field: true,
-          value: true,
-          source: true,
-          confidence: true,
-          event: { select: EVENT_SELECT },
-        },
-      }),
-      prisma.qualityProposal.findMany({
-        where: { status: "PROPOSED", confidence: { gte: HIGH_CONFIDENCE }, ...related(event) },
-        orderBy: [{ confidence: "desc" }, { id: "asc" }],
-        take: 200,
-        select: { id: true },
-      }),
-      prisma.fundraisingSuggestion.findMany({
-        where: { status: "PENDING", ...related(event) },
-        orderBy: [{ reason: "asc" }, { distanceKm: { sort: "asc", nulls: "last" } }, { id: "asc" }],
-        take: TODO_ITEMS,
-        select: {
-          id: true,
-          title: true,
-          url: true,
-          city: true,
-          distanceKm: true,
-          collectedPercent: true,
-          event: { select: EVENT_SELECT },
-        },
-      }),
-      prisma.event.findMany({
-        where: { ...DRAFT, ...event },
-        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
-        take: TODO_ITEMS,
-        select: { ...EVENT_SELECT, tourinsoftId: true, createdAt: true },
-      }),
-      prisma.qualityIssue.groupBy({
-        by: ["code"],
-        where: { severity: "WARNING", dismissedAt: null, ...related(event) },
-        _count: { _all: true },
-      }),
+      orNull(
+        prisma.qualityIssue.findMany({
+          where: { severity: "ERROR", dismissedAt: null, ...related(event) },
+          // Published events first: visitors see their errors.
+          orderBy: [{ event: { published: "desc" } }, { detectedAt: "asc" }, { id: "asc" }],
+          take: TODO_ITEMS,
+          select: {
+            id: true,
+            code: true,
+            field: true,
+            messageFr: true,
+            event: { select: EVENT_SELECT },
+          },
+        })
+      ),
+      orNull(
+        prisma.eventReview.findMany({
+          where: { status: "PENDING", ...related(event) },
+          orderBy: { createdAt: "asc" },
+          take: TODO_ITEMS,
+          select: {
+            id: true,
+            authorName: true,
+            rating: true,
+            comment: true,
+            aiVerdict: true,
+            aiReason: true,
+            aiConfidence: true,
+            event: { select: EVENT_SELECT },
+          },
+        })
+      ),
+      orNull(
+        prisma.tourinsoftChange.findMany({
+          where: { status: "PENDING", ...related(event) },
+          orderBy: [{ detectedAt: "asc" }, { id: "asc" }],
+          take: TODO_ITEMS,
+          select: {
+            id: true,
+            field: true,
+            editorValue: true,
+            upstreamValue: true,
+            event: { select: EVENT_SELECT },
+          },
+        })
+      ),
+      orNull(
+        prisma.qualityProposal.findMany({
+          where: { status: "PROPOSED", ...related(event) },
+          orderBy: [{ confidence: "desc" }, { createdAt: "asc" }, { id: "asc" }],
+          take: TODO_ITEMS,
+          select: {
+            id: true,
+            field: true,
+            value: true,
+            source: true,
+            confidence: true,
+            event: { select: EVENT_SELECT },
+          },
+        })
+      ),
+      orNull(
+        prisma.qualityProposal.findMany({
+          where: { status: "PROPOSED", confidence: { gte: HIGH_CONFIDENCE }, ...related(event) },
+          orderBy: [{ confidence: "desc" }, { id: "asc" }],
+          take: 200,
+          select: { id: true },
+        })
+      ),
+      orNull(
+        prisma.fundraisingSuggestion.findMany({
+          where: { status: "PENDING", ...related(event) },
+          orderBy: [
+            { reason: "asc" },
+            { distanceKm: { sort: "asc", nulls: "last" } },
+            { id: "asc" },
+          ],
+          take: TODO_ITEMS,
+          select: {
+            id: true,
+            title: true,
+            url: true,
+            city: true,
+            distanceKm: true,
+            collectedPercent: true,
+            event: { select: EVENT_SELECT },
+          },
+        })
+      ),
+      orNull(
+        prisma.event.findMany({
+          where: { ...DRAFT, ...event },
+          orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+          take: TODO_ITEMS,
+          select: { ...EVENT_SELECT, tourinsoftId: true, createdAt: true },
+        })
+      ),
+      orNull(
+        prisma.qualityIssue.groupBy({
+          by: ["code"],
+          where: { severity: "WARNING", dismissedAt: null, ...related(event) },
+          _count: { _all: true },
+        })
+      ),
     ])
   return {
     errors,
     reviews,
     changes,
     proposals,
-    confidentProposalIds: confidentProposals.map((proposal) => proposal.id),
+    confidentProposalIds: (confidentProposals ?? []).map((proposal) => proposal.id),
     fundraising,
     drafts,
     warnings: warnings
-      .filter((row) => isQualityRuleCode(row.code))
+      ?.filter((row) => isQualityRuleCode(row.code))
       .map((row) => ({
         code: row.code,
         labelFr: QUALITY_RULES[row.code as keyof typeof QUALITY_RULES].labelFr,

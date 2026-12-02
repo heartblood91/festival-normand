@@ -7,7 +7,7 @@ import {
   MISSING_EDITOR,
   MISSING_LOCAL_EDITOR,
 } from "./helpers/admin"
-import { hasDatabase, query } from "./helpers/db"
+import { hasDatabase, query, scopeLocalEditor } from "./helpers/db"
 
 type LinkRow = {
   id: string
@@ -96,32 +96,20 @@ test.describe("Admin registration links", () => {
   test("a local editor sees and saves only their department", async ({ page }) => {
     const credentials = credentialsFor("localEditor")
     test.skip(!credentials, MISSING_LOCAL_EDITOR)
-    const email = credentials?.email ?? ""
-    const [before] = await query<{ departments: string }>(
-      `SELECT departments::text FROM auth_users WHERE email = $1`,
-      [email]
-    )
-    await query(`UPDATE auth_users SET departments = '{ORNE}' WHERE email = $1`, [email])
-    try {
-      await query(`DELETE FROM registration_links`)
-      await loginAsLocalEditor(page)
-      await page.goto(PAGE)
-      await page.waitForLoadState("networkidle")
-      await expect(page.getByLabel("Orne", { exact: true })).toHaveValue("")
-      for (const name of DEPARTMENTS.filter((name) => name !== "Orne")) {
-        await expect(page.getByLabel(name, { exact: true })).toHaveCount(0)
-      }
-
-      const orne = "https://cdt61.tourinsoft.com/questionnaire-web/e2e/form/add.aspx"
-      await page.getByLabel("Orne", { exact: true }).fill(orne)
-      await page.getByRole("button", { name: "Enregistrer" }).click()
-      await expect(page.getByText("Liens d'inscription mis à jour.")).toBeVisible()
-      await expect.poll(currentLinks).toEqual([{ department: "ORNE", url: orne }])
-    } finally {
-      await query(`UPDATE auth_users SET departments = $2::"Department"[] WHERE email = $1`, [
-        email,
-        before?.departments ?? "{}",
-      ])
+    await scopeLocalEditor(credentials?.email ?? "")
+    await query(`DELETE FROM registration_links`)
+    await loginAsLocalEditor(page)
+    await page.goto(PAGE)
+    await page.waitForLoadState("networkidle")
+    await expect(page.getByLabel("Orne", { exact: true })).toHaveValue("")
+    for (const name of DEPARTMENTS.filter((name) => name !== "Orne")) {
+      await expect(page.getByLabel(name, { exact: true })).toHaveCount(0)
     }
+
+    const orne = "https://cdt61.tourinsoft.com/questionnaire-web/e2e/form/add.aspx"
+    await page.getByLabel("Orne", { exact: true }).fill(orne)
+    await page.getByRole("button", { name: "Enregistrer" }).click()
+    await expect(page.getByText("Liens d'inscription mis à jour.")).toBeVisible()
+    await expect.poll(currentLinks).toEqual([{ department: "ORNE", url: orne }])
   })
 })
