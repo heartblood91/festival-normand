@@ -2,7 +2,7 @@ import { AiError, type AiProvider, type ProviderRequest } from "./types"
 
 // Billed per call; the default provider as soon as OPENROUTER_API_KEY is set.
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
-const DEFAULT_MODEL = "google/gemini-3.5-flash-lite"
+const DEFAULT_MODEL = "google/gemini-3.1-flash-lite"
 const REQUEST_TIMEOUT_MS = 45_000
 
 export const isOpenRouterConfigured = () => Boolean(process.env.OPENROUTER_API_KEY?.trim())

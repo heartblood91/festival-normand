@@ -48,9 +48,9 @@ describe("selectProvider", () => {
     expect(choose()).toBe("gateway")
     vi.stubEnv("OPENROUTER_API_KEY", "sk-or-test")
     expect(choose()).toBe("openrouter")
-    expect(selectProvider().provider?.model).toBe("google/gemini-3.5-flash-lite")
-    vi.stubEnv("OPENROUTER_MODEL", "google/gemini-3.1-flash-lite")
     expect(selectProvider().provider?.model).toBe("google/gemini-3.1-flash-lite")
+    vi.stubEnv("OPENROUTER_MODEL", "google/gemini-3.5-flash-lite")
+    expect(selectProvider().provider?.model).toBe("google/gemini-3.5-flash-lite")
   })
 
   it("lets an explicit AI_PROVIDER win over the OpenRouter default", () => {

@@ -291,7 +291,7 @@ review moderation, alt texts, quality assistant) goes through `lib/ai/client.ts`
 which picks one provider:
 
 1. **OpenRouter** when `OPENROUTER_API_KEY` is set: the production default,
-   billed per call (model `OPENROUTER_MODEL`, default `google/gemini-3.5-flash-lite`;
+   billed per call (model `OPENROUTER_MODEL`, default `google/gemini-3.1-flash-lite`;
    images are sent inline as base64 data URLs). Give each environment its own key
    with a credit limit on openrouter.ai;
 2. otherwise the **Terra gateway** when `TERRA_GATEWAY_URL` and `AI_GATEWAY_TOKEN`
