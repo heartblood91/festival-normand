@@ -101,6 +101,18 @@ describe("planEditorSave", () => {
     expect(plan.editorEditedFields).toEqual(["website", "city", "dateEnd"])
   })
 
+  it("reads a date stored at Paris midnight as its Paris day", async () => {
+    // 22:00 UTC on 20 May is midnight on 21 May in Paris, the day the form shows.
+    const parisMidnight = new Date("2027-05-20T22:00:00.000Z")
+    const plan = await planEditorSave({
+      eventId: "e1",
+      current: { ...current, dateStart: parisMidnight },
+      next: { ...stored, dateStart: parisMidnight },
+      submittedDays: { dateStart: "2027-05-21", dateEnd: "2027-05-22" },
+    })
+    expect(plan.changed).toEqual([])
+  })
+
   it("leaves pricing types to their locks", async () => {
     const plan = await save({ pricingType: "PAID" })
     expect(plan.changed).toEqual(["pricingType"])

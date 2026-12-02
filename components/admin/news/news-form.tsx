@@ -40,11 +40,10 @@ const LOCALE_FIELDS = {
   en: ["titleEn", "excerptEn", "contentEn"],
 }
 
-const formatDateForInput = (date: Date | null | undefined): string => {
-  if (!date) return ""
-  const d = new Date(date)
-  return d.toISOString().split("T")[0]
-}
+// Stored dates are calendar days: show them as the Paris day so a value saved at
+// Paris midnight (22:00 or 23:00 UTC) is not displayed one day early.
+const formatDateForInput = (date: Date | null | undefined): string =>
+  date ? toLocalDateInput(new Date(date)) : ""
 
 export const NewsForm = ({ article }: NewsFormProps) => {
   const router = useRouter()

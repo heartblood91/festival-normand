@@ -29,7 +29,7 @@ import type { AgentSettings, EventProposal } from "@/lib/actions/quality-agent"
 import type { EventTourinsoftChange } from "@/lib/actions/tourinsoft-changes"
 import { createEvent, updateEvent } from "@/lib/actions/events"
 import { draftKey } from "@/lib/admin/form-draft"
-import { localeTabStatus } from "@/lib/admin/form-status"
+import { localeTabStatus, toLocalDateInput } from "@/lib/admin/form-status"
 import {
   applySpellingCorrections,
   fillMissingTranslations,
@@ -73,11 +73,10 @@ const LOCALE_FIELDS = {
   en: ["titleEn", "descriptionEn", "pricingEn"],
 }
 
-const formatDateForInput = (date: Date | null | undefined): string => {
-  if (!date) return ""
-  const d = new Date(date)
-  return d.toISOString().split("T")[0]
-}
+// Stored dates are calendar days: show them as the Paris day so a value saved at
+// Paris midnight (22:00 or 23:00 UTC) is not displayed one day early.
+const formatDateForInput = (date: Date | null | undefined): string =>
+  date ? toLocalDateInput(new Date(date)) : ""
 
 const splitIds = (value: string) => value.split(",").filter(Boolean)
 
