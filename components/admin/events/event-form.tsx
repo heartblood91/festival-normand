@@ -49,6 +49,7 @@ import type { FundraisingSuggestionItem } from "@/lib/actions/fundraising"
 import type { EventQualityIssue } from "@/lib/actions/quality"
 import type { SuggestionField } from "@/lib/quality/fields"
 import { isSearchableIssue } from "@/lib/quality/agent/targets"
+import { normalizeContact } from "@/lib/events/contact"
 import { descriptionToEditorHtml, descriptionToPlainText } from "@/lib/events/description"
 import { pendingSpelling } from "@/lib/quality/spelling"
 import type { Event } from "@prisma/client"
@@ -134,6 +135,10 @@ export const EventForm = ({
   const [featured, setFeatured] = useState(event?.featured ?? false)
   const [accessible, setAccessible] = useState(event?.accessible ?? false)
   const wasPublished = event?.published ?? false
+  // Imported contacts the form would refuse (bare domain, several emails) are offered fixed.
+  const contact = normalizeContact({ email: event?.email, website: event?.website })
+  const contactFixed =
+    (event?.email ?? null) !== contact.email || (event?.website ?? null) !== contact.website
   const [published, setPublished] = useState(wasPublished)
   const [titleFr, setTitleFr] = useState(event?.titleFr ?? "")
   const [titleEn, setTitleEn] = useState(event?.titleEn ?? "")
@@ -864,7 +869,8 @@ export const EventForm = ({
                   id="email"
                   name="email"
                   type="email"
-                  defaultValue={event?.email ?? ""}
+                  defaultValue={contact.email ?? ""}
+                  aria-describedby={contactFixed ? "contact-fixed" : undefined}
                   className="mt-1 border-white/10 bg-white/5 text-white"
                 />
               </div>
@@ -890,11 +896,19 @@ export const EventForm = ({
                   id="website"
                   name="website"
                   type="url"
-                  defaultValue={event?.website ?? ""}
+                  defaultValue={contact.website ?? ""}
+                  aria-describedby={contactFixed ? "contact-fixed" : undefined}
                   placeholder="https://..."
                   className="placeholder:text-muted-foreground mt-1 border-white/10 bg-white/5 text-white"
                 />
               </div>
+
+              {contactFixed ? (
+                <p id="contact-fixed" className="text-sm text-amber-300 md:col-span-3">
+                  Contact importé corrigé pour pouvoir enregistrer (valeur d&apos;origine :{" "}
+                  {[event?.email, event?.website].filter(Boolean).join(" · ")}). Vérifiez-le.
+                </p>
+              ) : null}
 
               <div className="md:col-span-3">
                 <Label htmlFor="historyUrl" className="text-muted-foreground">

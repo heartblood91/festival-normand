@@ -1,6 +1,7 @@
 import { Category, Department } from "@prisma/client"
 import { slugify } from "@/lib/schemas/event"
 import { audienceFromText, isFreeLabel, pricingFromTariffs } from "@/lib/events/pricing"
+import { normalizeContact } from "@/lib/events/contact"
 import { normalizeNormandyCoordinates } from "@/lib/geo/normandy"
 import { toTitleCase } from "@/lib/text/title-case"
 import type { MappedOffer } from "@/lib/tourinsoft/map"
@@ -97,6 +98,8 @@ export const mapDirectusEvent = (event: DirectusEvent): MappedOffer => {
     latitude: event.geo?.coordinates?.[1] ?? null,
     longitude: event.geo?.coordinates?.[0] ?? null,
   })
+  // Drafts must save in the event form: https:// added, misplaced or extra emails removed.
+  const { email, website } = normalizeContact({ email: contact?.mail, website: contact?.web })
 
   return {
     tourinsoftId: directusTourinsoftId(event),
@@ -117,9 +120,9 @@ export const mapDirectusEvent = (event: DirectusEvent): MappedOffer => {
     pricingFr: composePricing(event.tarifs),
     ...mapPricing(event.tarifs),
     organizer: clean(event.raison_social),
-    email: clean(contact?.mail),
+    email,
     phone: clean(contact?.tel) ?? clean(contact?.mobile),
-    website: clean(contact?.web),
+    website,
     latitude: coordinates.latitude,
     longitude: coordinates.longitude,
     photos: (event.photos ?? [])
