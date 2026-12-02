@@ -143,7 +143,7 @@ const Header = ({ kicker }: HeaderProps) => {
         data-header-bar
         className={cn(CONTAINER, "flex h-15 items-center justify-between gap-4 md:h-16")}
       >
-        <Link href="/" className="group flex items-center gap-3">
+        <Link href="/" className="group flex min-h-11 items-center gap-3">
           <LanternLogo className="size-7 shrink-0" />
           <span className="flex flex-col leading-none">
             <span className="text-foreground font-display group-hover:text-primary text-lg font-medium transition-colors md:text-xl">

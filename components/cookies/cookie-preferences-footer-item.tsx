@@ -26,7 +26,7 @@ const CookiePreferencesFooterItem = () => {
     <li>
       <button
         type="button"
-        className="text-ed-bone hover:text-primary text-ev-meta inline-flex min-h-8 cursor-pointer items-center text-left font-sans underline-offset-4 hover:underline pointer-coarse:min-h-11"
+        className="text-ed-bone hover:text-primary text-ev-meta inline-flex min-h-11 cursor-pointer items-center text-left font-sans underline-offset-4 hover:underline md:pointer-fine:min-h-8"
         data-cookie-preferences
       >
         {t("manageCookies")}

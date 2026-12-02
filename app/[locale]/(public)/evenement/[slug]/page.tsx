@@ -223,7 +223,7 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
           <div className="flex flex-wrap gap-2">
             <Link
               href={`/evenements?category=${event.category.toLowerCase()}`}
-              className="border-primary/50 text-primary hover:bg-primary/10 text-ev-label inline-flex min-h-8 items-center border px-3 font-medium transition-colors pointer-coarse:min-h-11"
+              className="border-primary/50 text-primary hover:bg-primary/10 text-ev-label inline-flex min-h-11 items-center border px-3 font-medium transition-colors md:pointer-fine:min-h-8"
             >
               {t(`categories.${event.category}`)}
             </Link>

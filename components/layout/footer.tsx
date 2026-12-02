@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils"
 import { BUTTON_QUIET, CONTAINER, ICON_BUTTON } from "@/lib/ui/classes"
 
 const FOOTER_LINK =
-  "text-ed-bone hover:text-primary text-ev-meta inline-flex min-h-8 items-center font-sans underline-offset-4 hover:underline pointer-coarse:min-h-11"
+  "text-ed-bone hover:text-primary text-ev-meta inline-flex min-h-11 items-center font-sans underline-offset-4 hover:underline md:pointer-fine:min-h-8"
 const FOOTER_HEADING = "text-foreground text-ev-meta mb-4 font-sans font-semibold"
 
 type FooterProps = {
@@ -66,7 +66,7 @@ const Footer = async ({ editionDates }: FooterProps) => {
           <div>
             <h2 className={FOOTER_HEADING}>{t("footer.navigation")}</h2>
             <nav id="footer-nav" aria-label={t("a11y.footerNav")}>
-              <ul className="flex flex-col gap-1 pointer-coarse:gap-0">
+              <ul className="flex flex-col md:pointer-fine:gap-1">
                 {NAV_ITEMS.map((item) => (
                   <li key={item.href}>
                     <Link href={item.href} className={FOOTER_LINK}>

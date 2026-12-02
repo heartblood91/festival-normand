@@ -12,7 +12,9 @@ type BreadcrumbProps = {
   className?: string
 }
 
-const LINK_CLASS = "hover:text-primary underline-offset-4 hover:underline"
+// 44px tall on touch and small screens, compact with a mouse on wider ones.
+const LINK_CLASS =
+  "hover:text-primary inline-flex min-h-11 items-center underline-offset-4 hover:underline md:pointer-fine:min-h-0"
 
 const Breadcrumb = ({ items, className }: BreadcrumbProps) => {
   const t = useTranslations()
