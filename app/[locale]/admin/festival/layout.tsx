@@ -8,7 +8,7 @@ const FestivalSettingsLayout = async ({ children }: { children: React.ReactNode 
 
   return (
     <div className="space-y-6">
-      <h1 className="text-foreground font-serif text-2xl font-bold">{t("title")}</h1>
+      <h1 className="font-serif text-2xl font-bold text-amber-500">{t("title")}</h1>
       <FestivalTabs />
       {children}
     </div>

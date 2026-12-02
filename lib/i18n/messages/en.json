@@ -412,7 +412,7 @@
       "embargo": {
         "title": "Publication date per department",
         "description": "Before this date, upcoming events imported from Tourinsoft for the department stay hidden on the public site (they remain visible here). Manually created events and past editions are not affected. Leave empty to publish immediately.",
-        "save": "Save",
+        "save": "Save publication dates",
         "hiddenUntil": "Hidden until {date}",
         "visible": "Published"
       },

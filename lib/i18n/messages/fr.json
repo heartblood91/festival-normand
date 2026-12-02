@@ -412,7 +412,7 @@
       "embargo": {
         "title": "Date de publication par département",
         "description": "Avant cette date, les événements à venir importés de Tourinsoft pour le département restent masqués sur le site public (ils restent visibles ici). Les événements créés à la main et les éditions passées ne sont pas concernés. Laisser vide pour publier immédiatement.",
-        "save": "Enregistrer",
+        "save": "Enregistrer les dates de publication",
         "hiddenUntil": "Masqué jusqu'au {date}",
         "visible": "Publié"
       },
