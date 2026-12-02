@@ -10,7 +10,7 @@ import {
   type UsageTotals,
 } from "@/lib/ai/usage-report"
 import { MAX_RUN_EVENTS, defaultMaxCostUsd } from "@/lib/quality/agent/runner"
-import { requireRole } from "@/lib/rbac"
+import { requireAdminPage, requireRole } from "@/lib/rbac"
 import { Button } from "@/components/ui/button"
 import { BarList, StatTile } from "@/components/admin/stats/stat-charts"
 
@@ -114,6 +114,7 @@ const estimatedNote = (totals: UsageTotals) =>
     : undefined
 
 const AdminAiUsageRoute = async () => {
+  await requireAdminPage()
   // Provider names and the register stay with admins: editors see the AI as one service.
   const isAdmin = (await requireRole("EDITOR")).role === "ADMIN"
   const status = getAiStatus()

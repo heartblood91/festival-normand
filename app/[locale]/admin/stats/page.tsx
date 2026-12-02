@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server"
-import { requireRole } from "@/lib/rbac"
+import { requireAdminPage, requireRole } from "@/lib/rbac"
 import { Link } from "@/lib/i18n/routing"
 import { prisma } from "@/lib/prisma"
 import { getSiteStats } from "@/lib/admin/stats"
@@ -45,6 +45,7 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
 )
 
 const AdminStatsRoute = async () => {
+  await requireAdminPage()
   const user = await requireRole("EDITOR")
   const t = await getTranslations()
   const [site, audience, lastSyncRun, volumes] = await Promise.all([

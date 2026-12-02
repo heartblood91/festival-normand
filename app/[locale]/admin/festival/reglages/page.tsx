@@ -1,4 +1,4 @@
-import { requireRole } from "@/lib/rbac"
+import { requireAdminPage, requireRole } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { getPassSettingsForAdmin } from "@/lib/queries/site-settings"
 import { PassPatrimoineSettingsForm } from "@/components/admin/site-settings/pass-patrimoine-settings-form"
@@ -9,6 +9,7 @@ export const metadata = {
 }
 
 const FestivalSiteSettingsRoute = async () => {
+  await requireAdminPage()
   await requireRole("EDITOR")
   const [settings, linkedEvents] = await Promise.all([
     getPassSettingsForAdmin(),

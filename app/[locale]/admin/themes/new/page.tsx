@@ -1,4 +1,4 @@
-import { requireRole } from "@/lib/rbac"
+import { requireAdminPage, requireRole } from "@/lib/rbac"
 import { ThemeForm } from "@/components/admin/themes/theme-form"
 
 export const metadata = {
@@ -7,6 +7,7 @@ export const metadata = {
 }
 
 const NewThemeRoute = async () => {
+  await requireAdminPage()
   await requireRole("EDITOR")
 
   return (

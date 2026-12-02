@@ -1,6 +1,6 @@
 import type { ReviewDecider } from "@prisma/client"
 import { getAdminReviews, type ReviewFilters } from "@/lib/actions/reviews"
-import { requireRole } from "@/lib/rbac"
+import { requireAdminPage, requireRole } from "@/lib/rbac"
 import { departmentScope } from "@/lib/department-scope"
 import { DEPARTMENTS } from "@/lib/festival/departments"
 import { AdminReviewsPage, type ReviewQuery } from "@/components/admin/reviews/admin-reviews-page"
@@ -31,6 +31,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/
 
 const AdminReviewsRoute = async ({ searchParams }: Props) => {
   const params = await searchParams
+  await requireAdminPage()
   const user = await requireRole("EDITOR")
   const scope = departmentScope(user)
   const departments = DEPARTMENTS.filter((dept) => !scope || scope.includes(dept.enum))

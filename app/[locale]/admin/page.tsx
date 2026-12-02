@@ -1,6 +1,6 @@
 import { cookies } from "next/headers"
 import { AlertTriangle, RefreshCw } from "lucide-react"
-import { requireRole } from "@/lib/rbac"
+import { requireAdminPage, requireRole } from "@/lib/rbac"
 import { departmentScope, isNationalUser } from "@/lib/department-scope"
 import { DEPARTMENTS } from "@/lib/festival/departments"
 import { Link } from "@/lib/i18n/routing"
@@ -24,6 +24,7 @@ type Props = {
 
 const AdminTodoRoute = async ({ searchParams }: Props) => {
   const params = await searchParams
+  await requireAdminPage()
   const user = await requireRole("EDITOR")
   const scope = departmentScope(user)
   const allowed = DEPARTMENTS.filter((dept) => !scope || scope.includes(dept.enum))

@@ -67,11 +67,21 @@ test.describe("Admin authentication", () => {
     await expect(emailInput).toBeFocused()
   })
 
-  // Middleware only checks that a session cookie exists: the pages check the session itself.
+  // The proxy only checks that a session cookie exists: the pages check the session itself
+  // and send a forged one to the login page, not to an error.
   for (const path of [
     "/fr/admin/preview/news/any-id",
     "/fr/admin/preview/event/any-id",
     "/fr/admin/preview/page/any-id",
+    "/fr/admin",
+    "/fr/admin/qualite",
+    "/fr/admin/reviews",
+    "/fr/admin/stats",
+    "/fr/admin/ia",
+    "/fr/admin/festival",
+    "/fr/admin/festival/inscriptions",
+    "/fr/admin/festival/reglages",
+    // Old bookmarks, redirected to the festival settings.
     "/fr/admin/edition",
     "/fr/admin/inscription",
   ]) {

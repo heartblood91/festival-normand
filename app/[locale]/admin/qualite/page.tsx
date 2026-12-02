@@ -26,7 +26,7 @@ import { DEPARTMENTS } from "@/lib/festival/departments"
 import { QUALITY_RULE_CODES, QUALITY_RULES } from "@/lib/quality/rules"
 import { AGENT_CODES, AGENT_TARGETS, isProposalField } from "@/lib/quality/agent/targets"
 import { MAX_RUN_EVENTS } from "@/lib/quality/agent/runner"
-import { requireRole } from "@/lib/rbac"
+import { requireAdminPage, requireRole } from "@/lib/rbac"
 import { isNationalUser } from "@/lib/department-scope"
 
 export const metadata = {
@@ -67,6 +67,7 @@ const AGENT_RULES = AGENT_CODES.filter((code) => code in QUALITY_RULES).map((cod
 
 const AdminQualityRoute = async ({ searchParams }: Props) => {
   const params = await searchParams
+  await requireAdminPage()
   // Batch AI runs cover every department: only national editors start them.
   const national = isNationalUser(await requireRole("EDITOR"))
   const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1)
