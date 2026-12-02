@@ -288,7 +288,7 @@ test.describe("Event page without a working map", () => {
       await section.scrollIntoViewIfNeeded()
       await expect(page.getByText("Un incident technique")).toHaveCount(0)
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
-      await expect(section.getByText("Abbaye aux Hommes")).toBeVisible()
+      await expect(section.getByText("Abbaye aux Hommes", { exact: true })).toBeVisible()
       await expect(section.getByRole("button", { name: "Me situer" })).toBeVisible()
     } finally {
       await deleteEvents([event.id])
