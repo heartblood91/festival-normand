@@ -59,6 +59,7 @@ scripts/_*.ts
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+/playwright/.auth/
 public/videos/
 .audit/
 .design-reference/

@@ -1,18 +1,35 @@
 import { test, expect } from "@playwright/test"
-import { editorCredentials, loginAsEditor, MISSING_EDITOR } from "./helpers/admin"
+import {
+  credentialsFor,
+  editorCredentials,
+  loginAsAdmin,
+  loginAsEditor,
+  MISSING_ADMIN,
+  MISSING_EDITOR,
+} from "./helpers/admin"
 import { hasDatabase, query } from "./helpers/db"
 
 // R1: sites published on the v1 site (pierresenlumieres.fr) but missing here are
 // recovered from the admin, without database access: dry-run list, drafts only,
-// idempotent. The page reads the public v1 API (GET only).
+// idempotent. The page reads the public v1 API (GET only), so the import runs only
+// when E2E_LEGACY_API=1 allows it to call the old site. Admins only.
 
 test.describe("admin: sites to recover", () => {
-  test.skip(!editorCredentials(), MISSING_EDITOR)
-  test.skip(!hasDatabase(), "Needs DATABASE_URL to check the created draft")
-
-  test("an editor imports a missing v1 site as a draft, once", async ({ page }) => {
-    test.setTimeout(180_000)
+  test("editors are sent back to the admin home", async ({ page }) => {
+    test.skip(!editorCredentials(), MISSING_EDITOR)
     await loginAsEditor(page)
+    for (const path of ["/fr/admin/recovery", "/fr/admin/users"]) {
+      await page.goto(path)
+      await expect(page).toHaveURL(/\/fr\/admin$/)
+    }
+  })
+
+  test("an admin imports a missing v1 site as a draft, once", async ({ page }) => {
+    test.skip(!credentialsFor("admin"), MISSING_ADMIN)
+    test.skip(!hasDatabase(), "Needs DATABASE_URL to check the created draft")
+    test.skip(!process.env.E2E_LEGACY_API, "Calls the old site's live API: set E2E_LEGACY_API=1")
+    test.setTimeout(180_000)
+    await loginAsAdmin(page)
     await page.goto("/fr/admin/recovery")
     await expect(page.getByRole("heading", { level: 1, name: "Sites à récupérer" })).toBeVisible()
     await expect(
