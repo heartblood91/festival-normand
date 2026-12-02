@@ -71,11 +71,12 @@ Public site (night palette, tokens in `app/globals.css`):
 ## Security
 
 - All admin server actions (`lib/actions/{events,news,partners,pages,edition,department-settings,
-ai-publish,translate,registration-links,recovery,text-correction,surveys,gallery,reviews,community,
+ai-publish,translate,registration-links,text-correction,surveys,gallery,reviews,community,
 site-settings,quality,quality-agent,tourinsoft-changes}.ts`) call `requireRole("EDITOR")`
   first — `"use server"` exposes them as public HTTP endpoints, so the guard is
   the real authorization boundary (middleware only protects page navigation).
-  `lib/actions/users.ts` requires `ADMIN`. Keep this invariant when adding new
+  `lib/actions/users.ts` and `lib/actions/recovery.ts` require `ADMIN`, and their pages
+  send other users back to `/admin`. Keep this invariant when adding new
   admin actions.
 - Department scope (`lib/department-scope.ts`): an editor with no `departments` (and every
   ADMIN) is national; an editor with departments is local. For local editors, server

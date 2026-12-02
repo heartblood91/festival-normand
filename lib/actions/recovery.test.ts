@@ -35,7 +35,7 @@ const report = { total: 0, knownById: 0, knownBySite: {}, created: 0, failed: 0,
 describe("previewLegacyRecovery", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockRequireRole.mockResolvedValue({ id: "u1", role: "EDITOR", departments: [] })
+    mockRequireRole.mockResolvedValue({ id: "u1", role: "ADMIN", departments: [] })
     mockFetch.mockResolvedValue([v1("1", "2026"), v1("2", "2025"), v1("3", "2026", "draft")])
     mockImport.mockResolvedValue(report)
   })
@@ -43,7 +43,7 @@ describe("previewLegacyRecovery", () => {
   it("requires the EDITOR role before calling v1", async () => {
     mockRequireRole.mockRejectedValue(new Error("Accès refusé"))
     await expect(previewLegacyRecovery("2026")).rejects.toThrow("Accès refusé")
-    expect(mockRequireRole).toHaveBeenCalledWith("EDITOR")
+    expect(mockRequireRole).toHaveBeenCalledWith("ADMIN")
     expect(mockFetch).not.toHaveBeenCalled()
   })
 
@@ -59,7 +59,7 @@ describe("previewLegacyRecovery", () => {
 describe("recoverLegacyEvents", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockRequireRole.mockResolvedValue({ id: "u1", role: "EDITOR", departments: [] })
+    mockRequireRole.mockResolvedValue({ id: "u1", role: "ADMIN", departments: [] })
     mockFetch.mockResolvedValue([v1("1", "2026"), v1("2", "2026"), v1("3", "2025")])
     mockImport.mockResolvedValue({ ...report, created: 1 })
   })

@@ -24,7 +24,7 @@ const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? "
 
 /** Dry run against v1 (public GETs): what this database is missing, nothing written. */
 export const previewLegacyRecovery = async (year: string) => {
-  await requireRole("EDITOR")
+  await requireRole("ADMIN")
   const events = await fetchDirectusEvents()
   const years = [
     ...new Set(
@@ -50,7 +50,7 @@ export const recoverLegacyEvents = async (
   formData: FormData
 ): Promise<RecoveryActionResult> => {
   try {
-    await requireRole("EDITOR")
+    await requireRole("ADMIN")
 
     const year = String(formData.get("year") ?? "")
     if (!/^\d{4}$/.test(year)) throw new Error("Édition invalide.")

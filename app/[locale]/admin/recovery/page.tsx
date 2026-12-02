@@ -1,4 +1,6 @@
 import Link from "next/link"
+import { redirect } from "next/navigation"
+import { getAuthenticatedUser } from "@/lib/rbac"
 import { previewLegacyRecovery } from "@/lib/actions/recovery"
 import { RecoveryForm } from "@/components/admin/recovery/recovery-form"
 import { cn } from "@/lib/utils"
@@ -31,6 +33,8 @@ const loadPreview = async (year: string) => {
 
 const AdminRecoveryRoute = async ({ params, searchParams }: RecoveryPageProps) => {
   const { locale } = await params
+  // Admins only: it creates events from another site's data.
+  if ((await getAuthenticatedUser())?.role !== "ADMIN") redirect(`/${locale}/admin`)
   const { year: requested } = await searchParams
   const year = requested && /^\d{4}$/.test(requested) ? requested : DEFAULT_YEAR
   const { preview, error } = await loadPreview(year)

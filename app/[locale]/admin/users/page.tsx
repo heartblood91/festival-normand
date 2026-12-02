@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation"
 import { getAdminUsers } from "@/lib/actions/users"
 import { isEmailEnabled } from "@/lib/email"
 import { getAuthenticatedUser } from "@/lib/rbac"
@@ -8,8 +9,10 @@ export const metadata = {
   robots: { index: false, follow: false },
 }
 
-const AdminUsersRoute = async () => {
-  const [users, currentUser] = await Promise.all([getAdminUsers(), getAuthenticatedUser()])
+const AdminUsersRoute = async ({ params }: { params: Promise<{ locale: string }> }) => {
+  const currentUser = await getAuthenticatedUser()
+  if (currentUser?.role !== "ADMIN") redirect(`/${(await params).locale}/admin`)
+  const users = await getAdminUsers()
 
   return (
     <AdminUsersPage
