@@ -38,14 +38,12 @@ const AdminRecoveryRoute = async ({ params, searchParams }: RecoveryPageProps) =
   const { year: requested } = await searchParams
   const year = requested && /^\d{4}$/.test(requested) ? requested : DEFAULT_YEAR
   const { preview, error } = await loadPreview(year)
-  const known = preview
-    ? preview.knownById + Object.values(preview.knownBySite).reduce((a, b) => a + (b ?? 0), 0)
-    : 0
+  const known = preview ? preview.knownById + preview.duplicates.length : 0
 
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h1 className="text-foreground font-serif text-2xl font-bold">Sites à récupérer</h1>
+        <h1 className="font-serif text-2xl font-bold text-amber-500">Sites à récupérer</h1>
         <p className="text-muted-foreground max-w-3xl text-sm">
           Événements publiés sur l&apos;ancien site (pierresenlumieres.fr) qui manquent ici.
           L&apos;import crée des <strong className="text-foreground">brouillons</strong> à relire
@@ -98,7 +96,12 @@ const AdminRecoveryRoute = async ({ params, searchParams }: RecoveryPageProps) =
               </dd>
             </div>
           </dl>
-          <RecoveryForm key={year} year={year} planned={preview.planned} />
+          <RecoveryForm
+            key={year}
+            year={year}
+            planned={preview.planned}
+            duplicates={preview.duplicates}
+          />
         </>
       ) : null}
     </div>

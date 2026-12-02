@@ -30,7 +30,15 @@ const form = (ids: string[], extra: Record<string, string> = {}) => {
   return data
 }
 
-const report = { total: 0, knownById: 0, knownBySite: {}, created: 0, failed: 0, planned: [] }
+const report = {
+  total: 0,
+  knownById: 0,
+  knownBySite: {},
+  created: 0,
+  failed: 0,
+  planned: [],
+  duplicates: [],
+}
 
 describe("previewLegacyRecovery", () => {
   beforeEach(() => {
@@ -79,6 +87,13 @@ describe("recoverLegacyEvents", () => {
     expect(options).toMatchObject({ dryRun: false, publish: false, downloadPhotos: false })
     expect(result).toMatchObject({ success: true, created: 1 })
     expect(result.message).toMatch(/1 site importé en brouillon/)
+  })
+
+  it("force-imports a site the editor ticked although it looks like an existing event", async () => {
+    await recoverLegacyEvents(null, form(["FMANOR1"], { force: "FMANOR2" }))
+    const [events, options] = mockImport.mock.calls[0]
+    expect(events.map((event: { id: string }) => event.id)).toEqual(["1", "2"])
+    expect([...options.force]).toEqual(["FMANOR2"])
   })
 
   it("downloads the photos only when asked", async () => {

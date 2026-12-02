@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest"
-import { distanceMeters, matchSources, titleSimilarity, type MatchCandidate } from "./match"
+import {
+  differentKinds,
+  distanceMeters,
+  matchSources,
+  titleSimilarity,
+  type MatchCandidate,
+} from "./match"
 
 const candidate = (overrides: Partial<MatchCandidate> & { id: string }): MatchCandidate => ({
   title: overrides.id,
@@ -14,6 +20,9 @@ const candidate = (overrides: Partial<MatchCandidate> & { id: string }): MatchCa
 // Église Saint-Ouen, Offranville, and a point ~30 m away.
 const OFFRANVILLE = { latitude: 49.8712, longitude: 1.0482 }
 const NEAR = { latitude: 49.8714, longitude: 1.0485 }
+// Festival Saturday, as v1 sends it and as the new site stores it (Paris midnight).
+const SATURDAY = new Date("2026-05-30T00:00:00Z")
+const SATURDAY_DB = new Date("2026-05-29T22:00:00Z")
 
 describe("directus matching", () => {
   it("measures distances in metres", () => {
@@ -56,23 +65,116 @@ describe("directus matching", () => {
     expect(match).toEqual({ candidateId: "bosc", via: "geo+title" })
   })
 
-  it("matches the only event at the same spot even with a different title", () => {
+  it("matches the only event at the same spot on the same day, even with a different title", () => {
     const [match] = matchSources(
-      [{ title: "Pierres en lumières", cities: [], ...OFFRANVILLE }],
-      [candidate({ id: "eglise", title: "Église Saint-Côme", ...NEAR })]
+      [{ title: "Pierres en lumières", cities: [], ...OFFRANVILLE, dateStart: SATURDAY }],
+      [candidate({ id: "eglise", title: "Église Saint-Côme", ...NEAR, dateStart: SATURDAY_DB })]
     )
-    expect(match).toEqual({ candidateId: "eglise", via: "geo" })
+    expect(match).toEqual({ candidateId: "eglise", via: "geo+date" })
+  })
+
+  it("does not pair two events at the same spot on different days", () => {
+    const [match] = matchSources(
+      [{ title: "Pierres en lumières", cities: [], ...OFFRANVILLE, dateStart: SATURDAY }],
+      [
+        candidate({
+          id: "eglise",
+          title: "Église Saint-Côme",
+          ...NEAR,
+          dateStart: new Date("2026-05-30T22:00:00Z"),
+        }),
+      ]
+    )
+    expect(match).toBeNull()
   })
 
   it("never assigns one geo candidate to two sources", () => {
     const result = matchSources(
       [
-        { title: "Concert", cities: [], ...OFFRANVILLE },
-        { title: "Illumination", cities: [], ...OFFRANVILLE },
+        { title: "Soirée", cities: [], ...OFFRANVILLE, dateStart: SATURDAY },
+        { title: "Nocturne", cities: [], ...OFFRANVILLE, dateStart: SATURDAY },
       ],
-      [candidate({ id: "eglise", title: "Église", ...NEAR })]
+      [candidate({ id: "eglise", title: "Église", ...NEAR, dateStart: SATURDAY_DB })]
     )
     expect(result.filter(Boolean)).toHaveLength(1)
+  })
+
+  it("tells a concert from a guided tour", () => {
+    expect(differentKinds("Concert du chœur", "Visite guidée de la chapelle")).toBe(true)
+    expect(differentKinds("Concert du chœur", "Récital d'orgue")).toBe(false)
+    expect(differentKinds("Concert", "Chapelle en lumières")).toBe(false)
+  })
+
+  // Prod reimport: two 2026 concerts were skipped as the guided tour of their chapel.
+  it("keeps two concerts apart from the guided tour of the same chapel", () => {
+    const chapel = { latitude: 49.3742, longitude: -1.7895 }
+    const result = matchSources(
+      [
+        {
+          title: "Concert à la chapelle Notre-Dame de Barneville",
+          cities: ["Barneville-Carteret"],
+          ...chapel,
+          dateStart: SATURDAY,
+        },
+        {
+          title: "Concert de harpe, chapelle Notre-Dame de Barneville",
+          cities: ["Barneville-Carteret"],
+          ...chapel,
+          dateStart: SATURDAY,
+        },
+      ],
+      [
+        candidate({
+          id: "tour",
+          title: "Visite guidée de la chapelle Notre-Dame de Barneville",
+          city: "Barneville-Carteret",
+          ...chapel,
+          dateStart: SATURDAY_DB,
+        }),
+      ]
+    )
+    expect(result).toEqual([null, null])
+  })
+
+  it("does not count the commune's name as a shared title word", () => {
+    const [match] = matchSources(
+      [{ title: "Soirée contée à Barneville-Carteret", cities: ["Barneville-Carteret"], ...NEAR }],
+      [
+        candidate({
+          id: "feu",
+          title: "Feux de la Saint-Jean à Barneville-Carteret",
+          city: "Barneville-Carteret",
+          ...NEAR,
+        }),
+      ]
+    )
+    expect(match).toBeNull()
+  })
+
+  // Prod reimport: a 2026 concert was skipped as an unpublished "… 2025 …" event at Ry.
+  it("never pairs an event whose title names another edition", () => {
+    const ry = { latitude: 49.4719, longitude: 1.3436 }
+    const [match] = matchSources(
+      [{ title: "Concert à l'église de Ry", cities: ["Ry"], ...ry, dateStart: SATURDAY }],
+      [
+        candidate({
+          id: "old",
+          title: "Ry en lumières 2025 : concert",
+          city: "Ry",
+          ...ry,
+          dateStart: SATURDAY_DB,
+        }),
+      ]
+    )
+    expect(match).toBeNull()
+  })
+
+  it("does not match a title slug held by an event in another commune", () => {
+    const [match] = matchSources(
+      [{ title: "Concert", cities: ["Ry"], latitude: null, longitude: null }],
+      [candidate({ id: "elsewhere", title: "Concert", slug: "concert-2", city: "Agy" })]
+    )
+    expect(match).toBeNull()
   })
 
   it("does not match by place when two different events share the spot", () => {
