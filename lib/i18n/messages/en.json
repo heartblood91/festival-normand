@@ -96,6 +96,8 @@
     "mapDescription": "Map of the festival events in Normandy.",
     "mapSrOnly": "The same events are available as a grid: \"Grid\" button, above the map.",
     "mapUnavailable": "The map cannot be shown right now. Addresses are still given on each page.",
+    "mapConsent": "The map comes from Mapbox, a third-party service: showing it loads its tiles from Mapbox's servers. Addresses are still given on each page.",
+    "mapShow": "Show the map",
     "noGpsEvents": "None of these events has a map position.",
     "breadcrumb": "Breadcrumb",
     "newTab": "(new tab)",

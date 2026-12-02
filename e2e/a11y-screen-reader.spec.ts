@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test"
 import { editorCredentials, loginAsEditor, MISSING_EDITOR } from "./helpers/admin"
 import { hasDatabase, query } from "./helpers/db"
+import { NO_MAP, showMap, showMapButton } from "./helpers/map"
 
 // What a screen reader announces, beyond what axe checks: page language (RGAA 8.3),
 // landmarks and skip links (12.6, 12.7), definition lists (9.3) and link names (6.1).
@@ -72,9 +73,8 @@ test.describe("screen reader: event page", () => {
     await expect(page.getByRole("region", { name: "Informations pratiques" })).toBeVisible()
     const around = page.getByRole("region", { name: "Y aller" })
     await expect(around).toBeVisible()
-    // "Me situer" only shows next to a map.
-    const hasMap = (await around.getByRole("button", { name: "Me situer" }).count()) > 0
-    test.skip(!hasMap, "no map on this event")
+    test.skip((await showMapButton(around).count()) === 0, NO_MAP)
+    await showMap(around)
     // The map only loads as it nears the viewport.
     await around.scrollIntoViewIfNeeded()
     await expect(around.getByRole("button", { name: "Zoomer", exact: true })).toBeVisible({

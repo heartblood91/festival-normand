@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl"
 import { isInNormandyBounds } from "@/lib/geo/normandy"
 import { hasMapboxToken } from "@/lib/map/token"
 import { MapBoundary } from "@/components/editorial/map-boundary"
+import { MapConsentGate } from "@/components/editorial/map-consent"
 import type { TravelBookEvent } from "@/lib/queries/travel-book"
 
 const TravelBookMapCanvas = dynamic(
@@ -38,7 +39,9 @@ export const TravelBookMap = ({ stops }: { stops: TravelBookEvent[] }) => {
   return (
     <section aria-label={t("mapTitle")} className="print:hidden">
       <MapBoundary>
-        <TravelBookMapCanvas stops={located} />
+        <MapConsentGate className="h-[300px] w-full md:h-[420px]">
+          <TravelBookMapCanvas stops={located} />
+        </MapConsentGate>
       </MapBoundary>
     </section>
   )

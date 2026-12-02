@@ -6,6 +6,7 @@ import type { ComponentProps } from "react"
 import { cn } from "@/lib/utils"
 import { hasMapboxToken } from "@/lib/map/token"
 import { MapBoundary, MapUnavailable } from "@/components/editorial/map-boundary"
+import { MapConsentGate } from "@/components/editorial/map-consent"
 
 const EventsMap = dynamic(
   () => import("./events-map").then((mod) => ({ default: mod.EventsMap })),
@@ -26,7 +27,9 @@ const EventsMapWrapper = ({
   hasMapboxToken() ? (
     <div className={cn("overflow-hidden", className)}>
       <MapBoundary>
-        <EventsMap {...props} className="size-full" />
+        <MapConsentGate className="size-full">
+          <EventsMap {...props} className="size-full" />
+        </MapConsentGate>
       </MapBoundary>
     </div>
   ) : (

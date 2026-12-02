@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test"
+import { NO_MAP, showMap, showMapButton } from "./helpers/map"
 
 // No scroll reveal, page fade or counting numbers (design audit T06); the map markers
 // keep their hover feedback, off under prefers-reduced-motion (RGAA 13.8).
@@ -90,8 +91,10 @@ test.describe("motion: allowed", () => {
 
   test("map markers grow and glow on hover and focus", async ({ page }) => {
     await page.goto("/fr/evenement/illumination-abbaye-aux-hommes")
+    test.skip((await showMapButton(page).count()) === 0, NO_MAP)
+    await showMap(page)
     // The map only loads as it nears the viewport.
-    await page.getByTestId("event-map-placeholder").scrollIntoViewIfNeeded()
+    await page.getByRole("region", { name: "Y aller" }).scrollIntoViewIfNeeded()
     const marker = page.locator(".pel-map-target").first()
     test.skip(
       !(await marker.waitFor({ timeout: 10_000 }).then(
