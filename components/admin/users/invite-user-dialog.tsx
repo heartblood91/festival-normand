@@ -30,6 +30,9 @@ type InviteUserDialogProps = {
   emailEnabled: boolean
 }
 
+// Lets the closed select show the French label, not the raw role.
+const ROLE_ITEMS = { EDITOR: "Éditeur", ADMIN: "Administrateur" }
+
 const initialForm = { email: "", role: "EDITOR", departments: [] as string[] }
 
 export const InviteUserDialog = ({ open, onOpenChange, emailEnabled }: InviteUserDialogProps) => {
@@ -130,6 +133,7 @@ export const InviteUserDialog = ({ open, onOpenChange, emailEnabled }: InviteUse
           Rôle
         </label>
         <Select
+          items={ROLE_ITEMS}
           value={form.role}
           onValueChange={(val) => val && setForm({ ...form, role: val })}
           disabled={isSubmitting}

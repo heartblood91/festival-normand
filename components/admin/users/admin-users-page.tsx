@@ -28,6 +28,9 @@ import { InviteUserDialog } from "./invite-user-dialog"
 import { EditDepartmentsDialog } from "./edit-departments-dialog"
 import { departmentScopeLabel } from "./department-checkboxes"
 
+// Lets the closed select show the French label, not the raw role.
+const ROLE_ITEMS = { ADMIN: "Admin", EDITOR: "Éditeur" }
+
 type AdminUsersPageProps = {
   users: AdminUser[]
   currentUserId: string
@@ -212,13 +215,17 @@ export const AdminUsersPage = ({ users, currentUserId, emailEnabled }: AdminUser
                     {isUserAdmin && user.id !== currentUserId && (
                       <div className="flex items-center justify-end gap-2">
                         <Select
+                          items={ROLE_ITEMS}
                           value={user.role}
                           onValueChange={(newRole) => newRole && handleRoleChange(user.id, newRole)}
                           disabled={
                             isUpdatingRole === user.id || (user.role === "ADMIN" && isSoleAdmin)
                           }
                         >
-                          <SelectTrigger className="w-24 border-white/10 bg-white/5 text-white">
+                          <SelectTrigger
+                            aria-label={`Rôle de ${user.name}`}
+                            className="w-28 border-white/10 bg-white/5 text-white"
+                          >
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
