@@ -307,7 +307,13 @@ const describeNews = async (pass: Pass, retryFailedBefore: Date) => {
 
 // Runs after the request (after(), timer, CLI): pages are refreshed through the shared cache.
 const result = async ({ written, failed, costUsd, stopped, touched }: Pass) => {
-  if (touched.size) await expirePublicDataNow(...touched).catch(() => false)
+  if (touched.size) {
+    const expired = await expirePublicDataNow(...touched).catch((error) => {
+      console.error("Automatic alt text: cache refresh failed:", error)
+      return true
+    })
+    if (!expired) console.warn("Automatic alt text: cached pages refresh within their revalidate window")
+  }
   return { written, failed, costUsd, stopped } satisfies AltPassResult
 }
 
