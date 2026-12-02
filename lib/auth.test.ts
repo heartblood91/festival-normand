@@ -34,56 +34,79 @@ const { prismaMock } = vi.hoisted(() => {
 
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }))
 
+const { sendEmail } = vi.hoisted(() => ({
+  sendEmail: vi.fn().mockResolvedValue({ id: "test-id" }),
+}))
+
 vi.mock("resend", () => ({
   Resend: class {
-    emails = { send: vi.fn().mockResolvedValue({ id: "test-id" }) }
+    emails = { send: sendEmail }
   },
 }))
 
 import { auth } from "./auth"
+import { CLIENT_IP_HEADER, withClientIp } from "./auth-client-ip"
 
-describe("auth admin restriction hook", () => {
+describe("auth account creation", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.stubEnv("RESEND_API_KEY", "re_test_key")
+    prismaMock.verification.create.mockImplementation(async ({ data }) => ({ id: "v1", ...data }))
   })
 
-  it("blocks sign-in for non-registered emails", async () => {
-    prismaMock.user.findUnique.mockResolvedValue(null)
-
+  it("refuses public sign-up: accounts only come from invitations", async () => {
     const response = await auth.api
-      .signInMagicLink({
-        body: { email: "hacker@evil.com" },
-        headers: new Headers(),
+      .signUpEmail({
+        body: { email: "intruder@example.com", password: "long-password-1", name: "Intruder" },
       })
       .catch((e: Error) => e)
 
     expect(response).toBeInstanceOf(Error)
-    expect(prismaMock.user.findUnique).toHaveBeenCalledWith({
-      where: { email: "hacker@evil.com" },
-      select: { role: true },
-    })
+    expect(prismaMock.user.create).not.toHaveBeenCalled()
   })
 
-  it("allows sign-in for registered users", async () => {
-    prismaMock.user.findUnique.mockResolvedValue({
-      role: "ADMIN",
+  it("sends no magic link to an unknown address, without telling the caller", async () => {
+    prismaMock.user.findUnique.mockResolvedValue(null)
+
+    const response = await auth.api.signInMagicLink({
+      body: { email: "hacker@evil.com" },
+      headers: new Headers(),
     })
 
-    const response = await auth.api
-      .signInMagicLink({
-        body: { email: "admin@pierresenlumieres.fr" },
-        headers: new Headers(),
-      })
-      .catch((e: Error) => e)
+    expect(response).toEqual({ status: true })
+    expect(sendEmail).not.toHaveBeenCalled()
+  })
 
-    expect(prismaMock.user.findUnique).toHaveBeenCalledWith({
-      where: { email: "admin@pierresenlumieres.fr" },
-      select: { role: true },
+  it("sends the magic link to a registered user", async () => {
+    prismaMock.user.findUnique.mockResolvedValue({ id: "user-1" })
+
+    await auth.api.signInMagicLink({
+      body: { email: "admin@pierresenlumieres.fr" },
+      headers: new Headers(),
     })
 
-    // If it gets past the hook, the error should NOT be about authorization
-    if (response instanceof Error) {
-      expect(response.message).not.toContain("not authorized")
-    }
+    expect(sendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ to: "admin@pierresenlumieres.fr" })
+    )
+  })
+})
+
+describe("auth client address", () => {
+  const seenIp = async (headers: Record<string, string>) => {
+    const handler = vi.fn(
+      async (request: Request) => new Response(request.headers.get(CLIENT_IP_HEADER))
+    )
+    const response = await withClientIp(handler)(
+      new Request("http://localhost/api/auth/sign-in/email", { method: "POST", headers })
+    )
+    return response.text()
+  }
+
+  it("uses the hop appended by our proxy, not the one chosen by the client", async () => {
+    expect(await seenIp({ "x-forwarded-for": "6.6.6.6, 203.0.113.7" })).toBe("203.0.113.7")
+  })
+
+  it("drops an address header sent by the client", async () => {
+    expect(await seenIp({ [CLIENT_IP_HEADER]: "6.6.6.6" })).toBe("")
   })
 })

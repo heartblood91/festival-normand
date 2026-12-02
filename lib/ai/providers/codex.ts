@@ -24,6 +24,37 @@ allow_login_shell = false
 enabled = false
 `
 
+/**
+ * The model only answers from the prompt: no shell (prompt injection in an
+ * event text could otherwise read server files into a proposal), no browser,
+ * apps, plugins or sub-agents. Passed with -c because --ignore-user-config
+ * skips config.toml, and -c, unlike --disable, accepts features an older CLI
+ * does not know.
+ */
+const DISABLED_FEATURES = [
+  "shell_tool",
+  "unified_exec",
+  "browser_use",
+  "browser_use_external",
+  "computer_use",
+  "in_app_browser",
+  "apps",
+  "plugins",
+  "image_generation",
+  "multi_agent",
+  "hooks",
+]
+
+const LOCKDOWN_ARGS = [
+  ...DISABLED_FEATURES.flatMap((feature) => ["-c", `features.${feature}=false`]),
+  "-c",
+  'approval_policy="never"',
+  "-c",
+  "allow_login_shell=false",
+  "-c",
+  "analytics.enabled=false",
+]
+
 // Isolated profile: our config only, the shared login linked read-only and never replaced.
 const prepareCodexHome = (): string => {
   const { home: rawHome, authSource: rawAuth } = codexConfig()
@@ -117,6 +148,7 @@ const complete = async ({ system, user, json, reasoning, images, signal }: Provi
       'web_search="disabled"',
       "-c",
       'shell_environment_policy.inherit="none"',
+      ...LOCKDOWN_ARGS,
       "--cd",
       dir,
       "--output-last-message",

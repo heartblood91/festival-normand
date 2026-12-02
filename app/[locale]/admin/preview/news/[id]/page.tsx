@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma"
 import { localizeEntity } from "@/lib/i18n/db"
 import { PreviewBar } from "@/components/admin/preview-bar"
 import { MarkdownContent } from "@/components/news/markdown-content"
+import { requireAdminPage } from "@/lib/rbac"
 
 type NewsPreviewPageProps = {
   params: Promise<{ locale: string; id: string }>
@@ -23,6 +24,7 @@ const formatNewsDate = (date: Date | string, locale: string): string => {
 }
 
 const NewsPreviewPage = async ({ params }: NewsPreviewPageProps) => {
+  await requireAdminPage()
   const { locale, id } = (await params) as { locale: Locale; id: string }
   const t = await getTranslations()
 

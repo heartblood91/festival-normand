@@ -368,6 +368,10 @@ model TwoFactor {
   userId      String   @map("user_id")
   secret      String
   backupCodes String   @map("backup_codes")
+  // better-auth 1.7: unverified enrolments and the lockout after failed codes.
+  verified                Boolean?  @default(true)
+  failedVerificationCount Int?      @default(0) @map("failed_verification_count")
+  lockedUntil             DateTime? @map("locked_until")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 

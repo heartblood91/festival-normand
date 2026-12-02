@@ -4,6 +4,7 @@ import type { ReactNode } from "react"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import rehypeRaw from "rehype-raw"
+import rehypeSanitize, { defaultSchema, type Options as SanitizeSchema } from "rehype-sanitize"
 import type { Components } from "react-markdown"
 import { useTranslations } from "next-intl"
 import { extractYouTubeId, YouTubeEmbed } from "@/components/news/youtube-embed"
@@ -12,6 +13,27 @@ import { cn } from "@/lib/utils"
 import { BUTTON_PRIMARY, HEADING_2, HEADING_3 } from "@/lib/ui/classes"
 
 type HastNode = { properties?: Record<string, unknown> }
+
+/**
+ * Editor and imported HTML is rendered raw: keep only what the editor makes
+ * (blocks, tables, embeds). Scripts, event handlers, styles and
+ * javascript: URLs are dropped.
+ */
+const sanitizeSchema: SanitizeSchema = {
+  ...defaultSchema,
+  tagNames: [...(defaultSchema.tagNames ?? []), "u", "iframe", "colgroup", "col"],
+  attributes: {
+    ...defaultSchema.attributes,
+    a: [...(defaultSchema.attributes?.a ?? []), "dataBlock"],
+    div: [...(defaultSchema.attributes?.div ?? []), "dataBlock", "dataVariant", "dataYoutubeVideo"],
+    p: ["dataBlock"],
+    iframe: ["src", "allowFullScreen"],
+  },
+  protocols: {
+    ...defaultSchema.protocols,
+    href: [...(defaultSchema.protocols?.href ?? []), "tel"],
+  },
+}
 
 // Blocks inserted by the page editor carry a data-block attribute.
 const blockOf = (node: HastNode | undefined) => node?.properties?.dataBlock
@@ -68,6 +90,9 @@ const EmbeddedFrame = ({ src, title }: { src?: string; title?: string }) => {
         title={title || t("embeddedContent")}
         className="h-full w-full"
         loading="lazy"
+        // No navigation of our page from inside the embed.
+        sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+        referrerPolicy="strict-origin-when-cross-origin"
       />
     </div>
   )
@@ -186,7 +211,7 @@ const MarkdownContent = ({ content, variant = "default" }: MarkdownContentProps)
     <div className="max-w-none">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeRaw]}
+        rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema]]}
         components={variant === "reading" ? readingComponents : components}
       >
         {content}

@@ -4,12 +4,14 @@ import { prisma } from "@/lib/prisma"
 import { localizeEntity } from "@/lib/i18n/db"
 import { PreviewBar } from "@/components/admin/preview-bar"
 import { ClassicPage } from "@/components/editorial/classic-page"
+import { requireAdminPage } from "@/lib/rbac"
 
 type PagePreviewPageProps = {
   params: Promise<{ locale: string; id: string }>
 }
 
 const PagePreviewPage = async ({ params }: PagePreviewPageProps) => {
+  await requireAdminPage()
   const { locale, id } = (await params) as { locale: Locale; id: string }
 
   const rawPage = await prisma.page.findUnique({

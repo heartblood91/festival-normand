@@ -1,9 +1,10 @@
 import { betterAuth } from "better-auth"
 import { prismaAdapter } from "better-auth/adapters/prisma"
 import { magicLink, twoFactor } from "better-auth/plugins"
-import { createAuthMiddleware, APIError } from "better-auth/api"
+import { APIError } from "better-auth/api"
 import { Resend } from "resend"
 import { prisma } from "@/lib/prisma"
+import { CLIENT_IP_HEADER } from "@/lib/auth-client-ip"
 import { isEmailEnabled } from "@/lib/email"
 
 const getResend = () => new Resend(process.env.RESEND_API_KEY)
@@ -18,8 +19,14 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
+  advanced: {
+    ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
+  },
   emailAndPassword: {
     enabled: true,
+    // Accounts only come from an admin invitation (lib/actions/users.ts).
+    disableSignUp: true,
+    revokeSessionsOnPasswordReset: true,
     minPasswordLength: 8,
     sendResetPassword: async ({ user, url }) => {
       if (!isEmailEnabled()) {
@@ -48,35 +55,19 @@ export const auth = betterAuth({
       })
     },
   },
-  hooks: {
-    before: createAuthMiddleware(async (ctx) => {
-      // Only allow registered users (with a role) to sign in
-      if (ctx.path === "/sign-in/magic-link" || ctx.path === "/sign-in/email") {
-        const email = ctx.body?.email as string | undefined
-        if (!email) return
-
-        const user = await prisma.user.findUnique({
-          where: { email },
-          select: { role: true },
-        })
-
-        if (!user) {
-          throw new APIError("FORBIDDEN", {
-            message: "This email is not authorized to access the admin area.",
-          })
-        }
-      }
-    }),
-  },
   plugins: [
     magicLink({
       expiresIn: 600,
+      disableSignUp: true,
       sendMagicLink: async ({ email, url }) => {
         if (!isEmailEnabled()) {
           throw new APIError("SERVICE_UNAVAILABLE", {
             message: "L'envoi d'email est désactivé sur cet environnement.",
           })
         }
+        // Same answer for unknown addresses, so the form does not reveal who has an account.
+        const user = await prisma.user.findUnique({ where: { email }, select: { id: true } })
+        if (!user) return
         await getResend().emails.send({
           from: fromAddress(),
           to: email,

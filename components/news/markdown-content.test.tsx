@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl"
 import { MarkdownContent } from "@/components/news/markdown-content"
 import fr from "@/lib/i18n/messages/fr.json"
 import en from "@/lib/i18n/messages/en.json"
+import { htmlToMarkdown } from "@/lib/utils/markdown"
 
 const render = (content: string, locale: "fr" | "en" = "fr") =>
   renderToStaticMarkup(
@@ -82,5 +83,43 @@ describe("MarkdownContent reading rules", () => {
   it("keeps body text in Inter, without light weight or capitals", () => {
     const html = render("# Titre\n\nTexte.\n\n> Citation")
     expect(html).not.toMatch(/font-serif|font-light|uppercase|italic/)
+  })
+})
+
+describe("MarkdownContent sanitizing", () => {
+  it.each([
+    ["a script tag", "<p>Bonjour</p><script>alert(1)</script>"],
+    ["an event handler", '<img src="/x.jpg" alt="" onerror="alert(1)">'],
+    ["a javascript: link", '<a href="javascript:alert(1)">Lien</a>'],
+    ["a javascript: embed", '<iframe src="javascript:alert(1)"></iframe>'],
+    [
+      "a data: embed",
+      '<iframe srcdoc="<script>alert(1)</script>" src="data:text/html,x"></iframe>',
+    ],
+    ["an svg payload", '<svg><animate onbegin="alert(1)" attributeName="x"/></svg>'],
+  ])("drops %s", (_, content) => {
+    const html = render(content)
+    expect(html).not.toMatch(/<script|onerror|onbegin|javascript:|data:text|srcdoc|<svg/i)
+  })
+
+  it("drops a script hidden in nested tags of an imported description", () => {
+    const html = render(htmlToMarkdown("<p>Visite</p><scr<b></b>ipt>alert(1)</scr<b></b>ipt>"))
+    expect(html).not.toContain("<script")
+  })
+
+  it("keeps the editor's tables, underline and embeds", () => {
+    const html = render(
+      "<p><u>Souligné</u></p>" +
+        "<table><tbody><tr><td>Case</td></tr></tbody></table>" +
+        '<iframe src="https://maps.test/embed"></iframe>'
+    )
+    expect(html).toContain("<u>Souligné</u>")
+    expect(html).toContain("<td>Case</td>")
+    expect(html).toMatch(/<iframe src="https:\/\/maps\.test\/embed"[^>]*sandbox=/)
+  })
+
+  it("drops inline styles", () => {
+    const html = render('<div style="position:fixed;inset:0">Plein écran</div>')
+    expect(html).not.toContain("position")
   })
 })

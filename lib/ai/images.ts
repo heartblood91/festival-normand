@@ -22,7 +22,7 @@ const siteOrigins = () =>
     .filter((origin): origin is string => Boolean(origin))
 
 // Our own images are read from storage directly: the private bucket is not reachable from outside.
-const readOwnImage = async (pathname: string): Promise<Buffer> => {
+export const readOwnImage = async (pathname: string): Promise<Buffer> => {
   if (pathname.startsWith(MEDIA_PREFIX)) {
     const key = pathname.slice(MEDIA_PREFIX.length)
     const bucket = s3Bucket()
@@ -39,7 +39,7 @@ const readOwnImage = async (pathname: string): Promise<Buffer> => {
   return readFile(file)
 }
 
-const ownPathname = (url: string): string | null => {
+export const ownPathname = (url: string): string | null => {
   if (url.startsWith("/")) return url
   try {
     const parsed = new URL(url)

@@ -1,6 +1,9 @@
+import { randomBytes } from "node:crypto"
 import sharp from "sharp"
 import { put } from "@vercel/blob"
 import { PutObjectCommand } from "@aws-sdk/client-s3"
+import { ownPathname, readOwnImage } from "@/lib/ai/images"
+import { fetchPublicImage } from "@/lib/events/fetch-public-page"
 import { getS3, MEDIA_PREFIX, s3Bucket } from "@/lib/s3"
 import { IMAGE_PRESETS, ImagePreset, MAX_FILE_SIZE, ALLOWED_TYPES } from "@/lib/image-config"
 import { writeFile, mkdir } from "fs/promises"
@@ -8,7 +11,8 @@ import { join } from "path"
 
 const generateFilename = (originalName: string, preset: ImagePreset): string => {
   const timestamp = Date.now()
-  const random = Math.random().toString(36).substring(2, 8)
+  // Unguessable: drafts' images are served to anyone who knows their key.
+  const random = randomBytes(12).toString("hex")
   return `${preset}-${timestamp}-${random}.webp`
 }
 
@@ -80,12 +84,9 @@ export const uploadImageFromUrl = async (
   url: string,
   preset: ImagePreset = "content"
 ): Promise<string> => {
-  const response = await fetch(url)
-  if (!response.ok) {
-    throw new Error(`Failed to fetch image (${response.status}): ${url}`)
-  }
-
-  const buffer = Buffer.from(await response.arrayBuffer())
+  // Feed URLs are third-party input: public addresses only, size and time capped.
+  const pathname = ownPathname(url)
+  const buffer = pathname ? await readOwnImage(pathname) : (await fetchPublicImage(url)).data
   const compressedBuffer = await compressImage(buffer, preset)
   return persistImage(compressedBuffer, generateFilename(url, preset))
 }

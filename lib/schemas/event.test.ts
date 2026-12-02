@@ -33,6 +33,13 @@ describe("eventSchema", () => {
     expect(result.success).toBe(false)
   })
 
+  it("refuses a website link that is not http(s)", () => {
+    expect(eventSchema.safeParse({ ...validData, website: "javascript:alert(1)" }).success).toBe(
+      false
+    )
+    expect(eventSchema.safeParse({ ...validData, website: "https://chateau.fr" }).success).toBe(true)
+  })
+
   it("rejects invalid department", () => {
     const result = eventSchema.safeParse({ ...validData, department: "PARIS" })
     expect(result.success).toBe(false)

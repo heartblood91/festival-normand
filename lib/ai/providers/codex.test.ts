@@ -90,6 +90,10 @@ describe("codex provider", () => {
         "read-only",
       ])
     )
+    // config.toml is skipped by --ignore-user-config: the lockdown must be on the command line.
+    for (const feature of ["shell_tool", "unified_exec", "browser_use", "computer_use", "apps"]) {
+      expect(call.args).toContain(`features.${feature}=false`)
+    }
     expect(call.prompt).toContain("Réponds uniquement avec l'objet JSON demandé")
     expect(call.env.DATABASE_URL).toBeUndefined()
     expect(call.env.CODEX_HOME).toBe(home)

@@ -1,4 +1,8 @@
-import { auth } from "@/lib/auth"
 import { toNextJsHandler } from "better-auth/next-js"
+import { auth } from "@/lib/auth"
+import { withClientIp } from "@/lib/auth-client-ip"
 
-export const { GET, POST } = toNextJsHandler(auth)
+const handlers = toNextJsHandler(auth)
+
+export const GET = withClientIp(handlers.GET)
+export const POST = withClientIp(handlers.POST)

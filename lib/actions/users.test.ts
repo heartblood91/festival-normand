@@ -97,7 +97,10 @@ describe("inviteUser", () => {
     const result = await inviteUser(createFormData({ email: "new@example.com", role: "EDITOR" }))
 
     expect(result.success).toBe(true)
-    expect(result.setupUrl).toMatch(/\/admin\/setup-account\?token=.+&email=new%40example\.com$/)
+    // 32 random bytes, base64url: not guessable like Math.random().
+    expect(result.setupUrl).toMatch(
+      /\/admin\/setup-account\?token=[\w-]{43}&email=new%40example\.com$/
+    )
     expect(mockSend).not.toHaveBeenCalled()
   })
 })

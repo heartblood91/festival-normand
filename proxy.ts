@@ -18,7 +18,7 @@ const intlMiddleware = createMiddleware({
   localePrefix: "always",
 })
 
-export const middleware = (request: NextRequest) => {
+export const proxy = (request: NextRequest) => {
   const { pathname } = request.nextUrl
 
   // Skip static assets and API routes

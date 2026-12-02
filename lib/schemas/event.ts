@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { webUrlSchema } from "@/lib/schemas/web-url"
 import { altTextField, checkImageAlts } from "@/lib/schemas/image-alt"
 import { isFundraisingImageUrl, isFundraisingUrl } from "@/lib/fundraising/fondation"
 import { normalizePassPatrimoineUrl } from "@/lib/pass-patrimoine/url"
@@ -47,7 +48,7 @@ export const eventSchema = z
     organizer: z.string().optional().or(z.literal("")),
     email: z.string().email("Email invalide").optional().or(z.literal("")),
     phone: z.string().optional().or(z.literal("")),
-    website: z.string().url("URL invalide").optional().or(z.literal("")),
+    website: webUrlSchema.optional().or(z.literal("")),
     historyUrl: z
       .string()
       .trim()
