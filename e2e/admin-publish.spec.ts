@@ -113,7 +113,7 @@ test.describe("Admin publish workflow", () => {
     for (const name of ["Traduire", "SEO", "RGAA"]) {
       const button = page.getByRole("button", { name, exact: true })
       await expect(button).toBeDisabled()
-      await expect(button).toHaveAccessibleDescription(/clé OpenRouter absente/)
+      await expect(button).toHaveAccessibleDescription(/l'IA n'est pas disponible/)
     }
     await expect(page.getByText(/À venir/)).toHaveCount(0)
   })
