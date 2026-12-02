@@ -53,7 +53,7 @@ const EditEventRoute = async ({ params }: Props) => {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl">
+    <div className="mx-auto w-full max-w-4xl xl:max-w-7xl">
       <h1 className="mb-6 font-serif text-2xl font-bold text-amber-500">
         Modifier l&apos;événement
       </h1>

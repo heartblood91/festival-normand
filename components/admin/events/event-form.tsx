@@ -25,6 +25,7 @@ import { TiptapEditor } from "@/components/admin/tiptap-editor"
 import { EventQualityPanel } from "@/components/admin/quality/event-quality-panel"
 import { EventProposalsPanel } from "@/components/admin/quality/event-proposals-panel"
 import { TourinsoftChangesPanel } from "@/components/admin/tourinsoft/tourinsoft-changes-panel"
+import { EventSidePanels, type EventSection } from "@/components/admin/events/event-side-panels"
 import type { AgentSettings, EventProposal } from "@/lib/actions/quality-agent"
 import type { EventTourinsoftChange } from "@/lib/actions/tourinsoft-changes"
 import { createEvent, updateEvent } from "@/lib/actions/events"
@@ -406,6 +407,57 @@ export const EventForm = ({
     await save()
   }
 
+  const sections: EventSection[] = [
+    { id: "event-general", label: "Informations générales" },
+    { id: "event-location", label: "Localisation" },
+    { id: "event-dates", label: "Dates et horaires" },
+    { id: "event-practical", label: "Informations pratiques" },
+    { id: "event-fundraising", label: "Collecte" },
+    { id: "event-pass", label: "Pass Patrimoine" },
+    { id: "event-cover", label: "Image" },
+    { id: "event-options", label: "Options" },
+    ...(themes.length > 0 ? [{ id: "event-themes", label: "Thématiques" }] : []),
+    // Rendered after the form by the edit page, saved on its own.
+    ...(event ? [{ id: "event-community", label: "Réseaux et associations" }] : []),
+  ]
+
+  const points =
+    (qualityIssues ?? []).filter((issue) => !issue.dismissedAt).length +
+    (tourinsoftChanges?.length ?? 0) +
+    (proposals ?? []).filter((proposal) => proposal.status === "PROPOSED").length
+
+  const hasPanels =
+    Boolean(tourinsoftChanges?.length) ||
+    Boolean(qualityIssues) ||
+    Boolean(event && proposals && agentSettings)
+
+  const sidePanels = hasPanels ? (
+    <>
+      {tourinsoftChanges && tourinsoftChanges.length > 0 && (
+        <TourinsoftChangesPanel changes={tourinsoftChanges} dirty={dirty} />
+      )}
+
+      {qualityIssues && (
+        <EventQualityPanel
+          issues={qualityIssues}
+          onApply={applyQualitySuggestion}
+          onApplySpelling={applySpellingCorrection}
+          onRevealFields={() => setFormLocale("fr")}
+        />
+      )}
+
+      {event && proposals && agentSettings && (
+        <EventProposalsPanel
+          eventId={event.id}
+          proposals={proposals}
+          settings={agentSettings}
+          searchableIssues={(qualityIssues ?? []).filter(isSearchableIssue).length}
+          dirty={dirty}
+        />
+      )}
+    </>
+  ) : null
+
   return (
     <>
       {showPublishWizard && (
@@ -451,625 +503,636 @@ export const EventForm = ({
           backUrl="/admin/events"
         />
 
-        {draft && <DraftBanner draft={draft} onRestore={restoreDraft} onDiscard={discardDraft} />}
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start">
+          <EventSidePanels
+            className="xl:col-start-2 xl:row-start-1"
+            sections={sections}
+            points={points}
+          >
+            {sidePanels}
+          </EventSidePanels>
 
-        {event?.tourinsoftId && (
-          <TourinsoftBanner
-            updatedAt={event.tourinsoftUpdatedAt}
-            humanActionAt={event.humanActionAt}
-            source={{
-              title: event.sourceTitleFr,
-              description: event.sourceDescriptionFr,
-              correctedAt: event.textsCorrectedAt,
-            }}
-          />
-        )}
+          <div className="min-w-0 space-y-6 xl:col-start-1 xl:row-start-1">
+            {draft && (
+              <DraftBanner draft={draft} onRestore={restoreDraft} onDiscard={discardDraft} />
+            )}
 
-        {tourinsoftChanges && tourinsoftChanges.length > 0 && (
-          <TourinsoftChangesPanel changes={tourinsoftChanges} dirty={dirty} />
-        )}
+            {event?.tourinsoftId && (
+              <TourinsoftBanner
+                updatedAt={event.tourinsoftUpdatedAt}
+                humanActionAt={event.humanActionAt}
+                source={{
+                  title: event.sourceTitleFr,
+                  description: event.sourceDescriptionFr,
+                  correctedAt: event.textsCorrectedAt,
+                }}
+              />
+            )}
 
-        {qualityIssues && (
-          <EventQualityPanel
-            issues={qualityIssues}
-            onApply={applyQualitySuggestion}
-            onApplySpelling={applySpellingCorrection}
-            onRevealFields={() => setFormLocale("fr")}
-          />
-        )}
+            {/* Basic Info with global i18n toggle */}
+            <Card id="event-general" className="scroll-mt-24 border-white/10 bg-white/5">
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle role="heading" aria-level={2} className="text-white">
+                  Informations générales
+                </CardTitle>
+                <LocaleTabs
+                  value={formLocale}
+                  onChange={setFormLocale}
+                  status={tabStatus}
+                  panelIds={["event-panel-general", "event-panel-pricing"]}
+                />
+              </CardHeader>
+              <CardContent className="space-y-5">
+                <div {...localePanelProps("event-panel-general", formLocale)} className="space-y-5">
+                  {formLocale === "fr" ? (
+                    <>
+                      <div>
+                        <Label htmlFor="titleFr" className="text-muted-foreground mb-2 block">
+                          Titre *
+                        </Label>
+                        <Input
+                          id="titleFr"
+                          name="titleFr"
+                          value={titleFr}
+                          onChange={handleTitleFrChange}
+                          required
+                          className="border-white/10 bg-white/5 text-white"
+                          aria-invalid={!!errors.titleFr}
+                          aria-describedby={errors.titleFr ? "titleFr-error" : undefined}
+                        />
+                        {errors.titleFr && (
+                          <p id="titleFr-error" className="mt-1 text-sm text-red-400">
+                            {errors.titleFr[0]}
+                          </p>
+                        )}
+                      </div>
 
-        {event && proposals && agentSettings && (
-          <EventProposalsPanel
-            eventId={event.id}
-            proposals={proposals}
-            settings={agentSettings}
-            searchableIssues={(qualityIssues ?? []).filter(isSearchableIssue).length}
-            dirty={dirty}
-          />
-        )}
+                      <div>
+                        <Label htmlFor="descriptionFr" className="text-muted-foreground mb-2 block">
+                          Description *
+                        </Label>
+                        <div id="event-description-fr">
+                          <TiptapEditor content={descriptionFr} onChange={setDescriptionFr} />
+                        </div>
+                        {errors.descriptionFr && (
+                          <p id="descriptionFr-error" className="mt-1 text-sm text-red-400">
+                            {errors.descriptionFr[0]}
+                          </p>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div>
+                        <Label htmlFor="titleEn" className="text-muted-foreground mb-2 block">
+                          Title
+                        </Label>
+                        <Input
+                          id="titleEn"
+                          name="titleEn"
+                          value={titleEn}
+                          onChange={(e) => setTitleEn(e.target.value)}
+                          className="border-white/10 bg-white/5 text-white"
+                          aria-describedby={errors.titleEn ? "titleEn-error" : undefined}
+                        />
+                        {errors.titleEn && (
+                          <p id="titleEn-error" className="mt-1 text-sm text-red-400">
+                            {errors.titleEn[0]}
+                          </p>
+                        )}
+                      </div>
 
-        {/* Basic Info with global i18n toggle */}
-        <Card className="border-white/10 bg-white/5">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-white">Informations générales</CardTitle>
-            <LocaleTabs
-              value={formLocale}
-              onChange={setFormLocale}
-              status={tabStatus}
-              panelIds={["event-panel-general", "event-panel-pricing"]}
-            />
-          </CardHeader>
-          <CardContent className="space-y-5">
-            <div {...localePanelProps("event-panel-general", formLocale)} className="space-y-5">
-              {formLocale === "fr" ? (
-                <>
+                      <div>
+                        <Label htmlFor="descriptionEn" className="text-muted-foreground mb-2 block">
+                          Description
+                        </Label>
+                        <TiptapEditor content={descriptionEn} onChange={setDescriptionEn} />
+                        {errors.descriptionEn && (
+                          <p id="descriptionEn-error" className="mt-1 text-sm text-red-400">
+                            {errors.descriptionEn[0]}
+                          </p>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                <div>
+                  <Label htmlFor="slug" className="text-muted-foreground mb-2 block">
+                    Slug
+                  </Label>
+                  <Input
+                    id="slug"
+                    name="slug"
+                    value={slug}
+                    readOnly
+                    required
+                    className="bg-background text-muted-foreground cursor-not-allowed border-white/10 opacity-60"
+                    aria-invalid={!!errors.slug}
+                    aria-describedby={errors.slug ? "slug-error" : undefined}
+                  />
+                  {errors.slug && (
+                    <p id="slug-error" className="mt-1 text-sm text-red-400">
+                      {errors.slug[0]}
+                    </p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Location */}
+            <Card id="event-location" className="scroll-mt-24 border-white/10 bg-white/5">
+              <CardHeader>
+                <CardTitle role="heading" aria-level={2} className="text-white">
+                  Localisation
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <AddressAutocomplete
+                  key={restoreCount}
+                  onSelect={(result) => {
+                    setLocation(result.location)
+                    setCity(result.city)
+                    setPostalCode(result.postalCode)
+                    setDepartment(result.department)
+                    setLatitude(result.latitude)
+                    setLongitude(result.longitude)
+                  }}
+                  defaultValue={location ? `${location}, ${postalCode} ${city}` : ""}
+                />
+                {errors.location && (
+                  <p className="mt-1 text-sm text-red-400">{errors.location[0]}</p>
+                )}
+
+                <div className="grid gap-4 md:grid-cols-2">
                   <div>
-                    <Label htmlFor="titleFr" className="text-muted-foreground mb-2 block">
-                      Titre *
+                    <Label htmlFor="city" className="text-muted-foreground">
+                      Ville
                     </Label>
                     <Input
-                      id="titleFr"
-                      name="titleFr"
-                      value={titleFr}
-                      onChange={handleTitleFrChange}
+                      id="city"
+                      name="city"
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      className="mt-1 border-white/10 bg-white/5 text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="postalCode" className="text-muted-foreground">
+                      Code postal
+                    </Label>
+                    <Input
+                      id="postalCode"
+                      name="postalCode"
+                      value={postalCode}
+                      onChange={(e) => setPostalCode(e.target.value)}
+                      className="mt-1 border-white/10 bg-white/5 text-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div>
+                    <Label htmlFor="department" className="text-muted-foreground">
+                      Département *
+                    </Label>
+                    <select
+                      id="department"
+                      name="department"
+                      value={department}
+                      onChange={(e) => setDepartment(e.target.value)}
                       required
-                      className="border-white/10 bg-white/5 text-white"
-                      aria-invalid={!!errors.titleFr}
-                      aria-describedby={errors.titleFr ? "titleFr-error" : undefined}
-                    />
-                    {errors.titleFr && (
-                      <p id="titleFr-error" className="mt-1 text-sm text-red-400">
-                        {errors.titleFr[0]}
+                      className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:outline-none"
+                      aria-invalid={!!errors.department}
+                      aria-describedby={errors.department ? "department-error" : undefined}
+                    >
+                      <option value="" className="bg-background">
+                        Sélectionner...
+                      </option>
+                      {departmentOptions.map((dept) => (
+                        <option key={dept.value} value={dept.value} className="bg-background">
+                          {dept.label}
+                        </option>
+                      ))}
+                    </select>
+                    {errors.department && (
+                      <p id="department-error" className="mt-1 text-sm text-red-400">
+                        {errors.department[0]}
                       </p>
                     )}
                   </div>
 
                   <div>
-                    <Label htmlFor="descriptionFr" className="text-muted-foreground mb-2 block">
-                      Description *
+                    <Label htmlFor="category" className="text-muted-foreground">
+                      Catégorie *
                     </Label>
-                    <div id="event-description-fr">
-                      <TiptapEditor content={descriptionFr} onChange={setDescriptionFr} />
-                    </div>
-                    {errors.descriptionFr && (
-                      <p id="descriptionFr-error" className="mt-1 text-sm text-red-400">
-                        {errors.descriptionFr[0]}
+                    <select
+                      id="category"
+                      name="category"
+                      defaultValue={event?.category ?? ""}
+                      required
+                      className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:outline-none"
+                      aria-invalid={!!errors.category}
+                      aria-describedby={errors.category ? "category-error" : undefined}
+                    >
+                      <option value="" className="bg-background">
+                        Sélectionner...
+                      </option>
+                      {CATEGORY_OPTIONS.map((cat) => (
+                        <option key={cat.value} value={cat.value} className="bg-background">
+                          {cat.label}
+                        </option>
+                      ))}
+                    </select>
+                    {errors.category && (
+                      <p id="category-error" className="mt-1 text-sm text-red-400">
+                        {errors.category[0]}
                       </p>
                     )}
                   </div>
-                </>
-              ) : (
-                <>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Dates & Times */}
+            <Card id="event-dates" className="scroll-mt-24 border-white/10 bg-white/5">
+              <CardHeader>
+                <CardTitle role="heading" aria-level={2} className="text-white">
+                  Dates et horaires
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid gap-4 md:grid-cols-2">
                   <div>
-                    <Label htmlFor="titleEn" className="text-muted-foreground mb-2 block">
-                      Title
+                    <Label htmlFor="dateStart" className="text-muted-foreground">
+                      Date de début *
                     </Label>
                     <Input
-                      id="titleEn"
-                      name="titleEn"
-                      value={titleEn}
-                      onChange={(e) => setTitleEn(e.target.value)}
-                      className="border-white/10 bg-white/5 text-white"
-                      aria-describedby={errors.titleEn ? "titleEn-error" : undefined}
+                      id="dateStart"
+                      name="dateStart"
+                      type="date"
+                      defaultValue={formatDateForInput(event?.dateStart) || defaultDateStart}
+                      onChange={(e) => setMinDateEnd(e.target.value)}
+                      required
+                      className="mt-1 border-white/10 bg-white/5 text-white"
+                      aria-invalid={!!errors.dateStart}
+                      aria-describedby={errors.dateStart ? "dateStart-error" : undefined}
                     />
-                    {errors.titleEn && (
-                      <p id="titleEn-error" className="mt-1 text-sm text-red-400">
-                        {errors.titleEn[0]}
+                    {errors.dateStart && (
+                      <p id="dateStart-error" className="mt-1 text-sm text-red-400">
+                        {errors.dateStart[0]}
                       </p>
                     )}
                   </div>
 
                   <div>
-                    <Label htmlFor="descriptionEn" className="text-muted-foreground mb-2 block">
-                      Description
+                    <Label htmlFor="timeStart" className="text-muted-foreground">
+                      Heure de début
                     </Label>
-                    <TiptapEditor content={descriptionEn} onChange={setDescriptionEn} />
-                    {errors.descriptionEn && (
-                      <p id="descriptionEn-error" className="mt-1 text-sm text-red-400">
-                        {errors.descriptionEn[0]}
+                    <Input
+                      id="timeStart"
+                      name="timeStart"
+                      type="time"
+                      defaultValue={event?.timeStart ?? ""}
+                      className="mt-1 border-white/10 bg-white/5 text-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div>
+                    <Label htmlFor="dateEnd" className="text-muted-foreground">
+                      Date de fin
+                    </Label>
+                    <Input
+                      id="dateEnd"
+                      name="dateEnd"
+                      type="date"
+                      defaultValue={formatDateForInput(event?.dateEnd)}
+                      min={minDateEnd || undefined}
+                      className="mt-1 border-white/10 bg-white/5 text-white"
+                      aria-invalid={!!errors.dateEnd}
+                      aria-describedby={errors.dateEnd ? "dateEnd-error" : undefined}
+                    />
+                    {errors.dateEnd && (
+                      <p id="dateEnd-error" className="mt-1 text-sm text-red-400">
+                        {errors.dateEnd[0]}
                       </p>
                     )}
                   </div>
-                </>
-              )}
-            </div>
 
-            <div>
-              <Label htmlFor="slug" className="text-muted-foreground mb-2 block">
-                Slug
-              </Label>
-              <Input
-                id="slug"
-                name="slug"
-                value={slug}
-                readOnly
-                required
-                className="bg-background text-muted-foreground cursor-not-allowed border-white/10 opacity-60"
-                aria-invalid={!!errors.slug}
-                aria-describedby={errors.slug ? "slug-error" : undefined}
-              />
-              {errors.slug && (
-                <p id="slug-error" className="mt-1 text-sm text-red-400">
-                  {errors.slug[0]}
-                </p>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+                  <div>
+                    <Label htmlFor="timeEnd" className="text-muted-foreground">
+                      Heure de fin
+                    </Label>
+                    <Input
+                      id="timeEnd"
+                      name="timeEnd"
+                      type="time"
+                      defaultValue={event?.timeEnd ?? ""}
+                      className="mt-1 border-white/10 bg-white/5 text-white"
+                    />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
 
-        {/* Location */}
-        <Card className="border-white/10 bg-white/5">
-          <CardHeader>
-            <CardTitle className="text-white">Localisation</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <AddressAutocomplete
-              key={restoreCount}
-              onSelect={(result) => {
-                setLocation(result.location)
-                setCity(result.city)
-                setPostalCode(result.postalCode)
-                setDepartment(result.department)
-                setLatitude(result.latitude)
-                setLongitude(result.longitude)
-              }}
-              defaultValue={location ? `${location}, ${postalCode} ${city}` : ""}
-            />
-            {errors.location && <p className="mt-1 text-sm text-red-400">{errors.location[0]}</p>}
-
-            <div className="grid gap-4 md:grid-cols-2">
-              <div>
-                <Label htmlFor="city" className="text-muted-foreground">
-                  Ville
-                </Label>
-                <Input
-                  id="city"
-                  name="city"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  className="mt-1 border-white/10 bg-white/5 text-white"
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="postalCode" className="text-muted-foreground">
-                  Code postal
-                </Label>
-                <Input
-                  id="postalCode"
-                  name="postalCode"
-                  value={postalCode}
-                  onChange={(e) => setPostalCode(e.target.value)}
-                  className="mt-1 border-white/10 bg-white/5 text-white"
-                />
-              </div>
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-2">
-              <div>
-                <Label htmlFor="department" className="text-muted-foreground">
-                  Département *
-                </Label>
-                <select
-                  id="department"
-                  name="department"
-                  value={department}
-                  onChange={(e) => setDepartment(e.target.value)}
-                  required
-                  className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:outline-none"
-                  aria-invalid={!!errors.department}
-                  aria-describedby={errors.department ? "department-error" : undefined}
-                >
-                  <option value="" className="bg-background">
-                    Sélectionner...
-                  </option>
-                  {departmentOptions.map((dept) => (
-                    <option key={dept.value} value={dept.value} className="bg-background">
-                      {dept.label}
-                    </option>
-                  ))}
-                </select>
-                {errors.department && (
-                  <p id="department-error" className="mt-1 text-sm text-red-400">
-                    {errors.department[0]}
+            {/* Practical Info */}
+            <Card id="event-practical" className="scroll-mt-24 border-white/10 bg-white/5">
+              <CardHeader>
+                <CardTitle role="heading" aria-level={2} className="text-white">
+                  Informations pratiques
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid gap-4 md:grid-cols-2">
+                  <PricingTypeSelect
+                    name="pricingType"
+                    label="Tout public"
+                    value={pricingType}
+                    onChange={setPricingType}
+                  />
+                  <PricingTypeSelect
+                    name="childrenPricingType"
+                    label="Enfants"
+                    value={childrenPricingType}
+                    onChange={setChildrenPricingType}
+                  />
+                  <p id="pricingType-help" className="text-muted-foreground text-xs md:col-span-2">
+                    « Payant » pour tout public affiche le texte de tarification ci-dessous.
+                    {event?.tourinsoftId
+                      ? " Une fois la fiche modifiée ici, un nouveau tarif Tourinsoft vous est proposé au lieu d'être appliqué."
+                      : ""}
                   </p>
-                )}
-              </div>
+                </div>
 
-              <div>
-                <Label htmlFor="category" className="text-muted-foreground">
-                  Catégorie *
-                </Label>
-                <select
-                  id="category"
-                  name="category"
-                  defaultValue={event?.category ?? ""}
-                  required
-                  className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:outline-none"
-                  aria-invalid={!!errors.category}
-                  aria-describedby={errors.category ? "category-error" : undefined}
-                >
-                  <option value="" className="bg-background">
-                    Sélectionner...
-                  </option>
-                  {CATEGORY_OPTIONS.map((cat) => (
-                    <option key={cat.value} value={cat.value} className="bg-background">
-                      {cat.label}
-                    </option>
-                  ))}
-                </select>
-                {errors.category && (
-                  <p id="category-error" className="mt-1 text-sm text-red-400">
-                    {errors.category[0]}
-                  </p>
-                )}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+                <div {...localePanelProps("event-panel-pricing", formLocale)}>
+                  {formLocale === "fr" ? (
+                    <div>
+                      <Label htmlFor="pricingFr" className="text-muted-foreground">
+                        Tarification
+                      </Label>
+                      <Input
+                        id="pricingFr"
+                        name="pricingFr"
+                        value={pricingFr}
+                        onChange={(e) => setPricingFr(e.target.value)}
+                        placeholder="Gratuit, 5€, etc."
+                        className="placeholder:text-muted-foreground mt-1 border-white/10 bg-white/5 text-white"
+                      />
+                    </div>
+                  ) : (
+                    <div>
+                      <Label htmlFor="pricingEn" className="text-muted-foreground">
+                        Pricing
+                      </Label>
+                      <Input
+                        id="pricingEn"
+                        name="pricingEn"
+                        value={pricingEn}
+                        onChange={(e) => setPricingEn(e.target.value)}
+                        placeholder="Free, 5€, etc."
+                        className="placeholder:text-muted-foreground mt-1 border-white/10 bg-white/5 text-white"
+                      />
+                    </div>
+                  )}
+                </div>
 
-        {/* Dates & Times */}
-        <Card className="border-white/10 bg-white/5">
-          <CardHeader>
-            <CardTitle className="text-white">Dates et horaires</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid gap-4 md:grid-cols-2">
-              <div>
-                <Label htmlFor="dateStart" className="text-muted-foreground">
-                  Date de début *
-                </Label>
-                <Input
-                  id="dateStart"
-                  name="dateStart"
-                  type="date"
-                  defaultValue={formatDateForInput(event?.dateStart) || defaultDateStart}
-                  onChange={(e) => setMinDateEnd(e.target.value)}
-                  required
-                  className="mt-1 border-white/10 bg-white/5 text-white"
-                  aria-invalid={!!errors.dateStart}
-                  aria-describedby={errors.dateStart ? "dateStart-error" : undefined}
-                />
-                {errors.dateStart && (
-                  <p id="dateStart-error" className="mt-1 text-sm text-red-400">
-                    {errors.dateStart[0]}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <Label htmlFor="timeStart" className="text-muted-foreground">
-                  Heure de début
-                </Label>
-                <Input
-                  id="timeStart"
-                  name="timeStart"
-                  type="time"
-                  defaultValue={event?.timeStart ?? ""}
-                  className="mt-1 border-white/10 bg-white/5 text-white"
-                />
-              </div>
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-2">
-              <div>
-                <Label htmlFor="dateEnd" className="text-muted-foreground">
-                  Date de fin
-                </Label>
-                <Input
-                  id="dateEnd"
-                  name="dateEnd"
-                  type="date"
-                  defaultValue={formatDateForInput(event?.dateEnd)}
-                  min={minDateEnd || undefined}
-                  className="mt-1 border-white/10 bg-white/5 text-white"
-                  aria-invalid={!!errors.dateEnd}
-                  aria-describedby={errors.dateEnd ? "dateEnd-error" : undefined}
-                />
-                {errors.dateEnd && (
-                  <p id="dateEnd-error" className="mt-1 text-sm text-red-400">
-                    {errors.dateEnd[0]}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <Label htmlFor="timeEnd" className="text-muted-foreground">
-                  Heure de fin
-                </Label>
-                <Input
-                  id="timeEnd"
-                  name="timeEnd"
-                  type="time"
-                  defaultValue={event?.timeEnd ?? ""}
-                  className="mt-1 border-white/10 bg-white/5 text-white"
-                />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Practical Info */}
-        <Card className="border-white/10 bg-white/5">
-          <CardHeader>
-            <CardTitle className="text-white">Informations pratiques</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid gap-4 md:grid-cols-2">
-              <PricingTypeSelect
-                name="pricingType"
-                label="Tout public"
-                value={pricingType}
-                onChange={setPricingType}
-              />
-              <PricingTypeSelect
-                name="childrenPricingType"
-                label="Enfants"
-                value={childrenPricingType}
-                onChange={setChildrenPricingType}
-              />
-              <p id="pricingType-help" className="text-muted-foreground text-xs md:col-span-2">
-                « Payant » pour tout public affiche le texte de tarification ci-dessous.
-                {event?.tourinsoftId
-                  ? " Une fois la fiche modifiée ici, un nouveau tarif Tourinsoft vous est proposé au lieu d'être appliqué."
-                  : ""}
-              </p>
-            </div>
-
-            <div {...localePanelProps("event-panel-pricing", formLocale)}>
-              {formLocale === "fr" ? (
                 <div>
-                  <Label htmlFor="pricingFr" className="text-muted-foreground">
-                    Tarification
+                  <Label htmlFor="organizer" className="text-muted-foreground">
+                    Organisateur
                   </Label>
                   <Input
-                    id="pricingFr"
-                    name="pricingFr"
-                    value={pricingFr}
-                    onChange={(e) => setPricingFr(e.target.value)}
-                    placeholder="Gratuit, 5€, etc."
-                    className="placeholder:text-muted-foreground mt-1 border-white/10 bg-white/5 text-white"
+                    id="organizer"
+                    name="organizer"
+                    defaultValue={event?.organizer ?? ""}
+                    className="mt-1 border-white/10 bg-white/5 text-white"
                   />
                 </div>
-              ) : (
-                <div>
-                  <Label htmlFor="pricingEn" className="text-muted-foreground">
-                    Pricing
-                  </Label>
-                  <Input
-                    id="pricingEn"
-                    name="pricingEn"
-                    value={pricingEn}
-                    onChange={(e) => setPricingEn(e.target.value)}
-                    placeholder="Free, 5€, etc."
-                    className="placeholder:text-muted-foreground mt-1 border-white/10 bg-white/5 text-white"
-                  />
-                </div>
-              )}
-            </div>
 
-            <div>
-              <Label htmlFor="organizer" className="text-muted-foreground">
-                Organisateur
-              </Label>
-              <Input
-                id="organizer"
-                name="organizer"
-                defaultValue={event?.organizer ?? ""}
-                className="mt-1 border-white/10 bg-white/5 text-white"
+                <div className="grid gap-4 md:grid-cols-3">
+                  <div>
+                    <Label htmlFor="email" className="text-muted-foreground">
+                      Email de contact
+                    </Label>
+                    <Input
+                      id="email"
+                      name="email"
+                      type="email"
+                      defaultValue={contact.email ?? ""}
+                      aria-describedby={contactFixed ? "contact-fixed" : undefined}
+                      className="mt-1 border-white/10 bg-white/5 text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="phone" className="text-muted-foreground">
+                      Téléphone
+                    </Label>
+                    <Input
+                      id="phone"
+                      name="phone"
+                      type="tel"
+                      defaultValue={event?.phone ?? ""}
+                      className="mt-1 border-white/10 bg-white/5 text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="website" className="text-muted-foreground">
+                      Site web
+                    </Label>
+                    <Input
+                      id="website"
+                      name="website"
+                      type="url"
+                      defaultValue={contact.website ?? ""}
+                      aria-describedby={contactFixed ? "contact-fixed" : undefined}
+                      placeholder="https://..."
+                      className="placeholder:text-muted-foreground mt-1 border-white/10 bg-white/5 text-white"
+                    />
+                  </div>
+
+                  {contactFixed ? (
+                    <p id="contact-fixed" className="text-sm text-amber-300 md:col-span-3">
+                      Contact importé corrigé pour pouvoir enregistrer (valeur d&apos;origine :{" "}
+                      {[event?.email, event?.website].filter(Boolean).join(" · ")}). Vérifiez-le.
+                    </p>
+                  ) : null}
+
+                  <div className="md:col-span-3">
+                    <Label htmlFor="historyUrl" className="text-muted-foreground">
+                      Histoire du lieu
+                    </Label>
+                    <Input
+                      id="historyUrl"
+                      name="historyUrl"
+                      type="url"
+                      defaultValue={event?.historyUrl ?? ""}
+                      placeholder="https://fr.wikipedia.org/wiki/..."
+                      className="placeholder:text-muted-foreground mt-1 border-white/10 bg-white/5 text-white"
+                      aria-invalid={!!errors.historyUrl}
+                      aria-describedby={
+                        errors.historyUrl ? "historyUrl-hint historyUrl-error" : "historyUrl-hint"
+                      }
+                    />
+                    <p id="historyUrl-hint" className="text-muted-foreground mt-1 text-xs">
+                      Page Wikipédia ou site officiel du monument. La synchronisation Tourinsoft ne
+                      modifie jamais ce lien.
+                    </p>
+                    {errors.historyUrl && (
+                      <p id="historyUrl-error" className="mt-1 text-sm text-red-400">
+                        {errors.historyUrl[0]}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <div id="event-fundraising" className="scroll-mt-24">
+              <FundraisingSection
+                value={fundraising}
+                onChange={setFundraising}
+                suggestions={fundraisingSuggestions}
+                errors={errors}
               />
             </div>
 
-            <div className="grid gap-4 md:grid-cols-3">
-              <div>
-                <Label htmlFor="email" className="text-muted-foreground">
-                  Email de contact
-                </Label>
-                <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  defaultValue={contact.email ?? ""}
-                  aria-describedby={contactFixed ? "contact-fixed" : undefined}
-                  className="mt-1 border-white/10 bg-white/5 text-white"
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="phone" className="text-muted-foreground">
-                  Téléphone
-                </Label>
-                <Input
-                  id="phone"
-                  name="phone"
-                  type="tel"
-                  defaultValue={event?.phone ?? ""}
-                  className="mt-1 border-white/10 bg-white/5 text-white"
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="website" className="text-muted-foreground">
-                  Site web
-                </Label>
-                <Input
-                  id="website"
-                  name="website"
-                  type="url"
-                  defaultValue={contact.website ?? ""}
-                  aria-describedby={contactFixed ? "contact-fixed" : undefined}
-                  placeholder="https://..."
-                  className="placeholder:text-muted-foreground mt-1 border-white/10 bg-white/5 text-white"
-                />
-              </div>
-
-              {contactFixed ? (
-                <p id="contact-fixed" className="text-sm text-amber-300 md:col-span-3">
-                  Contact importé corrigé pour pouvoir enregistrer (valeur d&apos;origine :{" "}
-                  {[event?.email, event?.website].filter(Boolean).join(" · ")}). Vérifiez-le.
-                </p>
-              ) : null}
-
-              <div className="md:col-span-3">
-                <Label htmlFor="historyUrl" className="text-muted-foreground">
-                  Histoire du lieu
-                </Label>
-                <Input
-                  id="historyUrl"
-                  name="historyUrl"
-                  type="url"
-                  defaultValue={event?.historyUrl ?? ""}
-                  placeholder="https://fr.wikipedia.org/wiki/..."
-                  className="placeholder:text-muted-foreground mt-1 border-white/10 bg-white/5 text-white"
-                  aria-invalid={!!errors.historyUrl}
-                  aria-describedby={
-                    errors.historyUrl ? "historyUrl-hint historyUrl-error" : "historyUrl-hint"
-                  }
-                />
-                <p id="historyUrl-hint" className="text-muted-foreground mt-1 text-xs">
-                  Page Wikipédia ou site officiel du monument. La synchronisation Tourinsoft ne
-                  modifie jamais ce lien.
-                </p>
-                {errors.historyUrl && (
-                  <p id="historyUrl-error" className="mt-1 text-sm text-red-400">
-                    {errors.historyUrl[0]}
-                  </p>
-                )}
-              </div>
+            <div id="event-pass" className="scroll-mt-24">
+              <PassPatrimoineSection
+                value={passPatrimoineUrl}
+                onChange={setPassPatrimoineUrl}
+                place={{ title: titleFr, location, city, postalCode }}
+                errors={errors}
+              />
             </div>
-          </CardContent>
-        </Card>
 
-        <FundraisingSection
-          value={fundraising}
-          onChange={setFundraising}
-          suggestions={fundraisingSuggestions}
-          errors={errors}
-        />
-
-        <PassPatrimoineSection
-          value={passPatrimoineUrl}
-          onChange={setPassPatrimoineUrl}
-          place={{ title: titleFr, location, city, postalCode }}
-          errors={errors}
-        />
-
-        {/* Image */}
-        <Card id="event-cover" className="border-white/10 bg-white/5">
-          <CardHeader>
-            <CardTitle className="text-white">Image</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <CoverImageField
-              value={coverImage}
-              onChange={setCoverImage}
-              alt={coverAlt}
-              onAltChange={setCoverAlt}
-              context={titleFr}
-              errors={errors}
-            />
-          </CardContent>
-        </Card>
-
-        {/* Toggles */}
-        <Card className="border-white/10 bg-white/5">
-          <CardHeader>
-            <CardTitle className="text-white">Options</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-white/10 p-3 transition-colors hover:bg-white/5">
-              <div>
-                <p className="font-medium text-white">À la une</p>
-                <p className="text-muted-foreground text-sm">
-                  Afficher cet événement dans la section &quot;À la une&quot; de la page
-                  d&apos;accueil
-                </p>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={featured}
-                onClick={() => setFeatured(!featured)}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
-                  featured ? "bg-amber-500" : "bg-muted-foreground/40"
-                }`}
-              >
-                <span
-                  className={`pointer-events-none block h-5 w-5 rounded-full bg-white shadow-lg ring-0 transition-transform ${
-                    featured ? "translate-x-5" : "translate-x-0"
-                  }`}
+            {/* Image */}
+            <Card id="event-cover" className="scroll-mt-24 border-white/10 bg-white/5">
+              <CardHeader>
+                <CardTitle role="heading" aria-level={2} className="text-white">
+                  Image
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <CoverImageField
+                  value={coverImage}
+                  onChange={setCoverImage}
+                  alt={coverAlt}
+                  onAltChange={setCoverAlt}
+                  context={titleFr}
+                  errors={errors}
                 />
-              </button>
-            </label>
+              </CardContent>
+            </Card>
 
-            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-white/10 p-3 transition-colors hover:bg-white/5">
-              <div>
-                <p className="font-medium text-white">Accessible PMR</p>
-                <p className="text-muted-foreground text-sm">
-                  Cet événement est accessible aux personnes à mobilité réduite
-                </p>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={accessible}
-                onClick={() => setAccessible(!accessible)}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
-                  accessible ? "bg-amber-500" : "bg-muted-foreground/40"
-                }`}
-              >
-                <span
-                  className={`pointer-events-none block h-5 w-5 rounded-full bg-white shadow-lg ring-0 transition-transform ${
-                    accessible ? "translate-x-5" : "translate-x-0"
-                  }`}
-                />
-              </button>
-            </label>
-          </CardContent>
-        </Card>
+            {/* Toggles */}
+            <Card id="event-options" className="scroll-mt-24 border-white/10 bg-white/5">
+              <CardHeader>
+                <CardTitle role="heading" aria-level={2} className="text-white">
+                  Options
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <label className="flex cursor-pointer items-center justify-between rounded-lg border border-white/10 p-3 transition-colors hover:bg-white/5">
+                  <div>
+                    <p className="font-medium text-white">À la une</p>
+                    <p className="text-muted-foreground text-sm">
+                      Afficher cet événement dans la section &quot;À la une&quot; de la page
+                      d&apos;accueil
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={featured}
+                    onClick={() => setFeatured(!featured)}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
+                      featured ? "bg-amber-500" : "bg-muted-foreground/40"
+                    }`}
+                  >
+                    <span
+                      className={`pointer-events-none block h-5 w-5 rounded-full bg-white shadow-lg ring-0 transition-transform ${
+                        featured ? "translate-x-5" : "translate-x-0"
+                      }`}
+                    />
+                  </button>
+                </label>
 
-        {themes.length > 0 && (
-          <Card className="border-white/10 bg-white/5">
-            <CardHeader>
-              <CardTitle className="text-white">Thématiques</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <fieldset>
-                <legend className="text-muted-foreground mb-3 text-sm">
-                  Rattacher l&apos;événement à un fil rouge (filtre public, section d&apos;accueil,
-                  marqueur de carte).
-                </legend>
-                <div className="flex flex-wrap gap-2">
-                  {themes.map((theme) => (
-                    <label
-                      key={theme.id}
-                      className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm text-white has-[:checked]:border-amber-500/50 has-[:checked]:bg-amber-500/10"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={themeIds.includes(theme.id)}
-                        onChange={(e) =>
-                          setThemeIds((ids) =>
-                            e.target.checked
-                              ? [...ids, theme.id]
-                              : ids.filter((id) => id !== theme.id)
-                          )
-                        }
-                        className="size-4 accent-amber-500"
-                      />
-                      <span
-                        className="size-3 rounded-full"
-                        style={{ backgroundColor: theme.color }}
-                        aria-hidden="true"
-                      />
-                      {theme.nameFr}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            </CardContent>
-          </Card>
-        )}
+                <label className="flex cursor-pointer items-center justify-between rounded-lg border border-white/10 p-3 transition-colors hover:bg-white/5">
+                  <div>
+                    <p className="font-medium text-white">Accessible PMR</p>
+                    <p className="text-muted-foreground text-sm">
+                      Cet événement est accessible aux personnes à mobilité réduite
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={accessible}
+                    onClick={() => setAccessible(!accessible)}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
+                      accessible ? "bg-amber-500" : "bg-muted-foreground/40"
+                    }`}
+                  >
+                    <span
+                      className={`pointer-events-none block h-5 w-5 rounded-full bg-white shadow-lg ring-0 transition-transform ${
+                        accessible ? "translate-x-5" : "translate-x-0"
+                      }`}
+                    />
+                  </button>
+                </label>
+              </CardContent>
+            </Card>
+
+            {themes.length > 0 && (
+              <Card id="event-themes" className="scroll-mt-24 border-white/10 bg-white/5">
+                <CardHeader>
+                  <CardTitle role="heading" aria-level={2} className="text-white">
+                    Thématiques
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <fieldset>
+                    <legend className="text-muted-foreground mb-3 text-sm">
+                      Rattacher l&apos;événement à un fil rouge (filtre public, section
+                      d&apos;accueil, marqueur de carte).
+                    </legend>
+                    <div className="flex flex-wrap gap-2">
+                      {themes.map((theme) => (
+                        <label
+                          key={theme.id}
+                          className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm text-white has-[:checked]:border-amber-500/50 has-[:checked]:bg-amber-500/10"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={themeIds.includes(theme.id)}
+                            onChange={(e) =>
+                              setThemeIds((ids) =>
+                                e.target.checked
+                                  ? [...ids, theme.id]
+                                  : ids.filter((id) => id !== theme.id)
+                              )
+                            }
+                            className="size-4 accent-amber-500"
+                          />
+                          <span
+                            className="size-3 rounded-full"
+                            style={{ backgroundColor: theme.color }}
+                            aria-hidden="true"
+                          />
+                          {theme.nameFr}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </div>
 
         {/* Hidden inputs for address fields */}
         <input type="hidden" name="location" value={location} />

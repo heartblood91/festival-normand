@@ -19,7 +19,7 @@ const NewEventRoute = async () => {
   const [edition, themes] = await Promise.all([getCurrentEdition(), getThemeOptions()])
 
   return (
-    <div className="mx-auto w-full max-w-4xl">
+    <div className="mx-auto w-full max-w-4xl xl:max-w-7xl">
       <h1 className="mb-6 font-serif text-2xl font-bold text-amber-500">Nouvel événement</h1>
       <EventForm
         defaultDateStart={edition.dateStart}
