@@ -1,29 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { mockPrisma, mockAiConfigured, mockFromSources, mockCoverAlt, mockLoadSources } = vi.hoisted(
-  () => ({
-    mockPrisma: {
-      event: { findUnique: vi.fn() },
-      qualityIssue: { findMany: vi.fn() },
-      qualityProposal: { findMany: vi.fn(), updateMany: vi.fn(), create: vi.fn() },
-      $transaction: vi.fn(),
-    },
-    mockAiConfigured: vi.fn(),
-    mockFromSources: vi.fn(),
-    mockCoverAlt: vi.fn(),
-    mockLoadSources: vi.fn(),
-  })
-)
+const { mockPrisma, mockAiConfigured, mockFromSources, mockLoadSources } = vi.hoisted(() => ({
+  mockPrisma: {
+    event: { findUnique: vi.fn() },
+    qualityIssue: { findMany: vi.fn() },
+    qualityProposal: { findMany: vi.fn(), updateMany: vi.fn(), create: vi.fn() },
+    $transaction: vi.fn(),
+  },
+  mockAiConfigured: vi.fn(),
+  mockFromSources: vi.fn(),
+  mockLoadSources: vi.fn(),
+}))
 
 vi.mock("@/lib/prisma", () => ({ prisma: mockPrisma }))
 vi.mock("@/lib/ai/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/ai/client")>()),
   isAiConfigured: mockAiConfigured,
 }))
-vi.mock("@/lib/quality/agent/ai", () => ({
-  proposeFromSources: mockFromSources,
-  proposeCoverAlt: mockCoverAlt,
-}))
+vi.mock("@/lib/quality/agent/ai", () => ({ proposeFromSources: mockFromSources }))
 vi.mock("@/lib/quality/agent/sources", () => ({ loadSources: mockLoadSources }))
 vi.mock("@/lib/queries/edition", () => ({
   getEditionSettings: async () => ({ year: 2027, dateStart: "2027-05-21", dateEnd: "2027-05-23" }),
@@ -98,6 +92,17 @@ describe("resolveEventProposals", () => {
         baseHash: fieldHash(event as never, "city"),
       }),
     ])
+  })
+
+  it("leaves the missing cover alt to the automatic alt text pass", async () => {
+    mockPrisma.event.findUnique.mockResolvedValue({ ...event, coverImage: "/media/events/a.jpg" })
+    mockPrisma.qualityIssue.findMany.mockResolvedValue(issues(["COVER_ALT_MISSING"]))
+    const result = await resolveEventProposals("e1")
+    const searched = mockPrisma.qualityIssue.findMany.mock.calls.find(([args]) => args.where.code)
+    expect(searched?.[0].where.code.in).not.toContain("COVER_ALT_MISSING")
+    expect(mockFromSources).not.toHaveBeenCalled()
+    expect(mockPrisma.qualityProposal.create).not.toHaveBeenCalled()
+    expect(result).toMatchObject({ proposals: 0, notFound: 0, usage: [] })
   })
 
   it("asks the AI once per event and stores 'introuvable' with where it looked", async () => {

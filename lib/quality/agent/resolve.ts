@@ -4,14 +4,13 @@ import { toLocalDateInput } from "@/lib/admin/form-status"
 import { AiError, describeAiError, isAiConfigured, type ChatUsage } from "@/lib/ai/client"
 import { departmentByEnum } from "@/lib/festival/departments"
 import { prisma } from "@/lib/prisma"
-import { proposeCoverAlt, proposeFromSources } from "@/lib/quality/agent/ai"
+import { proposeFromSources } from "@/lib/quality/agent/ai"
 import { listProposals, type DraftProposal } from "@/lib/quality/agent/deterministic"
 import { loadSources, type AgentEvent } from "@/lib/quality/agent/sources"
 import {
   AGENT_CODES,
   AGENT_TARGETS,
   COMMUNES_SOURCE,
-  IMAGE_SOURCE,
   type ProposalField,
 } from "@/lib/quality/agent/targets"
 import type { ValidationContext } from "@/lib/quality/agent/validate"
@@ -187,8 +186,7 @@ const errorText = (error: unknown) =>
 
 /**
  * Looks for a value for each open issue the assistant handles: the communes list
- * first, then the AI reading the sheet and the organiser's website (or the cover
- * image for alt text). Every answer is stored as a proposal, "introuvable"
+ * first, then the AI reading the sheet and the organiser's website. Every answer is stored as a proposal, "introuvable"
  * included; nothing is written to the event.
  */
 export const resolveEventProposals = async (
@@ -220,60 +218,34 @@ export const resolveEventProposals = async (
   }
 
   const result: ResolveResult = { ...EMPTY_RESULT, usage: [], errors: [] }
-  const textNeeds = left.filter((need) => AGENT_TARGETS[need.issue.code].ai === "text")
-  const visionNeeds = left.filter((need) => AGENT_TARGETS[need.issue.code].ai === "vision")
   if (!isAiConfigured()) {
     result.aiSkipped = left.length
-  } else {
-    if (textNeeds.length) {
-      const fields = [...new Set(textNeeds.map((need) => need.field))]
-      const { sources, websiteError } = await loadSources(event, true)
-      const { year } = await getEditionSettings()
-      try {
-        const answer = await proposeFromSources(
-          fields,
-          sources,
-          { ...validationContext(event), editionYear: year },
-          { eventId, runId }
-        )
-        result.usage.push(...answer.usage)
-        const model = answer.usage[0]?.model
-        const searched = {
-          source: sources.map((source) => source.label).join(" · "),
-          rationale:
-            "Aucune source ne donne cette valeur." +
-            (websiteError ? ` Site de l'organisateur illisible (${websiteError}).` : "") +
-            (event.website ? "" : " La fiche n'a pas de site web."),
-        }
-        for (const need of textNeeds) {
-          const draft = answer.drafts.find((candidate) => candidate.field === need.field)
-          outcomes.push({ ...need, draft: draft ? { ...draft, model } : null, searched })
-        }
-      } catch (error) {
-        result.errors.push(`Recherche IA : ${errorText(error)}`)
+  } else if (left.length) {
+    const fields = [...new Set(left.map((need) => need.field))]
+    const { sources, websiteError } = await loadSources(event, true)
+    const { year } = await getEditionSettings()
+    try {
+      const answer = await proposeFromSources(
+        fields,
+        sources,
+        { ...validationContext(event), editionYear: year },
+        { eventId, runId }
+      )
+      result.usage.push(...answer.usage)
+      const model = answer.usage[0]?.model
+      const searched = {
+        source: sources.map((source) => source.label).join(" · "),
+        rationale:
+          "Aucune source ne donne cette valeur." +
+          (websiteError ? ` Site de l'organisateur illisible (${websiteError}).` : "") +
+          (event.website ? "" : " La fiche n'a pas de site web."),
       }
-    }
-    for (const need of visionNeeds) {
-      if (!event.coverImage) continue
-      try {
-        const answer = await proposeCoverAlt(event.coverImage, `${event.titleFr} — ${event.city}`, {
-          eventId,
-          runId,
-        })
-        result.usage.push(...answer.usage)
-        outcomes.push({
-          ...need,
-          draft: answer.draft ? { ...answer.draft, model: answer.usage[0]?.model } : null,
-          searched: {
-            source: IMAGE_SOURCE,
-            rationale: answer.error
-              ? `Analyse impossible : ${answer.error}.`
-              : "L'image ne permet pas une description fiable.",
-          },
-        })
-      } catch (error) {
-        result.errors.push(`Analyse de l'image : ${errorText(error)}`)
+      for (const need of left) {
+        const draft = answer.drafts.find((candidate) => candidate.field === need.field)
+        outcomes.push({ ...need, draft: draft ? { ...draft, model } : null, searched })
       }
+    } catch (error) {
+      result.errors.push(`Recherche IA : ${errorText(error)}`)
     }
   }
 

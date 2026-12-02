@@ -11,6 +11,7 @@ const { mockPrisma } = vi.hoisted(() => {
       update: vi.fn(),
       deleteMany: vi.fn(),
     },
+    qualityProposal: { updateMany: vi.fn() },
     $transaction: vi.fn(),
   }
   mockPrisma.$transaction.mockImplementation((run: (tx: unknown) => unknown) => run(mockPrisma))
@@ -79,6 +80,18 @@ describe("refreshEventQuality", () => {
     await refreshEventQuality("e1")
     expect(mockPrisma.qualityIssue.deleteMany).toHaveBeenCalledWith({
       where: { eventId: "e1", key: { notIn: ["CITY_SPELLING"] } },
+    })
+  })
+
+  it("marks the open proposals of a fixed issue as stale, so they leave the open totals", async () => {
+    await refreshEventQuality("e1")
+    expect(mockPrisma.qualityProposal.updateMany).toHaveBeenCalledWith({
+      where: {
+        eventId: "e1",
+        issueKey: { notIn: ["CITY_SPELLING"] },
+        status: { in: ["PROPOSED", "NOT_FOUND"] },
+      },
+      data: { status: "STALE" },
     })
   })
 
