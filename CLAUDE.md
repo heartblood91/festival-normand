@@ -122,6 +122,36 @@ site-settings,quality,quality-agent,tourinsoft-changes}.ts`) call `requireRole("
   (`lib/turnstile.ts`) when both keys are set, after field validation and before the
   rate limit. It fails open when Cloudflare is unreachable. Rate limits use Redis when
   `REDIS_URL` is set and fall back to memory; the app must keep working without Redis.
+  The contact form is limited per sender address and per visitor address.
+- Auth (`lib/auth.ts`): public sign-up is off (`disableSignUp` on email/password and magic
+  link); accounts only come from an admin invitation (`lib/actions/users.ts`, crypto tokens).
+  Magic links are only mailed to existing users, with the same answer for unknown addresses.
+  A password reset revokes the other sessions. better-auth rate-limits on `x-pel-client-ip`,
+  which `app/api/auth/[...all]/route.ts` sets from the proxy's last X-Forwarded-For hop
+  (`lib/auth-client-ip.ts`, also used by `clientKey`): a client-sent value is dropped.
+  Post-login redirects go through `lib/utils/safe-callback.ts` (same-site paths only).
+- Admin pages that read data themselves (edition, inscription, previews) call
+  `requireAdminPage()` (`lib/rbac.ts`) first: middleware only checks that a session cookie
+  exists, and a forged cookie must not render them.
+- Editor and imported HTML is rendered by `components/news/markdown-content.tsx` through
+  `rehype-raw` then `rehype-sanitize` (allowlist schema); embedded iframes are sandboxed.
+  Never render stored HTML with `dangerouslySetInnerHTML` elsewhere.
+- Links stored for visitors (event and partner websites, registration links) use
+  `lib/schemas/web-url.ts`: http(s) only.
+- Remote images (Tourinsoft feed photos via `uploadImageFromUrl`, AI image loading) go through
+  `fetchPublicImage` in `lib/events/fetch-public-page.ts`; the site's own images are read from
+  storage. Media keys use crypto randomness.
+- `app/api/revalidate` and `app/api/cron/*` compare their secrets with `lib/secret-match.ts`
+  (constant time, an unset secret never matches).
+- The Codex provider (`lib/ai/providers/codex.ts`) runs `--sandbox read-only` with
+  `--ignore-user-config`, so its lockdown (shell, exec, browser, apps, plugins… off) is passed
+  as `-c` flags on the command line; the claude CLI provider is refused in production.
+- PostHog (`components/cookies/cookie-consent.tsx`) runs only after consent; its `before_send`
+  (`lib/analytics/scrub-event.ts`) drops admin pages and strips tokens, emails and callback
+  URLs from captured URLs.
+- `next.config.ts` sends CSP `frame-ancestors`/`base-uri`/`object-src`/`form-action`,
+  X-Frame-Options, nosniff, Referrer-Policy, HSTS and Permissions-Policy on every route
+  (`e2e/security-headers.spec.ts`). There is no script-src yet (it would need nonces).
 
 ## Ralph
 
