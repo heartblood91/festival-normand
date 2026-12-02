@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto"
 import sharp from "sharp"
 import { put } from "@vercel/blob"
 import { PutObjectCommand } from "@aws-sdk/client-s3"
@@ -10,7 +11,8 @@ import { join } from "path"
 
 const generateFilename = (originalName: string, preset: ImagePreset): string => {
   const timestamp = Date.now()
-  const random = Math.random().toString(36).substring(2, 8)
+  // Unguessable: drafts' images are served to anyone who knows their key.
+  const random = randomBytes(12).toString("hex")
   return `${preset}-${timestamp}-${random}.webp`
 }
 
