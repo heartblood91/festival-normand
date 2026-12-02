@@ -90,6 +90,8 @@ test.describe("motion: allowed", () => {
 
   test("map markers grow and glow on hover and focus", async ({ page }) => {
     await page.goto("/fr/evenement/illumination-abbaye-aux-hommes")
+    // The map only loads as it nears the viewport.
+    await page.getByTestId("event-map-placeholder").scrollIntoViewIfNeeded()
     const marker = page.locator(".pel-map-target").first()
     test.skip(
       !(await marker.waitFor({ timeout: 10_000 }).then(
