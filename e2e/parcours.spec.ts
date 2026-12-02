@@ -10,7 +10,7 @@ const CAEN = {
   title: "Illumination de l'Abbaye aux Hommes",
 }
 // Both fixtures take place on this Paris day.
-const FIXTURE_DAY = "2026-05-29"
+const FIXTURE_DAY = "2027-05-21"
 const STOPS_KEY = "pel:travel-book"
 const DAYS_KEY = "pel:travel-book-days"
 
@@ -71,7 +71,7 @@ test.describe("Mon parcours", () => {
     await parcoursLink(page).click()
     await expect(page).toHaveURL(/\/fr\/parcours$/)
     await expect(page.getByText("2 étapes · 1 jour", { exact: true })).toBeVisible()
-    await expect(page.getByRole("heading", { level: 2, name: /vendredi 29 mai/i })).toBeVisible()
+    await expect(page.getByRole("heading", { level: 2, name: /vendredi 21 mai/i })).toBeVisible()
     // Same day: ordered by time, Caen (20:00) before Falaise (21:00).
     await expect(
       page.getByRole("main").getByRole("link", { name: /^Étape \d : (Illumination|Visite)/ })

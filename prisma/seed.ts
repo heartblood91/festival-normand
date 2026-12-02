@@ -1,6 +1,7 @@
 import "dotenv/config"
-import { PrismaClient, Department, Category } from "@prisma/client"
+import { PrismaClient, Department, Category, PricingType } from "@prisma/client"
 import { PrismaPg } from "@prisma/adapter-pg"
+import { encodeTracked } from "@/lib/tourinsoft/tracked-fields"
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL })
 const prisma = new PrismaClient({ adapter })
@@ -19,6 +20,67 @@ const clearDatabase = async () => {
   console.log("Database cleared.")
 }
 
+// Fixed so reseeding gives the same data whatever the day.
+const SEEDED_AT = new Date("2026-11-15T09:00:00Z")
+
+// Every cover needs its text alternative to be publishable (RGAA).
+const COVER_ALTS: Record<string, string> = {
+  "illumination-abbaye-aux-hommes":
+    "Façade de l'Abbaye aux Hommes de Caen éclairée de nuit, ses deux flèches romanes en lumière dorée",
+  "visite-nocturne-chateau-falaise":
+    "Donjon du château de Falaise sur son éperon rocheux, éclairé à la tombée de la nuit",
+  "son-lumiere-chateau-gaillard":
+    "Ruines du Château Gaillard dominant la Seine aux Andelys, sous un ciel crépusculaire",
+  "illumination-mont-saint-michel":
+    "Le Mont-Saint-Michel illuminé la nuit, l'abbaye se reflétant dans la baie",
+  "illumination-haras-du-pin":
+    "Château du Haras national du Pin éclairé, vu depuis l'allée centrale",
+  "illumination-abbatiale-fecamp":
+    "Nef de l'abbatiale de la Trinité de Fécamp baignée de lumière colorée",
+}
+
+// The Millennium theme as the migrations leave it: the seed truncates every table,
+// so it must recreate it (20261108010000_add_themes and later skin migrations).
+const seedThemes = async () => {
+  await prisma.theme.create({
+    data: {
+      id: "theme_millennium",
+      slug: "millennium",
+      nameFr: "Millénaire de Guillaume le Conquérant",
+      nameEn: "William the Conqueror Millennium",
+      descriptionFr:
+        "1027–2027 : mille ans après la naissance de Guillaume à Falaise, les lieux qui racontent son histoire s'illuminent.",
+      descriptionEn:
+        "1027–2027: a thousand years after William's birth in Falaise, the places that tell his story light up.",
+      color: "#d97706",
+      markerImage: "/themes/millennium-marker.svg",
+      years: [2027],
+      skin: "millennium",
+      skinLogo: "/themes/millennium-emblem.svg",
+      showOnHome: true,
+      order: 0,
+      events: {
+        connect: [
+          { slug: "illumination-abbaye-aux-hommes" },
+          { slug: "visite-nocturne-chateau-falaise" },
+        ],
+      },
+    },
+  })
+  console.log("Millennium theme seeded.")
+}
+
+// 2026 was the previous edition; 2027 (highest year) is the current one.
+const seedEditions = async () => {
+  await prisma.edition.createMany({
+    data: [
+      { year: 2026, dateStart: new Date("2026-05-29"), dateEnd: new Date("2026-05-31") },
+      { year: 2027, dateStart: new Date("2027-05-21"), dateEnd: new Date("2027-05-23") },
+    ],
+  })
+  console.log("Editions 2026 and 2027 seeded.")
+}
+
 const seedEvents = async () => {
   const events = [
     // CALVADOS (3 events)
@@ -35,8 +97,8 @@ const seedEvents = async () => {
       postalCode: "14000",
       department: Department.CALVADOS,
       category: Category.ILLUMINATIONS,
-      dateStart: new Date("2026-05-29T20:00:00"),
-      dateEnd: new Date("2026-05-31T23:59:00"),
+      dateStart: new Date("2027-05-21T20:00:00"),
+      dateEnd: new Date("2027-05-23T23:59:00"),
       timeStart: "20:00",
       timeEnd: "00:00",
       pricingFr: "Gratuit",
@@ -62,7 +124,7 @@ const seedEvents = async () => {
       postalCode: "14700",
       department: Department.CALVADOS,
       category: Category.VISITES,
-      dateStart: new Date("2026-05-29T21:00:00"),
+      dateStart: new Date("2027-05-21T21:00:00"),
       timeStart: "21:00",
       timeEnd: "23:30",
       pricingFr: "5€ adulte, gratuit -12 ans",
@@ -88,8 +150,8 @@ const seedEvents = async () => {
       postalCode: "14400",
       department: Department.CALVADOS,
       category: Category.EXPOSITIONS,
-      dateStart: new Date("2026-05-30T18:00:00"),
-      dateEnd: new Date("2026-05-31T22:00:00"),
+      dateStart: new Date("2027-05-22T18:00:00"),
+      dateEnd: new Date("2027-05-23T22:00:00"),
       timeStart: "18:00",
       timeEnd: "22:00",
       pricingFr: "Gratuit",
@@ -115,8 +177,8 @@ const seedEvents = async () => {
       postalCode: "27700",
       department: Department.EURE,
       category: Category.ILLUMINATIONS,
-      dateStart: new Date("2026-05-29T21:30:00"),
-      dateEnd: new Date("2026-05-31T23:00:00"),
+      dateStart: new Date("2027-05-21T21:30:00"),
+      dateEnd: new Date("2027-05-23T23:00:00"),
       timeStart: "21:30",
       timeEnd: "23:00",
       pricingFr: "Gratuit",
@@ -142,7 +204,7 @@ const seedEvents = async () => {
       postalCode: "27800",
       department: Department.EURE,
       category: Category.ANIMATIONS,
-      dateStart: new Date("2026-05-30T14:00:00"),
+      dateStart: new Date("2027-05-22T14:00:00"),
       timeStart: "14:00",
       timeEnd: "22:00",
       pricingFr: "3€ adulte",
@@ -166,7 +228,7 @@ const seedEvents = async () => {
       postalCode: "27430",
       department: Department.EURE,
       category: Category.VISITES,
-      dateStart: new Date("2026-05-31T10:00:00"),
+      dateStart: new Date("2027-05-23T10:00:00"),
       timeStart: "10:00",
       timeEnd: "18:00",
       pricingFr: "Gratuit",
@@ -192,8 +254,8 @@ const seedEvents = async () => {
       postalCode: "50170",
       department: Department.MANCHE,
       category: Category.ILLUMINATIONS,
-      dateStart: new Date("2026-05-29T22:00:00"),
-      dateEnd: new Date("2026-05-31T23:30:00"),
+      dateStart: new Date("2027-05-21T22:00:00"),
+      dateEnd: new Date("2027-05-23T23:30:00"),
       timeStart: "22:00",
       timeEnd: "23:30",
       pricingFr: "Gratuit (accès abbaye payant)",
@@ -219,8 +281,8 @@ const seedEvents = async () => {
       postalCode: "50100",
       department: Department.MANCHE,
       category: Category.EXPOSITIONS,
-      dateStart: new Date("2026-05-29T10:00:00"),
-      dateEnd: new Date("2026-05-31T19:00:00"),
+      dateStart: new Date("2027-05-21T10:00:00"),
+      dateEnd: new Date("2027-05-23T19:00:00"),
       timeStart: "10:00",
       timeEnd: "19:00",
       pricingFr: "Tarif réduit : 10€",
@@ -244,7 +306,7 @@ const seedEvents = async () => {
       postalCode: "50770",
       department: Department.MANCHE,
       category: Category.ANIMATIONS,
-      dateStart: new Date("2026-05-30T14:00:00"),
+      dateStart: new Date("2027-05-22T14:00:00"),
       timeStart: "14:00",
       timeEnd: "21:00",
       pricingFr: "4€ adulte, 2€ enfant",
@@ -270,8 +332,8 @@ const seedEvents = async () => {
       postalCode: "61310",
       department: Department.ORNE,
       category: Category.ILLUMINATIONS,
-      dateStart: new Date("2026-05-29T20:30:00"),
-      dateEnd: new Date("2026-05-30T23:00:00"),
+      dateStart: new Date("2027-05-21T20:30:00"),
+      dateEnd: new Date("2027-05-22T23:00:00"),
       timeStart: "20:30",
       timeEnd: "23:00",
       pricingFr: "8€ adulte, 4€ enfant",
@@ -297,7 +359,7 @@ const seedEvents = async () => {
       postalCode: "61000",
       department: Department.ORNE,
       category: Category.VISITES,
-      dateStart: new Date("2026-05-30T10:00:00"),
+      dateStart: new Date("2027-05-22T10:00:00"),
       timeStart: "10:00",
       timeEnd: "17:00",
       pricingFr: "Gratuit",
@@ -321,8 +383,8 @@ const seedEvents = async () => {
       postalCode: "61500",
       department: Department.ORNE,
       category: Category.EXPOSITIONS,
-      dateStart: new Date("2026-05-29T09:00:00"),
-      dateEnd: new Date("2026-05-31T18:00:00"),
+      dateStart: new Date("2027-05-21T09:00:00"),
+      dateEnd: new Date("2027-05-23T18:00:00"),
       timeStart: "09:00",
       timeEnd: "18:00",
       pricingFr: "Gratuit",
@@ -348,8 +410,8 @@ const seedEvents = async () => {
       postalCode: "76400",
       department: Department.SEINE_MARITIME,
       category: Category.ILLUMINATIONS,
-      dateStart: new Date("2026-05-29T21:00:00"),
-      dateEnd: new Date("2026-05-31T23:00:00"),
+      dateStart: new Date("2027-05-21T21:00:00"),
+      dateEnd: new Date("2027-05-23T23:00:00"),
       timeStart: "21:00",
       timeEnd: "23:00",
       pricingFr: "Gratuit",
@@ -375,8 +437,8 @@ const seedEvents = async () => {
       postalCode: "76000",
       department: Department.SEINE_MARITIME,
       category: Category.VISITES,
-      dateStart: new Date("2026-05-29T21:00:00"),
-      dateEnd: new Date("2026-05-31T23:30:00"),
+      dateStart: new Date("2027-05-21T21:00:00"),
+      dateEnd: new Date("2027-05-23T23:30:00"),
       timeStart: "21:00",
       timeEnd: "23:30",
       pricingFr: "Gratuit",
@@ -401,7 +463,7 @@ const seedEvents = async () => {
       postalCode: "76200",
       department: Department.SEINE_MARITIME,
       category: Category.ANIMATIONS,
-      dateStart: new Date("2026-05-30T10:00:00"),
+      dateStart: new Date("2027-05-22T10:00:00"),
       timeStart: "10:00",
       timeEnd: "22:00",
       pricingFr: "Gratuit",
@@ -425,8 +487,8 @@ const seedEvents = async () => {
       postalCode: "76790",
       department: Department.SEINE_MARITIME,
       category: Category.EXPOSITIONS,
-      dateStart: new Date("2026-05-29T10:00:00"),
-      dateEnd: new Date("2026-05-31T19:00:00"),
+      dateStart: new Date("2027-05-21T10:00:00"),
+      dateEnd: new Date("2027-05-23T19:00:00"),
       timeStart: "10:00",
       timeEnd: "19:00",
       pricingFr: "Inclus dans l'entrée des jardins",
@@ -440,9 +502,367 @@ const seedEvents = async () => {
   ]
 
   for (const event of events) {
-    await prisma.event.create({ data: { ...event, published: true } })
+    await prisma.event.create({
+      data: {
+        ...event,
+        coverImageAltFr: event.coverImage ? COVER_ALTS[event.slug] : null,
+        published: true,
+        publishedAt: SEEDED_AT,
+      },
+    })
   }
-  console.log(`${events.length} events seeded.`)
+  console.log(`${events.length} current-edition events seeded.`)
+}
+
+type SeedEvent = {
+  titleFr: string
+  titleEn?: string
+  slug: string
+  descriptionFr: string
+  descriptionEn?: string
+  location: string
+  city: string
+  postalCode: string
+  department: Department
+  category: Category
+  dateStart: Date
+  dateEnd?: Date
+  timeStart?: string
+  timeEnd?: string
+  pricingFr?: string
+  pricingType?: PricingType
+  organizer?: string
+  latitude: number
+  longitude: number
+  coverImage?: string
+  coverImageAltFr?: string
+}
+
+// Tracked values as the feed last gave them, the way the sync stores its snapshot.
+const snapshotOf = (event: SeedEvent) =>
+  encodeTracked({
+    titleFr: event.titleFr,
+    descriptionFr: event.descriptionFr,
+    location: event.location,
+    city: event.city,
+    postalCode: event.postalCode,
+    department: event.department,
+    category: event.category,
+    latitude: event.latitude,
+    longitude: event.longitude,
+    dateStart: event.dateStart,
+    dateEnd: event.dateEnd ?? null,
+    timeStart: event.timeStart ?? null,
+    timeEnd: event.timeEnd ?? null,
+    pricingFr: event.pricingFr ?? null,
+    pricingType: event.pricingType ?? PricingType.UNKNOWN,
+    childrenPricingType: PricingType.UNKNOWN,
+    childrenPriceMin: null,
+    childrenPriceMax: null,
+    organizer: event.organizer ?? null,
+    email: null,
+    phone: null,
+    website: null,
+    photos: [],
+  })
+
+type PendingChange = { field: string; previousValue: string; upstreamValue: string }
+
+type TourinsoftSeed = {
+  tourinsoftId: string
+  categories: string
+  /** Raw feed title, before the AI correction kept in `titleFr`. */
+  sourceTitleFr: string
+  event: SeedEvent
+  /** Fields the editor changed, with the feed's newer value waiting for a decision. */
+  pending?: (PendingChange & { editorValue: string })[]
+}
+
+// Current-edition offers synced from Tourinsoft: two untouched, two waiting for an
+// editor's choice between their own value and the feed's newer one.
+const TOURINSOFT_EVENTS: TourinsoftSeed[] = [
+  {
+    tourinsoftId: "FMANOR014V5SEED01",
+    categories: "Visite guidée, Illuminations",
+    sourceTitleFr: "CHATEAU DE VENDEUVRE AUX FLAMBEAUX",
+    event: {
+      titleFr: "Château de Vendeuvre aux flambeaux",
+      titleEn: "Château de Vendeuvre by Torchlight",
+      slug: "chateau-vendeuvre-aux-flambeaux",
+      descriptionFr:
+        "Le château de Vendeuvre et ses jardins d'eau se découvrent à la lueur de centaines de flambeaux. Visite libre du parc et des salons meublés.",
+      descriptionEn:
+        "Vendeuvre castle and its water gardens are revealed by the light of hundreds of torches. Free tour of the park and furnished rooms.",
+      location: "Château de Vendeuvre",
+      city: "Vendeuvre",
+      postalCode: "14170",
+      department: Department.CALVADOS,
+      category: Category.ILLUMINATIONS,
+      dateStart: new Date("2027-05-22T21:00:00"),
+      timeStart: "21:00",
+      timeEnd: "23:30",
+      pricingFr: "8 €, gratuit pour les moins de 12 ans",
+      pricingType: PricingType.PAID,
+      organizer: "Château de Vendeuvre",
+      latitude: 48.9867,
+      longitude: -0.0619,
+    },
+  },
+  {
+    tourinsoftId: "FMANOR014V5SEED02",
+    categories: "Jardins, Animations",
+    sourceTitleFr: "JARDINS DU CHATEAU DE CANON ILLUMINES",
+    event: {
+      titleFr: "Les jardins du château de Canon illuminés",
+      titleEn: "Château de Canon Gardens Lit Up",
+      slug: "jardins-chateau-canon-illumines",
+      descriptionFr:
+        "Les chartreuses et le jardin anglo-chinois du château de Canon s'animent de lumières et de musique baroque.",
+      descriptionEn:
+        "The walled gardens and Anglo-Chinese park of Château de Canon come alive with lights and baroque music.",
+      location: "Château de Canon",
+      city: "Mézidon Vallée d'Auge",
+      postalCode: "14270",
+      department: Department.CALVADOS,
+      category: Category.ANIMATIONS,
+      dateStart: new Date("2027-05-21T20:30:00"),
+      dateEnd: new Date("2027-05-22T23:00:00"),
+      timeStart: "20:30",
+      timeEnd: "23:00",
+      pricingFr: "Gratuit",
+      pricingType: PricingType.FREE,
+      organizer: "Château de Canon",
+      latitude: 49.0717,
+      longitude: -0.0647,
+    },
+    pending: [
+      {
+        field: "timeStart",
+        previousValue: "20:30",
+        editorValue: "20:30",
+        upstreamValue: "21:00",
+      },
+    ],
+  },
+  {
+    tourinsoftId: "FMANOR050V5SEED03",
+    categories: "Patrimoine religieux, Illuminations",
+    sourceTitleFr: "NUIT DES LANTERNES A L ABBAYE DE HAMBYE",
+    event: {
+      titleFr: "Nuit des lanternes à l'abbaye de Hambye",
+      titleEn: "Lantern Night at Hambye Abbey",
+      slug: "nuit-lanternes-abbaye-hambye",
+      descriptionFr:
+        "Les ruines de l'abbaye cistercienne de Hambye se parent de lanternes le temps d'une nuit, au son d'un chœur grégorien.",
+      descriptionEn:
+        "The ruins of Hambye's Cistercian abbey are dressed in lanterns for one night, to the sound of a Gregorian choir.",
+      location: "Abbaye de Hambye",
+      city: "Hambye",
+      postalCode: "50450",
+      department: Department.MANCHE,
+      category: Category.ILLUMINATIONS,
+      dateStart: new Date("2027-05-23T21:30:00"),
+      timeStart: "21:30",
+      timeEnd: "00:00",
+      pricingFr: "5 €",
+      pricingType: PricingType.PAID,
+      organizer: "Abbaye de Hambye",
+      latitude: 48.9481,
+      longitude: -1.2597,
+    },
+  },
+  {
+    tourinsoftId: "FMANOR061V5SEED04",
+    categories: "Visite guidée",
+    sourceTitleFr: "EGLISE SAINT GERMAIN D ARGENTAN EN LUMIERE",
+    event: {
+      titleFr: "L'église Saint-Germain d'Argentan en lumière",
+      titleEn: "Saint-Germain Church of Argentan in Light",
+      slug: "eglise-saint-germain-argentan-lumiere",
+      descriptionFr:
+        "Visite commentée de l'église Saint-Germain, chef-d'œuvre du gothique flamboyant, éclairée de l'intérieur pour révéler ses vitraux.",
+      descriptionEn:
+        "Guided tour of Saint-Germain church, a masterpiece of Flamboyant Gothic, lit from within to reveal its stained glass.",
+      location: "Église Saint-Germain",
+      city: "Argentan",
+      postalCode: "61200",
+      department: Department.ORNE,
+      category: Category.VISITES,
+      dateStart: new Date("2027-05-21T21:00:00"),
+      timeStart: "21:00",
+      timeEnd: "22:30",
+      pricingFr: "Gratuit",
+      pricingType: PricingType.FREE,
+      organizer: "Ville d'Argentan",
+      latitude: 48.7445,
+      longitude: -0.0201,
+    },
+    pending: [
+      {
+        field: "location",
+        previousValue: "Église Saint-Germain",
+        editorValue: "Église Saint-Germain",
+        upstreamValue: "Église Saint-Germain d'Argentan",
+      },
+    ],
+  },
+]
+
+const seedTourinsoftEvents = async () => {
+  for (const { tourinsoftId, categories, sourceTitleFr, event, pending } of TOURINSOFT_EVENTS) {
+    const edited = pending?.map(({ field }) => field) ?? []
+    await prisma.event.create({
+      data: {
+        ...event,
+        tourinsoftId,
+        tourinsoftCategories: categories,
+        tourinsoftUpdatedAt: SEEDED_AT,
+        sourceTitleFr,
+        sourceDescriptionFr: event.descriptionFr,
+        textsCorrectedAt: SEEDED_AT,
+        tourinsoftSnapshot: snapshotOf(event),
+        editorEditedFields: edited,
+        humanActionAt: edited.length ? SEEDED_AT : null,
+        published: true,
+        publishedAt: SEEDED_AT,
+        tourinsoftChanges: pending ? { create: pending } : undefined,
+      },
+    })
+  }
+  const waiting = TOURINSOFT_EVENTS.flatMap(({ pending }) => pending ?? []).length
+  console.log(`${TOURINSOFT_EVENTS.length} Tourinsoft events seeded (${waiting} pending changes).`)
+}
+
+// The previous edition: a few hand-made events and some recovered from the v1 site
+// (raw texts kept as their source, like the recovery import does).
+const PAST_EVENTS: (SeedEvent & { legacyId?: string; sourceTitleFr?: string })[] = [
+  {
+    legacyId: "FMANOR014V1SEED01",
+    sourceTitleFr: "ILLUMINATION DE L ABBAYE AUX DAMES",
+    titleFr: "Illumination de l'Abbaye aux Dames",
+    titleEn: "Abbaye aux Dames Illumination",
+    slug: "illumination-abbaye-aux-dames-2026",
+    descriptionFr:
+      "L'abbatiale de la Trinité, fondée par la reine Mathilde, révélée par un jeu de lumières sur sa façade romane.",
+    descriptionEn:
+      "The Trinity abbey church, founded by Queen Matilda, revealed by a light show on its Romanesque façade.",
+    location: "Abbaye aux Dames",
+    city: "Caen",
+    postalCode: "14000",
+    department: Department.CALVADOS,
+    category: Category.ILLUMINATIONS,
+    dateStart: new Date("2026-05-29T21:30:00"),
+    timeStart: "21:30",
+    timeEnd: "00:00",
+    pricingFr: "Gratuit",
+    pricingType: PricingType.FREE,
+    organizer: "Région Normandie",
+    latitude: 49.1867,
+    longitude: -0.3519,
+    coverImage: "/images/seed/calvados-abbaye.jpg",
+    coverImageAltFr: "Façade romane de l'Abbaye aux Dames de Caen éclairée en lumière chaude",
+  },
+  {
+    legacyId: "FMANOR050V1SEED02",
+    sourceTitleFr: "NUIT DES REMPARTS DE GRANVILLE",
+    titleFr: "Nuit des remparts de Granville",
+    titleEn: "Granville Ramparts Night",
+    slug: "nuit-remparts-granville-2026",
+    descriptionFr:
+      "Balade aux flambeaux sur les remparts de la haute ville de Granville, avec contes de corsaires.",
+    location: "Haute ville",
+    city: "Granville",
+    postalCode: "50400",
+    department: Department.MANCHE,
+    category: Category.VISITES,
+    dateStart: new Date("2026-05-30T21:00:00"),
+    timeStart: "21:00",
+    timeEnd: "23:00",
+    pricingFr: "Gratuit",
+    pricingType: PricingType.FREE,
+    latitude: 48.8366,
+    longitude: -1.6022,
+  },
+  {
+    titleFr: "Concert aux chandelles à Lyons-la-Forêt",
+    slug: "concert-chandelles-lyons-la-foret-2026",
+    descriptionFr:
+      "Un ensemble baroque joue à la seule lumière des chandelles sous la charpente des halles de Lyons-la-Forêt.",
+    location: "Halles",
+    city: "Lyons-la-Forêt",
+    postalCode: "27480",
+    department: Department.EURE,
+    category: Category.ANIMATIONS,
+    dateStart: new Date("2026-05-30T20:30:00"),
+    timeStart: "20:30",
+    timeEnd: "22:00",
+    pricingFr: "12 €",
+    pricingType: PricingType.PAID,
+    latitude: 49.3994,
+    longitude: 1.4769,
+  },
+  {
+    titleFr: "Veillée contée au château de Carrouges",
+    slug: "veillee-contee-chateau-carrouges-2026",
+    descriptionFr:
+      "Contes et légendes du bocage normand au coin du feu, dans la grande salle du château de Carrouges.",
+    location: "Château de Carrouges",
+    city: "Carrouges",
+    postalCode: "61320",
+    department: Department.ORNE,
+    category: Category.ANIMATIONS,
+    dateStart: new Date("2026-05-31T20:00:00"),
+    timeStart: "20:00",
+    timeEnd: "22:00",
+    pricingFr: "6 €",
+    pricingType: PricingType.PAID,
+    latitude: 48.5675,
+    longitude: -0.1514,
+  },
+  {
+    legacyId: "FMANOR076V1SEED03",
+    sourceTitleFr: "LANTERNES AU MANOIR D ANGO",
+    titleFr: "Lanternes au manoir d'Ango",
+    slug: "lanternes-manoir-ango-2026",
+    descriptionFr:
+      "Le manoir d'Ango et son colombier monumental éclairés par des lanternes, avec visite libre de la cour Renaissance.",
+    location: "Manoir d'Ango",
+    city: "Varengeville-sur-Mer",
+    postalCode: "76119",
+    department: Department.SEINE_MARITIME,
+    category: Category.ILLUMINATIONS,
+    dateStart: new Date("2026-05-29T21:00:00"),
+    timeStart: "21:00",
+    timeEnd: "23:30",
+    pricingFr: "7 €",
+    pricingType: PricingType.PAID,
+    latitude: 49.9006,
+    longitude: 0.9939,
+  },
+]
+
+const seedPastEvents = async () => {
+  for (const { legacyId, sourceTitleFr, ...event } of PAST_EVENTS) {
+    const legacy = legacyId
+      ? {
+          tourinsoftId: legacyId,
+          sourceTitleFr,
+          sourceDescriptionFr: event.descriptionFr,
+          textsCorrectedAt: SEEDED_AT,
+          tourinsoftSnapshot: snapshotOf(event),
+        }
+      : {}
+    await prisma.event.create({
+      data: {
+        ...event,
+        ...legacy,
+        published: true,
+        publishedAt: new Date("2026-04-15T09:00:00Z"),
+      },
+    })
+  }
+  const imported = PAST_EVENTS.filter(({ legacyId }) => legacyId).length
+  console.log(`${PAST_EVENTS.length} 2026 events seeded (${imported} recovered from v1).`)
 }
 
 const seedNews = async () => {
@@ -1027,7 +1447,11 @@ const seedSiteSettings = async () => {
 const main = async () => {
   console.log("Starting seed...")
   await clearDatabase()
+  await seedEditions()
   await seedEvents()
+  await seedTourinsoftEvents()
+  await seedPastEvents()
+  await seedThemes()
   await seedNews()
   await seedPartners()
   await seedRegistrationLinks()
