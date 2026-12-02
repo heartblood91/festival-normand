@@ -6,6 +6,7 @@ import { publicEventWhere } from "@/lib/queries/visibility"
 import { defaultLocale, locales } from "@/lib/i18n/config"
 import { getCurrentEdition } from "@/lib/queries/edition"
 import { getActiveThemeSlugs } from "@/lib/queries/themes"
+import { isIndexable } from "@/lib/seo/indexing"
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pierresenlumieres.fr"
 
@@ -60,6 +61,8 @@ const localized = ({ path, ...rest }: Route): MetadataRoute.Sitemap => {
 
 const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
   await connection()
+  // Outside production nothing is offered to crawlers.
+  if (!isIndexable()) return []
   const { year } = await getCurrentEdition()
   const [[events, news, pages, galleryYears], themes] = await Promise.all([
     getSitemapData(),

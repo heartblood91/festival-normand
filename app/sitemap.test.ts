@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest"
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { prismaMock } from "@/lib/test-utils"
 
 const { connection } = vi.hoisted(() => ({ connection: vi.fn(async () => undefined) }))
@@ -15,7 +15,19 @@ import sitemap from "./sitemap"
 describe("sitemap", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.stubEnv("SITE_INDEXING", "on")
     prismaMock.theme.findMany.mockResolvedValue([])
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it("is empty outside production", async () => {
+    vi.stubEnv("SITE_INDEXING", "off")
+
+    expect(await sitemap()).toEqual([])
+    expect(prismaMock.event.findMany).not.toHaveBeenCalled()
   })
 
   it("renders per request instead of querying the database at build time", async () => {

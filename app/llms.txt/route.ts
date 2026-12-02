@@ -3,9 +3,9 @@ import { prisma } from "@/lib/prisma"
 import { publicEventWhere } from "@/lib/queries/visibility"
 import { getCurrentEdition } from "@/lib/queries/edition"
 import { editionDateRange } from "@/lib/festival/edition"
+import { isIndexable } from "@/lib/seo/indexing"
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://pierresenlumieres.fr"
-const isProduction = process.env.VERCEL_ENV === "production"
 const EXCERPT_LENGTH = 300
 
 const stripHtml = (html: string): string =>
@@ -24,7 +24,7 @@ const formatDate = (date: Date) =>
   date.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })
 
 export const GET = async () => {
-  if (!isProduction) {
+  if (!isIndexable()) {
     return new NextResponse("Not available in preview/staging.", { status: 404 })
   }
 

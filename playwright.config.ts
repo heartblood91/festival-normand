@@ -68,7 +68,8 @@ export default defineConfig({
           {
             command: appCommand,
             url: baseURL,
-            env: { BETTER_AUTH_URL: baseURL, NEXT_PUBLIC_BASE_URL: baseURL },
+            // SITE_INDEXING: the specs check the production robots.txt and sitemap.
+            env: { BETTER_AUTH_URL: baseURL, NEXT_PUBLIC_BASE_URL: baseURL, SITE_INDEXING: "on" },
             reuseExistingServer: !process.env.CI,
             timeout: 180_000,
           },

@@ -59,6 +59,8 @@ Public site (night palette, tokens in `app/globals.css`):
 ## Deployments
 
 - Production tracks the `main` branch. Staging tracks the `staging` branch.
+- Only production sets `SITE_INDEXING=on` (`lib/seo/indexing.ts`): everywhere else robots.txt
+  disallows everything, the sitemap is empty and pages carry `X-Robots-Tag: noindex`.
 - **Staging URL: use the native Vercel branch URL**
   `https://pierres-en-lumieres-git-staging-<team>.vercel.app` — it auto-updates
   on every push to `staging`.

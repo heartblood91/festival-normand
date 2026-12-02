@@ -1,5 +1,6 @@
 import createMiddleware from "next-intl/middleware"
 import { NextRequest, NextResponse } from "next/server"
+import { isIndexable, NOINDEX_HEADER } from "@/lib/seo/indexing"
 
 const locales = ["fr", "en"] as const
 const defaultLocale = "fr"
@@ -60,6 +61,7 @@ export const proxy = (request: NextRequest) => {
     }
   }
 
+  if (!isIndexable()) response.headers.set("X-Robots-Tag", NOINDEX_HEADER)
   return response
 }
 
