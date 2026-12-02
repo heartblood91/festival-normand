@@ -143,7 +143,7 @@ export const FormActionBar = ({
                   className="inline-flex items-center gap-1 rounded-full border border-white/15 px-2 py-0.5 text-xs whitespace-nowrap text-slate-300"
                 >
                   <Info className="size-3" aria-hidden="true" />
-                  IA non configurée
+                  IA indisponible
                   <span className="sr-only">
                     {" "}
                     : l'IA n'est pas disponible sur cet environnement

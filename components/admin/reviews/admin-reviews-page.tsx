@@ -229,7 +229,7 @@ export const AdminReviewsPage = ({
   )
 
   return (
-    <div className="mx-auto w-full max-w-5xl">
+    <div className="mx-auto w-full max-w-6xl">
       <div className="mb-6">
         <h1 className="font-serif text-2xl font-bold text-amber-500">Avis visiteurs</h1>
         <p className="text-muted-foreground mt-1 text-sm">
