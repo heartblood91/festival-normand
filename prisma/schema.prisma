@@ -250,6 +250,9 @@ model News {
   coverImageAltEn       String?   @map("cover_image_alt_en")
   coverImageAltByAi     Boolean   @default(false) @map("cover_image_alt_by_ai")
   coverImageAltFailedAt DateTime? @map("cover_image_alt_failed_at")
+  /// AI proofreading of the French title and content, as on events (`titleFr` and
+  /// `contentFr` stored as `descriptionFr`). Only applied when an editor clicks.
+  spellingCheck         Json?     @map("spelling_check")
   published             Boolean   @default(false)
   publishedAt           DateTime? @map("published_at")
   unpublishedAt         DateTime? @map("unpublished_at")

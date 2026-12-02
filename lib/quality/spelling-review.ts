@@ -69,6 +69,38 @@ export const reviewEventSpelling = async (
   return (await storeCheck(eventId, texts, corrected)) ? "checked" : "stale"
 }
 
+/** The news proofreading reads its content as the description. */
+const newsTexts = (news: { titleFr: string; contentFr: string }): SpellingTexts => ({
+  titleFr: news.titleFr,
+  descriptionFr: news.contentFr,
+})
+
+/** As `reviewEventSpelling`, for a news article the editor saved. */
+export const reviewNewsSpelling = async (
+  newsId: string,
+  { userId }: { userId?: string } = {}
+): Promise<SpellingReviewOutcome> => {
+  if (!getAiStatus().enabled) return "ai-disabled"
+  const news = await prisma.news.findUnique({
+    where: { id: newsId },
+    select: { titleFr: true, contentFr: true, spellingCheck: true },
+  })
+  if (!news) return "missing"
+  const texts = newsTexts(news)
+  const stored = parseSpellingCheck(news.spellingCheck)
+  if (stored && sameTexts(stored.checked, texts)) return "unchanged"
+  const corrected =
+    stored && sameTexts(stored.corrected, texts)
+      ? texts
+      : await proofreadEditorTexts(texts, { userId })
+  const { count } = await prisma.news.updateMany({
+    where: { id: newsId, titleFr: news.titleFr, contentFr: news.contentFr },
+    data: { spellingCheck: spellingCheck(texts, corrected) },
+  })
+  if (!count) return "stale"
+  return corrected === texts ? "accepted" : "checked"
+}
+
 /** Marks the stored correction as applied: the event now has the corrected texts. */
 export const appliedSpellingCheck = (corrected: SpellingTexts) =>
   spellingCheck(corrected, corrected)

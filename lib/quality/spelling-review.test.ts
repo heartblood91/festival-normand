@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const { mockPrisma, mockProofread, mockStatus, mockRefresh, mockTranslate, mockExpire } =
   vi.hoisted(() => ({
-    mockPrisma: { event: { findUnique: vi.fn(), updateMany: vi.fn() } },
+    mockPrisma: {
+      event: { findUnique: vi.fn(), updateMany: vi.fn() },
+      news: { findUnique: vi.fn(), updateMany: vi.fn() },
+    },
     mockProofread: vi.fn(),
     mockStatus: vi.fn(),
     mockRefresh: vi.fn(),
@@ -16,7 +19,11 @@ vi.mock("@/lib/ai/client", () => ({ getAiStatus: mockStatus, translateText: mock
 vi.mock("@/lib/quality/store", () => ({ refreshEventQualitySafely: mockRefresh }))
 vi.mock("@/lib/revalidate-public", () => ({ expirePublicDataNow: mockExpire }))
 
-import { retranslateCorrectedTexts, reviewEventSpelling } from "./spelling-review"
+import {
+  retranslateCorrectedTexts,
+  reviewEventSpelling,
+  reviewNewsSpelling,
+} from "./spelling-review"
 
 const texts = { titleFr: "Le chateau illuminé", descriptionFr: "<p>Une soirée.</p>" }
 const corrected = { ...texts, titleFr: "Le château illuminé" }
@@ -33,6 +40,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   mockStatus.mockReturnValue({ enabled: true })
   mockPrisma.event.updateMany.mockResolvedValue({ count: 1 })
+  mockPrisma.news.updateMany.mockResolvedValue({ count: 1 })
   mockProofread.mockResolvedValue(corrected)
 })
 
@@ -126,5 +134,29 @@ describe("retranslateCorrectedTexts", () => {
     mockStatus.mockReturnValue({ enabled: false })
     expect(await retranslateCorrectedTexts("e1", texts, corrected)).toBe(false)
     expect(mockTranslate).not.toHaveBeenCalled()
+  })
+})
+
+describe("reviewNewsSpelling", () => {
+  const article = { titleFr: texts.titleFr, contentFr: texts.descriptionFr, spellingCheck: null }
+
+  it("stores the correction of the title and content next to the texts it read", async () => {
+    mockPrisma.news.findUnique.mockResolvedValue(article)
+
+    expect(await reviewNewsSpelling("n1", { userId: "u1" })).toBe("checked")
+
+    expect(mockProofread).toHaveBeenCalledWith(texts, { userId: "u1" })
+    expect(mockPrisma.news.updateMany).toHaveBeenCalledWith({
+      where: { id: "n1", titleFr: texts.titleFr, contentFr: texts.descriptionFr },
+      data: { spellingCheck: { checked: texts, corrected, checkedAt: expect.any(String) } },
+    })
+  })
+
+  it("does not read the same texts twice", async () => {
+    const spellingCheck = { checked: texts, corrected, checkedAt: "2026-11-30T10:00:00.000Z" }
+    mockPrisma.news.findUnique.mockResolvedValue({ ...article, spellingCheck })
+
+    expect(await reviewNewsSpelling("n1")).toBe("unchanged")
+    expect(mockProofread).not.toHaveBeenCalled()
   })
 })
