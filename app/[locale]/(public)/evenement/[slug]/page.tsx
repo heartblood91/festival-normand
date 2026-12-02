@@ -32,6 +32,7 @@ import { htmlToMarkdown } from "@/lib/utils/markdown"
 import { descriptionToPlainText, isHtmlDescription } from "@/lib/events/description"
 import { HEADING_3 } from "@/lib/ui/classes"
 import { eventStructuredData, jsonForScript } from "@/lib/events/structured-data"
+import { localeAlternates } from "@/lib/seo/alternates"
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pierresenlumieres.fr"
 
@@ -69,12 +70,7 @@ export const generateMetadata = async ({ params }: EventDetailPageProps): Promis
       images: event.coverImage ? [{ url: event.coverImage }] : [],
       type: "article",
     },
-    alternates: {
-      languages: {
-        fr: `${BASE_URL}/fr/evenement/${slug}`,
-        en: `${BASE_URL}/en/evenement/${slug}`,
-      },
-    },
+    alternates: localeAlternates(locale, `/evenement/${slug}`),
   }
 }
 

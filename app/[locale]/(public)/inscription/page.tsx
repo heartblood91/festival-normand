@@ -7,8 +7,7 @@ import { getTranslations } from "next-intl/server"
 import { ClassicPage } from "@/components/editorial/classic-page"
 import { DepartmentRegistrationLinks } from "@/components/inscription/department-registration-links"
 import { RegistrationSteps } from "@/components/inscription/registration-steps"
-
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pierresenlumieres.fr"
+import { localeAlternates } from "@/lib/seo/alternates"
 
 export const revalidate = 86400
 
@@ -33,12 +32,7 @@ export const generateMetadata = async ({
       title: `${title} — Pierres en Lumières`,
       description,
     },
-    alternates: {
-      languages: {
-        fr: `${BASE_URL}/fr/inscription`,
-        en: `${BASE_URL}/en/inscription`,
-      },
-    },
+    alternates: localeAlternates(locale, `/inscription`),
   }
 }
 

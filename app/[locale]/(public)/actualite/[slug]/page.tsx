@@ -12,8 +12,7 @@ import { PageHeader } from "@/components/editorial/page-header"
 import { cn } from "@/lib/utils"
 import { BUTTON_QUIET, CONTAINER } from "@/lib/ui/classes"
 import { formatNewsDate } from "@/lib/utils/format-date"
-
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pierresenlumieres.fr"
+import { localeAlternates } from "@/lib/seo/alternates"
 
 export const revalidate = 1800
 // Fail the build instead of serving 500s if a dynamic API (headers, cookies)
@@ -48,12 +47,7 @@ export const generateMetadata = async ({ params }: NewsDetailPageProps): Promise
       type: "article",
       publishedTime: article.publishedAt ?? undefined,
     },
-    alternates: {
-      languages: {
-        fr: `${BASE_URL}/fr/actualite/${slug}`,
-        en: `${BASE_URL}/en/actualite/${slug}`,
-      },
-    },
+    alternates: localeAlternates(locale, `/actualite/${slug}`),
   }
 }
 

@@ -3,8 +3,7 @@ import type { Locale } from "@/lib/i18n/config"
 import { accessibilityDeclaration } from "@/lib/accessibility/declaration"
 import { getTranslations } from "next-intl/server"
 import { ClassicPage } from "@/components/editorial/classic-page"
-
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pierresenlumieres.fr"
+import { localeAlternates } from "@/lib/seo/alternates"
 
 export const generateMetadata = async ({
   params,
@@ -23,12 +22,7 @@ export const generateMetadata = async ({
       title: `${title} — Pierres en Lumières`,
       description,
     },
-    alternates: {
-      languages: {
-        fr: `${BASE_URL}/fr/accessibilite`,
-        en: `${BASE_URL}/en/accessibilite`,
-      },
-    },
+    alternates: localeAlternates(locale, `/accessibilite`),
   }
 }
 

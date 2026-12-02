@@ -530,6 +530,7 @@
     "errorLimited": "Trop de réponses envoyées depuis cette connexion. Merci de réessayer plus tard.",
     "errorUnverified": "La vérification anti-spam n’a pas abouti. Rechargez la page et réessayez ; si un bloqueur de contenu est actif, autorisez challenges.cloudflare.com.",
     "printTitle": "Questionnaire",
+    "printMetaTitle": "{title} — version imprimable",
     "printQr": "Répondez aussi en ligne en scannant ce code",
     "printHint": "Cochez une case par question, sauf mention « plusieurs réponses possibles ».",
     "printMultiple": "plusieurs réponses possibles",

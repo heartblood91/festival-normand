@@ -23,8 +23,7 @@ import { Partners } from "@/components/home/editorial/partners"
 import { PastRevive } from "@/components/home/editorial/past-revive"
 import { GalleryStrip } from "@/components/home/editorial/gallery-strip"
 import { PassBanner } from "@/components/pass-patrimoine/pass-banner"
-
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pierresenlumieres.fr"
+import { localeAlternates } from "@/lib/seo/alternates"
 
 export const revalidate = 300
 
@@ -43,9 +42,7 @@ export const generateMetadata = async ({
     title,
     description,
     openGraph: { title, description, type: "website" },
-    alternates: {
-      languages: { fr: `${BASE_URL}/fr`, en: `${BASE_URL}/en` },
-    },
+    alternates: localeAlternates(locale),
   }
 }
 

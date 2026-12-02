@@ -33,8 +33,7 @@ import { BUTTON_SECONDARY, CONTAINER } from "@/lib/ui/classes"
 import { getTranslations } from "next-intl/server"
 import { MapPin } from "lucide-react"
 import type { Category, Department } from "@prisma/client"
-
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pierresenlumieres.fr"
+import { localeAlternates } from "@/lib/seo/alternates"
 
 export const revalidate = 300
 
@@ -55,12 +54,7 @@ export const generateMetadata = async ({
       title: `${title} — Pierres en Lumières`,
       description,
     },
-    alternates: {
-      languages: {
-        fr: `${BASE_URL}/fr/evenements`,
-        en: `${BASE_URL}/en/evenements`,
-      },
-    },
+    alternates: localeAlternates(locale, `/evenements`),
   }
 }
 

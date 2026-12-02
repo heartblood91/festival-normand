@@ -4,8 +4,7 @@ import { notFound } from "next/navigation"
 import { getPageBySlug } from "@/lib/queries/pages"
 import { PAGE_SLUG_PATTERN } from "@/lib/schemas/page"
 import { ClassicPage } from "@/components/editorial/classic-page"
-
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pierresenlumieres.fr"
+import { localeAlternates } from "@/lib/seo/alternates"
 
 export const revalidate = 86400
 
@@ -24,17 +23,13 @@ const findPage = async ({ params }: CmsPageProps) => {
 }
 
 export const generateMetadata = async (props: CmsPageProps): Promise<Metadata> => {
+  const { locale } = await props.params
   const page = await findPage(props)
   if (!page) return {}
   return {
     title: page.title,
     openGraph: { title: `${page.title} — Pierres en Lumières` },
-    alternates: {
-      languages: {
-        fr: `${BASE_URL}/fr/${page.slug}`,
-        en: `${BASE_URL}/en/${page.slug}`,
-      },
-    },
+    alternates: localeAlternates(locale, `/${page.slug}`),
   }
 }
 

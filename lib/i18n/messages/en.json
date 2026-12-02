@@ -530,6 +530,7 @@
     "errorLimited": "Too many answers sent from this connection. Please try again later.",
     "errorUnverified": "The anti-spam check did not complete. Reload the page and try again; if a content blocker is on, allow challenges.cloudflare.com.",
     "printTitle": "Survey",
+    "printMetaTitle": "{title} — printable version",
     "printQr": "You can also answer online by scanning this code",
     "printHint": "Tick one box per question, unless “several answers possible” is shown.",
     "printMultiple": "several answers possible",

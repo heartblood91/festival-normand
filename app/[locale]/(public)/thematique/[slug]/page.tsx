@@ -15,8 +15,7 @@ import { BUTTON_QUIET, BUTTON_SECONDARY, CONTAINER } from "@/lib/ui/classes"
 import { ArrowRight } from "lucide-react"
 import { htmlToMarkdown } from "@/lib/utils/markdown"
 import { descriptionToPlainText, isHtmlDescription } from "@/lib/events/description"
-
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pierresenlumieres.fr"
+import { localeAlternates } from "@/lib/seo/alternates"
 
 export const revalidate = 1800
 // Fail the build instead of serving 500s if a dynamic API (headers, cookies)
@@ -36,7 +35,7 @@ const findTheme = async ({ params }: ThemePageProps) => {
 }
 
 export const generateMetadata = async (props: ThemePageProps): Promise<Metadata> => {
-  const { theme } = await findTheme(props)
+  const { locale, theme } = await findTheme(props)
   if (!theme) return {}
   const description = theme.description
     ? descriptionToPlainText(theme.description).slice(0, 160)
@@ -49,12 +48,7 @@ export const generateMetadata = async (props: ThemePageProps): Promise<Metadata>
       description,
       images: theme.coverImage ? [{ url: theme.coverImage }] : [],
     },
-    alternates: {
-      languages: {
-        fr: `${BASE_URL}/fr/thematique/${theme.slug}`,
-        en: `${BASE_URL}/en/thematique/${theme.slug}`,
-      },
-    },
+    alternates: localeAlternates(locale, `/thematique/${theme.slug}`),
   }
 }
 

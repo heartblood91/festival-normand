@@ -13,8 +13,7 @@ import { EventThumb } from "@/components/editorial/event-thumb"
 import { PageHeader } from "@/components/editorial/page-header"
 import { Notice } from "@/components/editorial/notice"
 import { formatNewsDate } from "@/lib/utils/format-date"
-
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pierresenlumieres.fr"
+import { localeAlternates } from "@/lib/seo/alternates"
 
 export const revalidate = 600
 
@@ -33,12 +32,7 @@ export const generateMetadata = async ({
       title: `${t("news.title")} — Pierres en Lumières`,
       description: t("news.subtitle"),
     },
-    alternates: {
-      languages: {
-        fr: `${BASE_URL}/fr/actualites`,
-        en: `${BASE_URL}/en/actualites`,
-      },
-    },
+    alternates: localeAlternates(locale, `/actualites`),
   }
 }
 
