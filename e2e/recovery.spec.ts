@@ -8,11 +8,13 @@ import {
   MISSING_EDITOR,
 } from "./helpers/admin"
 import { hasDatabase, query } from "./helpers/db"
+import { LEGACY_PLACE, LEGACY_SITES } from "./helpers/mock-answers.mjs"
 
 // R1: sites published on the v1 site (pierresenlumieres.fr) but missing here are
 // recovered from the admin, without database access: dry-run list, drafts only,
 // idempotent. The page reads the public v1 API (GET only), so the import runs only
-// when E2E_LEGACY_API=1 allows it to call the old site. Admins only.
+// when E2E_LEGACY_API=1 allows it to call the old site, or against
+// e2e/helpers/mock-legacy-api.mjs (E2E_MOCK_LEGACY_API=1). Admins only.
 
 test.describe("admin: sites to recover", () => {
   test("editors are sent back to the admin home", async ({ page }) => {
@@ -74,9 +76,94 @@ test.describe("admin: sites to recover", () => {
     }
   })
 
+  test("a site at the place of another event is not taken for it, and a duplicate can be forced", async ({
+    page,
+  }) => {
+    test.skip(!credentialsFor("admin"), MISSING_ADMIN)
+    test.skip(!hasDatabase(), "Needs DATABASE_URL to create the local event")
+    test.skip(
+      !process.env.E2E_MOCK_LEGACY_API,
+      "Needs the app started with LEGACY_API_URL on e2e/helpers/mock-legacy-api.mjs (E2E_MOCK_LEGACY_API=1)"
+    )
+    const [visit, concert] = LEGACY_SITES
+    const local = {
+      id: "e2erecoverylocalvisit",
+      title: "Visite guidée de la chapelle Saint-Germain",
+    }
+    const cleanup = async () => {
+      await query("delete from events where id = $1 or tourinsoft_id = any($2)", [
+        local.id,
+        LEGACY_SITES.map((site) => site.id),
+      ])
+    }
+    await cleanup()
+    await query(
+      `INSERT INTO events (id, slug, title_fr, description_fr, location, city, postal_code,
+         department, category, date_start, latitude, longitude, published, created_at, updated_at)
+       VALUES ($1, $1, $2, 'Visite locale.', 'Chapelle', $3, '50270', 'MANCHE', 'VISITES',
+         $4::date, $5, $6, false, now(), now())`,
+      [
+        local.id,
+        local.title,
+        LEGACY_PLACE.city,
+        LEGACY_PLACE.day,
+        LEGACY_PLACE.latitude,
+        LEGACY_PLACE.longitude,
+      ]
+    )
+    try {
+      await loginAsAdmin(page)
+      await page.goto("/fr/admin/recovery?year=2026")
+      await page.waitForLoadState("networkidle")
+
+      // The concert stays to recover although a visit exists at the same chapel, same day.
+      await expect(
+        page.locator(`[data-testid="recovery-row"][data-tourinsoft-id="${concert.id}"]`)
+      ).toBeVisible()
+      await page.getByText(/^Déjà présents selon le rapprochement/).click()
+      const duplicate = page.locator(
+        `[data-testid="recovery-duplicate"][data-tourinsoft-id="${visit.id}"]`
+      )
+      await expect(duplicate).toContainText(visit.title)
+      await expect(duplicate.getByRole("link", { name: local.title })).toHaveAttribute(
+        "href",
+        `/fr/admin/events/${local.id}/edit`
+      )
+      await expect(duplicate).toContainText("non publié")
+
+      await duplicate.getByRole("checkbox", { name: /Importer quand même/ }).check()
+      const submit = page.getByRole("button", { name: /^Importer en brouillon/ })
+      await expect(submit).toHaveText("Importer en brouillon (1)")
+      await submit.click()
+      await expect(page.getByRole("status")).toHaveText(/^1 site importé en brouillon\./, {
+        timeout: 60_000,
+      })
+      const [created] = await query<{ published: boolean; email: string; website: string }>(
+        "select published, email, website from events where tourinsoft_id = $1",
+        [visit.id]
+      )
+      // The old site's contacts are normalized so the draft saves in the form.
+      expect(created).toEqual({
+        published: false,
+        email: "a@example.org",
+        website: "https://example.org",
+      })
+      await page.reload()
+      await expect(page.locator(`[data-tourinsoft-id="${visit.id}"]`)).toHaveCount(0)
+    } finally {
+      // Local fixtures only: the app itself never deletes an event.
+      await cleanup()
+    }
+  })
+
   test("the batch is capped and an empty selection cannot be sent", async ({ page }) => {
+    test.skip(!credentialsFor("admin"), MISSING_ADMIN)
+    test.skip(
+      !process.env.E2E_LEGACY_API && !process.env.E2E_MOCK_LEGACY_API,
+      "Reads the old site's API: set E2E_LEGACY_API=1 or use the mock"
+    )
     test.setTimeout(120_000)
-    await loginAsEditor(page)
+    await loginAsAdmin(page)
     await page.goto("/fr/admin/recovery")
     const rows = page.getByTestId("recovery-row")
     test.skip((await rows.count()) <= 20, "Needs more than 20 sites to recover")

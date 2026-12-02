@@ -21,12 +21,15 @@ const FIELDS = [
 const PAGE_SIZE = 200
 const PAGE_DELAY_MS = 500
 
+// LEGACY_API_URL points e2e runs at e2e/helpers/mock-legacy-api.mjs instead of the old site.
+const baseUrl = () => process.env.LEGACY_API_URL?.trim().replace(/\/$/, "") || DIRECTUS_BASE_URL
+
 // The public role ignores `filter[...]`: fetch everything and filter client-side.
 export const fetchDirectusEvents = async (): Promise<DirectusEvent[]> => {
   const all: DirectusEvent[] = []
   for (let offset = 0; ; offset += PAGE_SIZE) {
     const response = await fetch(
-      `${DIRECTUS_BASE_URL}/items/evenements?limit=${PAGE_SIZE}&offset=${offset}&fields=${FIELDS}`
+      `${baseUrl()}/items/evenements?limit=${PAGE_SIZE}&offset=${offset}&fields=${FIELDS}`
     )
     if (!response.ok) throw new Error(`Directus error: ${response.status}`)
     const batch = ((await response.json()) as { data: DirectusEvent[] }).data
