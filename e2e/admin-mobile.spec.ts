@@ -19,8 +19,9 @@ const ADMIN_PAGES = [
   "/fr/admin/stats",
   "/fr/admin/pages",
   "/fr/admin/settings",
-  "/fr/admin/edition",
-  "/fr/admin/inscription",
+  "/fr/admin/festival",
+  "/fr/admin/festival/inscriptions",
+  "/fr/admin/festival/reglages",
 ]
 
 /** Page-level and scroll-container overflow, in pixels. */

@@ -35,6 +35,23 @@ describe("departmentRegistrations", () => {
 })
 
 describe("adminRegistrationLinks", () => {
+  it("shows an input for every department when the table is empty", () => {
+    expect(adminRegistrationLinks([])).toEqual([
+      { department: "CALVADOS", url: "" },
+      { department: "EURE", url: "" },
+      { department: "MANCHE", url: "" },
+      { department: "ORNE", url: "" },
+      { department: "SEINE_MARITIME", url: "" },
+    ])
+  })
+
+  it("keeps only a local editor's departments", () => {
+    expect(adminRegistrationLinks([], ["ORNE", "CALVADOS"])).toEqual([
+      { department: "CALVADOS", url: "" },
+      { department: "ORNE", url: "" },
+    ])
+  })
+
   it("lists the five departments for the admin, even those without a row", () => {
     expect(
       adminRegistrationLinks([{ department: "ORNE", url: "https://orne.example/form" }])

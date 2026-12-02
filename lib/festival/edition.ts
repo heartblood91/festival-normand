@@ -2,7 +2,7 @@ import type { Locale } from "@/lib/i18n/config"
 
 /**
  * Current festival edition, derived from the settings editors save in
- * /admin/edition (see `getCurrentEdition`). Pure helpers only: no DB access.
+ * /admin/festival (see `getCurrentEdition`). Pure helpers only: no DB access.
  *
  * The public site has two date-driven faces:
  *  - "upcoming": until the bilan switch. Countdown, the nights, editorial

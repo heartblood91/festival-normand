@@ -275,13 +275,17 @@ model Partner {
   @@map("partners")
 }
 
+// One registration form per department and edition: a new edition starts with
+// empty links instead of last year's forms.
 model RegistrationLink {
-  id         String     @id @default(cuid())
-  department Department @unique
-  url        String
-  order      Int        @default(0)
-  updatedAt  DateTime   @updatedAt @map("updated_at")
+  id          String     @id @default(cuid())
+  editionYear Int        @map("edition_year")
+  department  Department
+  url         String
+  order       Int        @default(0)
+  updatedAt   DateTime   @updatedAt @map("updated_at")
 
+  @@unique([editionYear, department])
   @@map("registration_links")
 }
 

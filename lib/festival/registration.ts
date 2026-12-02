@@ -25,11 +25,15 @@ export type AdminRegistrationLink = {
   url: string
 }
 
-/** Every department for the admin form, including those not saved yet. */
+/**
+ * Every department for the admin form, including those not saved yet. A local
+ * editor's scope (`null` = national) keeps only their departments.
+ */
 export const adminRegistrationLinks = (
-  links: { department: string; url: string }[]
+  links: { department: string; url: string }[],
+  scope: readonly string[] | null = null
 ): AdminRegistrationLink[] =>
-  DEPARTMENTS_BY_CODE.map((dept) => ({
+  DEPARTMENTS_BY_CODE.filter((dept) => scope === null || scope.includes(dept.enum)).map((dept) => ({
     department: dept.enum,
     url: links.find((link) => link.department === dept.enum)?.url ?? "",
   }))

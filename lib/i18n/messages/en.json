@@ -427,6 +427,16 @@
         "bilanHint": "Leave empty to switch on {date}, the day after the last night.",
         "save": "Save dates"
       }
+    },
+    "festival": {
+      "title": "Festival settings",
+      "tabs": "Settings sections",
+      "edition": "Edition",
+      "registrations": "Registrations",
+      "site": "Site settings",
+      "registrationsTitle": "{year} registration forms",
+      "registrationsHint": "One address per department for the {year} edition. Leave empty to hide the department on the public page.",
+      "registrationsScope": "You only see the departments assigned to you."
     }
   },
   "locale": {

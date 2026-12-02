@@ -8,7 +8,7 @@ export const metadata = {
   robots: { index: false, follow: false },
 }
 
-const AdminSiteSettingsRoute = async () => {
+const FestivalSiteSettingsRoute = async () => {
   await requireRole("EDITOR")
   const [settings, linkedEvents] = await Promise.all([
     getPassSettingsForAdmin(),
@@ -17,16 +17,12 @@ const AdminSiteSettingsRoute = async () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-foreground font-serif text-2xl font-bold">Réglages du site</h1>
-        <p className="text-muted-foreground mt-2 text-sm">
-          Fonctionnalités du site public que l&apos;équipe peut activer ou couper sans mise en
-          ligne.
-        </p>
-      </div>
+      <p className="text-muted-foreground text-sm">
+        Fonctionnalités du site public que l&apos;équipe peut activer ou couper sans mise en ligne.
+      </p>
       <PassPatrimoineSettingsForm settings={settings} linkedEvents={linkedEvents} />
     </div>
   )
 }
 
-export default AdminSiteSettingsRoute
+export default FestivalSiteSettingsRoute

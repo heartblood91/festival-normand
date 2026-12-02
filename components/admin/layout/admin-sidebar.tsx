@@ -56,8 +56,6 @@ type NavItem = {
   path: string
   labelKey: string
   icon: LucideIcon
-  /** Other paths that belong to this item (merged or renamed pages). */
-  also?: string[]
   count?: keyof AdminCounts
   nested?: boolean
 }
@@ -93,12 +91,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { path: "/stats", labelKey: "stats", icon: ChartColumn },
       { path: "/ia", labelKey: "aiUsage", icon: Coins },
-      {
-        path: "/festival",
-        labelKey: "festival",
-        icon: CalendarCog,
-        also: ["/edition", "/inscription", "/reglages"],
-      },
+      { path: "/festival", labelKey: "festival", icon: CalendarCog },
     ],
   },
 ]
@@ -133,9 +126,8 @@ const storeOpen = (open: boolean) => {
 
 const isActivePath = (pathname: string, base: string, item: NavItem) => {
   if (item.path === "") return pathname === base
-  return [item.path, ...(item.also ?? [])].some(
-    (path) => pathname === base + path || pathname.startsWith(`${base}${path}/`)
-  )
+  const path = base + item.path
+  return pathname === path || pathname.startsWith(`${path}/`)
 }
 
 const LINK_ROW =
@@ -267,10 +259,7 @@ const AdminSidebar = ({
 
   return (
     <aside
-      className={cn(
-        "bg-ed-bg-deep flex h-full w-64 flex-col border-r border-white/10",
-        className
-      )}
+      className={cn("bg-ed-bg-deep flex h-full w-64 flex-col border-r border-white/10", className)}
     >
       <div className="flex shrink-0 items-start justify-between gap-3 border-b border-white/10 px-5 pt-5 pb-4">
         <div>

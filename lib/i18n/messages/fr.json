@@ -427,6 +427,16 @@
         "bilanHint": "Laisser vide pour basculer le {date}, lendemain de la dernière nuit.",
         "save": "Enregistrer les dates"
       }
+    },
+    "festival": {
+      "title": "Paramètres du festival",
+      "tabs": "Sections des paramètres",
+      "edition": "Édition",
+      "registrations": "Inscriptions",
+      "site": "Réglages du site",
+      "registrationsTitle": "Formulaires d'inscription {year}",
+      "registrationsHint": "Une adresse par département pour l'édition {year}. Laisser vide pour masquer le département sur la page publique.",
+      "registrationsScope": "Vous ne voyez que les départements qui vous sont confiés."
     }
   },
   "locale": {
