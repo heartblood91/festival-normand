@@ -5,6 +5,7 @@ import { DEPARTMENTS, departmentName } from "@/lib/festival/departments"
 import { Section } from "@/components/editorial/section"
 import { NormandyMap } from "@/components/editorial/normandy-map"
 import { HomeMap } from "@/components/home/editorial/home-map"
+import { hasMapboxToken } from "@/lib/map/token"
 
 type NormandySectionProps = {
   byDepartment: Record<string, number>
@@ -32,7 +33,7 @@ const NormandySection = async ({ byDepartment }: NormandySectionProps) => {
     >
       <div className="grid items-start gap-10 lg:grid-cols-[1fr_22rem]">
         {/* The drawn outline stays as a fallback when no Mapbox token is configured. */}
-        {process.env.NEXT_PUBLIC_MAPBOX_TOKEN ? (
+        {hasMapboxToken() ? (
           <HomeMap />
         ) : (
           <NormandyMap

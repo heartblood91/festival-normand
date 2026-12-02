@@ -95,6 +95,7 @@
     "playCarousel": "Reprendre le défilement automatique",
     "mapDescription": "Carte des événements du festival en Normandie.",
     "mapSrOnly": "Les mêmes événements existent en grille : bouton « Grille », au-dessus de la carte.",
+    "mapUnavailable": "La carte ne peut pas s'afficher pour le moment. Les adresses restent indiquées sur chaque page.",
     "noGpsEvents": "Aucun de ces événements n'a de position sur la carte.",
     "breadcrumb": "Fil d'Ariane",
     "newTab": "(nouvel onglet)",

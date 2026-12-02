@@ -1,6 +1,7 @@
 "use client"
 
 import dynamic from "next/dynamic"
+import { MapBoundary } from "@/components/editorial/map-boundary"
 import type { NeighbourEvent } from "@/lib/queries/events"
 
 const EventMap = dynamic(
@@ -24,6 +25,10 @@ type EventMapWrapperProps = {
   visitor?: { latitude: number; longitude: number } | null
 }
 
-const EventMapWrapper = (props: EventMapWrapperProps) => <EventMap {...props} />
+const EventMapWrapper = (props: EventMapWrapperProps) => (
+  <MapBoundary>
+    <EventMap {...props} />
+  </MapBoundary>
+)
 
 export { EventMapWrapper }

@@ -6,6 +6,7 @@ import { Grid3X3, Map } from "lucide-react"
 import { useRouter } from "@/lib/i18n/routing"
 import { cn } from "@/lib/utils"
 import { CHIP, CHIP_SELECTED } from "@/lib/ui/classes"
+import { hasMapboxToken } from "@/lib/map/token"
 
 const VIEWS = [
   { value: "grid", icon: Grid3X3 },
@@ -28,6 +29,9 @@ const ViewToggle = () => {
     const qs = params.toString()
     router.push(`/evenements${qs ? `?${qs}` : ""}`)
   }
+
+  // No token, no map: the grid is the only view.
+  if (!hasMapboxToken()) return null
 
   return (
     <div className="flex gap-2">

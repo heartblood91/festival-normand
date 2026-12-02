@@ -7,6 +7,7 @@ import { BUTTON_QUIET, BUTTON_SECONDARY } from "@/lib/ui/classes"
 import { distanceKm } from "@/lib/geo/distance"
 import { errorKeyForCode, requestPositionWithRetry, type GeoErrorKey } from "@/lib/geo/position"
 import { EventMapWrapper } from "@/components/event-detail/event-map-wrapper"
+import { hasMapboxToken } from "@/lib/map/token"
 import type { NeighbourEvent } from "@/lib/queries/events"
 
 type GettingThereProps = {
@@ -47,7 +48,9 @@ export const GettingThere = ({
   const locateRef = useRef<HTMLButtonElement>(null)
   const [state, setState] = useState<LocateState>({ status: "idle" })
   const { latitude, longitude } = venue
-  const hasMap = latitude !== null && longitude !== null
+  const located = latitude !== null && longitude !== null
+  // Without a Mapbox token the map is left out; the distance from "Me situer" still works.
+  const hasMap = located && hasMapboxToken()
 
   // The map rebuilds itself when labels change: a new object on each render would reset it.
   const labels = useMemo(
@@ -56,7 +59,7 @@ export const GettingThere = ({
   )
 
   const locate = async () => {
-    if (!hasMap || state.status === "locating") return
+    if (!located || state.status === "locating") return
     if (!("geolocation" in navigator)) {
       setState({ status: "error", key: "geoNotSupported" })
       return
@@ -139,7 +142,7 @@ export const GettingThere = ({
               <span className="sr-only"> {t("a11y.newTab")}</span>
             </a>
           ) : null}
-          {hasMap ? (
+          {located ? (
             <button
               ref={locateRef}
               type="button"
@@ -161,7 +164,7 @@ export const GettingThere = ({
             </button>
           ) : null}
         </div>
-        {hasMap ? (
+        {located ? (
           <>
             <p role="status" className="text-ed-bone text-ev-meta mt-3 min-h-6">
               {statusText}

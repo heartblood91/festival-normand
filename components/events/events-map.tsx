@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl"
 import mapboxgl from "mapbox-gl"
 import "mapbox-gl/dist/mapbox-gl.css"
 import { mapboxLocale } from "@/lib/map/mapbox-locale"
+import { mapboxToken } from "@/lib/map/token"
 import { MAP_COLORS } from "@/lib/map/colors"
 import { formatEventDate } from "@/lib/utils/format-date"
 import type { MapEventItem } from "@/lib/queries/events"
@@ -65,7 +66,7 @@ const EventsMap = ({
   const initMap = useCallback(() => {
     if (!mapContainer.current || mapRef.current) return
 
-    mapboxgl.accessToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ""
+    mapboxgl.accessToken = mapboxToken()
 
     const map = new mapboxgl.Map({
       container: mapContainer.current,

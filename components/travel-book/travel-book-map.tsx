@@ -3,6 +3,8 @@
 import dynamic from "next/dynamic"
 import { useTranslations } from "next-intl"
 import { isInNormandyBounds } from "@/lib/geo/normandy"
+import { hasMapboxToken } from "@/lib/map/token"
+import { MapBoundary } from "@/components/editorial/map-boundary"
 import type { TravelBookEvent } from "@/lib/queries/travel-book"
 
 const TravelBookMapCanvas = dynamic(
@@ -30,12 +32,14 @@ export const TravelBookMap = ({ stops }: { stops: TravelBookEvent[] }) => {
       latitude: latitude as number,
       longitude: longitude as number,
     }))
-  if (located.length === 0) return null
+  if (located.length === 0 || !hasMapboxToken()) return null
 
   // A canvas map does not print reliably: the printed page keeps the list only.
   return (
     <section aria-label={t("mapTitle")} className="print:hidden">
-      <TravelBookMapCanvas stops={located} />
+      <MapBoundary>
+        <TravelBookMapCanvas stops={located} />
+      </MapBoundary>
     </section>
   )
 }

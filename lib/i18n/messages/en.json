@@ -95,6 +95,7 @@
     "playCarousel": "Resume auto-scroll",
     "mapDescription": "Map of the festival events in Normandy.",
     "mapSrOnly": "The same events are available as a grid: \"Grid\" button, above the map.",
+    "mapUnavailable": "The map cannot be shown right now. Addresses are still given on each page.",
     "noGpsEvents": "None of these events has a map position.",
     "breadcrumb": "Breadcrumb",
     "newTab": "(new tab)",
