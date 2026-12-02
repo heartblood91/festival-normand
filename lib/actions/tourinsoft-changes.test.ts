@@ -77,7 +77,12 @@ describe("tourinsoft change actions", () => {
 
 describe("local editors", () => {
   it("cannot resolve another department's Tourinsoft change", async () => {
-    mockRequireRole.mockResolvedValue({ id: "u2", name: "Lou", role: "EDITOR", departments: ["ORNE"] })
+    mockRequireRole.mockResolvedValue({
+      id: "u2",
+      name: "Lou",
+      role: "EDITOR",
+      departments: ["ORNE"],
+    })
     mockPrisma.tourinsoftChange.count.mockResolvedValue(1)
     const result = await resolveTourinsoftChangesAction(["c-eure"], "accept")
     expect(result.success).toBe(false)

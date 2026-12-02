@@ -45,8 +45,10 @@ describe("getAiAvailability", () => {
     expect(mockRequireRole).toHaveBeenCalledWith("EDITOR")
   })
 
-  it("reports whether a provider is available and why not, without exposing secrets", async () => {
+  it("reports whether a provider is available, and why not only to admins", async () => {
     vi.stubEnv("AI_PROVIDER", "off")
+    expect(await getAiAvailability()).toEqual({ available: false, reason: null })
+    mockRequireRole.mockResolvedValueOnce({ id: "a", role: "ADMIN", departments: [] })
     expect(await getAiAvailability()).toEqual({
       available: false,
       reason: "IA désactivée par la configuration du serveur (AI_PROVIDER=off).",
@@ -75,10 +77,10 @@ describe("proposeAltText", () => {
     expect(mockChat).not.toHaveBeenCalled()
   })
 
-  it("says why when no AI provider is available", async () => {
+  it("says when no AI is available, without provider details", async () => {
     vi.stubEnv("AI_PROVIDER", "off")
     expect(await proposeAltText("https://cdn.example.org/a.jpg", "")).toEqual({
-      error: "IA désactivée par la configuration du serveur (AI_PROVIDER=off).",
+      error: "L'IA n'est pas disponible sur ce serveur.",
     })
   })
 

@@ -154,7 +154,9 @@ export const getQualityOverview = async (filters: QualityFilters) => {
 
 export const countOpenQualityIssues = async () => {
   const user = await requireRole("EDITOR")
-  return prisma.qualityIssue.count({ where: { dismissedAt: null, ...relatedEventScopeWhere(user) } })
+  return prisma.qualityIssue.count({
+    where: { dismissedAt: null, ...relatedEventScopeWhere(user) },
+  })
 }
 
 export type QualityOverview = Awaited<ReturnType<typeof getQualityOverview>>
@@ -420,7 +422,8 @@ export const generateMissingAlts = async (): Promise<QualityActionResult> => {
     if (!ai.enabled) {
       return {
         success: false,
-        message: `L'IA n'est pas disponible (${ai.reason ?? "non configurée"}) : les textes alternatifs manquants restent signalés.`,
+        message:
+          "L'IA n'est pas disponible sur ce serveur : les textes alternatifs manquants restent signalés.",
       }
     }
     if (altBatchRunning) {

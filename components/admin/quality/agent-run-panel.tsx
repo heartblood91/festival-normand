@@ -122,7 +122,7 @@ export const AgentRunPanel = ({
             : "Aucune fiche n'a de point à examiner."}
         </p>
         {aiConfigured ? (
-          <p className="text-muted-foreground text-xs">Modèle : {model}</p>
+          model && <p className="text-muted-foreground text-xs">Modèle : {model}</p>
         ) : (
           <p role="note" className="text-sm text-amber-200">
             {NO_AI_EXPLANATION}

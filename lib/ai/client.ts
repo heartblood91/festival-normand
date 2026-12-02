@@ -54,6 +54,9 @@ export const getAiStatus = (): AiStatus => {
 
 export const isAiConfigured = (): boolean => getAiStatus().enabled
 
+/** What editors read when there is no AI: the provider and its settings are admin matters. */
+export const AI_UNAVAILABLE = "L'IA n'est pas disponible sur ce serveur."
+
 export const getAiModel = (): string | null => getAiStatus().model
 
 /** What an editor reads when a call did not work. */
@@ -61,11 +64,11 @@ export const describeAiError = (error: unknown): string => {
   if (!(error instanceof AiError)) return "L'IA a renvoyé une erreur."
   switch (error.kind) {
     case "disabled":
-      return error.message
+      return AI_UNAVAILABLE
     case "unavailable":
       return "L'IA est momentanément indisponible (quota atteint ou service saturé). Réessayez plus tard."
     case "unsupported":
-      return "Le fournisseur IA de ce serveur ne lit pas encore les images."
+      return "L'IA de ce serveur ne lit pas encore les images."
     case "timeout":
       return "L'IA n'a pas répondu à temps."
     default:

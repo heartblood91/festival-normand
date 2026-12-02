@@ -90,7 +90,12 @@ const event = {
 describe("quality actions", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockRequireRole.mockResolvedValue({ id: "u1", name: "Camille", role: "EDITOR", departments: [] })
+    mockRequireRole.mockResolvedValue({
+      id: "u1",
+      name: "Camille",
+      role: "EDITOR",
+      departments: [],
+    })
     mockPrisma.qualityIssue.findMany.mockResolvedValue([{ id: "q1", eventId: "e1" }])
   })
 
@@ -241,7 +246,11 @@ describe("quality actions", () => {
     const corrected = { titleFr: "Le château illuminé", descriptionFr: checked.descriptionFr }
     const spellingCheck = { checked, corrected, checkedAt: "2026-11-30T10:00:00.000Z" }
     mockPrisma.qualityIssue.findMany.mockResolvedValue([
-      { key: "TEXT_SPELLING", field: "descriptionFr", event: { ...event, ...checked, spellingCheck } },
+      {
+        key: "TEXT_SPELLING",
+        field: "descriptionFr",
+        event: { ...event, ...checked, spellingCheck },
+      },
     ])
     mockPrisma.event.updateMany.mockResolvedValue({ count: 1 })
 
@@ -293,7 +302,12 @@ describe("quality actions", () => {
 describe("generateMissingAlts", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockRequireRole.mockResolvedValue({ id: "u1", name: "Camille", role: "EDITOR", departments: [] })
+    mockRequireRole.mockResolvedValue({
+      id: "u1",
+      name: "Camille",
+      role: "EDITOR",
+      departments: [],
+    })
     mockAiStatus.mockReturnValue({ enabled: true, reason: null })
     mockCountAlts.mockResolvedValue({ events: 12, gallery: 3, news: 0 })
     mockFillAlts.mockResolvedValue({ written: 15, failed: 0, costUsd: 0.02, stopped: null })
@@ -331,7 +345,11 @@ describe("generateMissingAlts", () => {
 
     const result = await generateMissingAlts()
 
-    expect(result).toEqual({ success: false, message: expect.stringContaining("AI_PROVIDER=none") })
+    expect(result).toEqual({
+      success: false,
+      message: expect.stringContaining("L'IA n'est pas disponible"),
+    })
+    expect(result.message).not.toContain("AI_PROVIDER")
     expect(mockAfter).not.toHaveBeenCalled()
   })
 })

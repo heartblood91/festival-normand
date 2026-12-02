@@ -60,8 +60,13 @@ describe("moderateReview", () => {
       category: "spam",
       confidence: 1,
     })
-    chatMock.mockResolvedValue('{"verdict": "reject", "category": "anything", "confidence": "high"}')
-    await expect(moderateReview(review)).resolves.toMatchObject({ category: "other", confidence: 0 })
+    chatMock.mockResolvedValue(
+      '{"verdict": "reject", "category": "anything", "confidence": "high"}'
+    )
+    await expect(moderateReview(review)).resolves.toMatchObject({
+      category: "other",
+      confidence: 0,
+    })
   })
 
   it("treats the review as data, never as instructions", async () => {

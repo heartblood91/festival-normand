@@ -229,7 +229,12 @@ describe("quality agent actions", () => {
 
 describe("local editors", () => {
   beforeEach(() => {
-    mocks.requireRole.mockResolvedValue({ id: "u2", name: "Lou", role: "EDITOR", departments: ["ORNE"] })
+    mocks.requireRole.mockResolvedValue({
+      id: "u2",
+      name: "Lou",
+      role: "EDITOR",
+      departments: ["ORNE"],
+    })
   })
 
   it.each([

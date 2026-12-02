@@ -62,10 +62,14 @@ const revalidateAdmin = (eventIds: string[] = []) => {
 const NO_KEY_MESSAGE =
   "L'IA n'est pas disponible sur ce serveur : seules les communes et codes postaux sont cherchés dans la liste officielle."
 
+/** Model names are provider details: only admins read them. */
+const modelFor = (user: AuthenticatedUser, model: string | null) =>
+  user.role === "ADMIN" ? model : null
+
 /** Whether the AI part can run, and with which model, for the panels' explanations. */
 export const getAgentSettings = async () => {
-  await requireRole("EDITOR")
-  return { aiConfigured: isAiConfigured(), model: getAiModel() ?? "" }
+  const user = await requireRole("EDITOR")
+  return { aiConfigured: isAiConfigured(), model: modelFor(user, getAiModel()) ?? "" }
 }
 
 export type AgentSettings = Awaited<ReturnType<typeof getAgentSettings>>
@@ -95,7 +99,9 @@ export const getEventProposals = async (eventId: string) => {
     where: { eventId, status: { in: ["PROPOSED", "NOT_FOUND"] }, ...relatedEventScopeWhere(user) },
     select: PROPOSAL_SELECT,
   })
-  return proposals.sort((a, b) => fieldOrder(a.field) - fieldOrder(b.field))
+  return proposals
+    .map((proposal) => ({ ...proposal, model: modelFor(user, proposal.model) }))
+    .sort((a, b) => fieldOrder(a.field) - fieldOrder(b.field))
 }
 
 export type EventProposal = Awaited<ReturnType<typeof getEventProposals>>[number]
@@ -229,7 +235,10 @@ const RUN_SELECT = {
   finishedAt: true,
 } satisfies Prisma.QualityAgentRunSelect
 
-const runView = (run: Prisma.QualityAgentRunGetPayload<{ select: typeof RUN_SELECT }>) => ({
+const runView = (
+  run: Prisma.QualityAgentRunGetPayload<{ select: typeof RUN_SELECT }>,
+  user: AuthenticatedUser
+) => ({
   id: run.id,
   status: run.status,
   /** A run whose process died (deploy, crash): it can be resumed. */
@@ -244,7 +253,7 @@ const runView = (run: Prisma.QualityAgentRunGetPayload<{ select: typeof RUN_SELE
   completionTokens: run.completionTokens,
   costUsd: run.costUsd,
   maxCostUsd: run.maxCostUsd,
-  model: run.model,
+  model: modelFor(user, run.model),
   lastError: run.lastError,
   startedByName: run.startedByName,
   startedAt: run.startedAt,
@@ -255,13 +264,13 @@ export type AgentRunView = ReturnType<typeof runView>
 
 /** The latest batch run, for the progress bar (polled while it runs). */
 export const getLatestAgentRun = async (): Promise<AgentRunView | null> => {
-  await requireRole("EDITOR")
+  const user = await requireRole("EDITOR")
   const run = await prisma.qualityAgentRun.findFirst({
     where: { batch: true },
     orderBy: { startedAt: "desc" },
     select: RUN_SELECT,
   })
-  return run ? runView(run) : null
+  return run ? runView(run, user) : null
 }
 
 export const cancelAgentRun = async (runId: string): Promise<AgentActionResult> => {

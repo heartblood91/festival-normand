@@ -221,7 +221,9 @@ test.describe("Content quality: fixes that wait for the editor", () => {
         "aria-current",
         "page"
       )
-      await expect(page.getByRole("region", { name: "Recherche par lot" })).toContainText(
+      // Model names are provider details, kept for admins.
+      await expect(page.getByRole("region", { name: "Recherche par lot" })).toBeVisible()
+      await expect(page.getByRole("region", { name: "Recherche par lot" })).not.toContainText(
         "Modèle :"
       )
       const item = page

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { requireRole } from "@/lib/rbac"
 import { actionErrorMessage, requireNational } from "@/lib/department-scope"
-import { getAiStatus, isAiConfigured } from "@/lib/ai/client"
+import { AI_UNAVAILABLE, isAiConfigured } from "@/lib/ai/client"
 import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
 import { correctPendingTexts } from "@/lib/tourinsoft/text-correction"
 
@@ -25,7 +25,7 @@ export const correctImportedTextsBatch = async (): Promise<TextCorrectionActionR
     if (!isAiConfigured()) {
       return {
         success: false,
-        message: getAiStatus().reason ?? "IA indisponible.",
+        message: AI_UNAVAILABLE,
       }
     }
 

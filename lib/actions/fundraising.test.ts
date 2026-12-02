@@ -127,7 +127,12 @@ describe("fundraising suggestion actions", () => {
 
 describe("local editors", () => {
   it("cannot attach or dismiss another department's collect", async () => {
-    mockRequireRole.mockResolvedValue({ id: "u2", name: "Lou", role: "EDITOR", departments: ["ORNE"] })
+    mockRequireRole.mockResolvedValue({
+      id: "u2",
+      name: "Lou",
+      role: "EDITOR",
+      departments: ["ORNE"],
+    })
     mockPrisma.fundraisingSuggestion.count.mockResolvedValue(1)
     expect((await attachFundraisingSuggestion("s1")).success).toBe(false)
     expect((await dismissFundraisingSuggestion("s1")).success).toBe(false)

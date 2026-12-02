@@ -82,5 +82,11 @@ export const moderateReview = async (
       : verdict === "reject"
         ? "other"
         : null
-  return { verdict, reason, confidence: confidenceOf(parsed.confidence), category, model: usage.model }
+  return {
+    verdict,
+    reason,
+    confidence: confidenceOf(parsed.confidence),
+    category,
+    model: usage.model,
+  }
 }

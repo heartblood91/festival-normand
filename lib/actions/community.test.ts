@@ -177,7 +177,12 @@ describe("community actions", () => {
 
 describe("local editors", () => {
   beforeEach(() => {
-    mockRequireRole.mockResolvedValue({ id: "u2", name: "Lou", role: "EDITOR", departments: ["ORNE"] })
+    mockRequireRole.mockResolvedValue({
+      id: "u2",
+      name: "Lou",
+      role: "EDITOR",
+      departments: ["ORNE"],
+    })
   })
 
   it("cannot change another department's social links or associations", async () => {
