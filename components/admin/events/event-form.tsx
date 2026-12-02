@@ -495,7 +495,11 @@ export const EventForm = ({
                       Description *
                     </Label>
                     <div id="event-description-fr">
-                      <TiptapEditor content={descriptionFr} onChange={setDescriptionFr} />
+                      <TiptapEditor
+                        content={descriptionFr}
+                        onChange={setDescriptionFr}
+                        label="Description en français"
+                      />
                     </div>
                     {errors.descriptionFr && (
                       <p id="descriptionFr-error" className="mt-1 text-sm text-red-400">
@@ -529,7 +533,11 @@ export const EventForm = ({
                     <Label htmlFor="descriptionEn" className="text-muted-foreground mb-2 block">
                       Description
                     </Label>
-                    <TiptapEditor content={descriptionEn} onChange={setDescriptionEn} />
+                    <TiptapEditor
+                      content={descriptionEn}
+                      onChange={setDescriptionEn}
+                      label="Description en anglais"
+                    />
                     {errors.descriptionEn && (
                       <p id="descriptionEn-error" className="mt-1 text-sm text-red-400">
                         {errors.descriptionEn[0]}
