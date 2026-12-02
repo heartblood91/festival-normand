@@ -51,6 +51,7 @@ describe("auth account creation", () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.stubEnv("RESEND_API_KEY", "re_test_key")
+    prismaMock.verification.create.mockImplementation(async ({ data }) => ({ id: "v1", ...data }))
   })
 
   it("refuses public sign-up: accounts only come from invitations", async () => {
