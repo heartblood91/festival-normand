@@ -12,5 +12,16 @@ export const withClientIp =
     headers.delete(CLIENT_IP_HEADER)
     const ip = proxiedClientIp(request.headers)
     if (ip) headers.set(CLIENT_IP_HEADER, ip)
-    return handler(new Request(request, { headers }))
+    // Rebuilt from its parts: on Node 24, `new Request(request)` throws on Next's request
+    // ("Cannot read private member #state"), which turned every auth call into a 500.
+    const hasBody = request.method !== "GET" && request.method !== "HEAD"
+    return handler(
+      new Request(request.url, {
+        method: request.method,
+        headers,
+        body: hasBody ? request.body : null,
+        signal: request.signal,
+        ...(hasBody ? { duplex: "half" } : {}),
+      } as RequestInit),
+    )
   }
