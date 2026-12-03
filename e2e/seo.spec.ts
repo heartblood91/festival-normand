@@ -41,6 +41,23 @@ test.describe("SEO: Robots.txt", () => {
     expect(content).toContain("Disallow: /admin/")
     expect(content).toContain("Sitemap:")
   })
+
+  test("llms.txt lists only upcoming events, with readable labels", async ({ request }) => {
+    const response = await request.get("/llms.txt")
+    expect(response.status()).toBe(200)
+    expect(response.headers()["content-type"]).toContain("text/plain")
+
+    const content = await response.text()
+    expect(content).toMatch(/^# Pierres en Lumières\n/)
+    expect(content).toContain("/fr/evenements")
+    expect(content).not.toMatch(/— (ILLUMINATIONS|EXPOSITIONS|ANIMATIONS|VISITES)$/m)
+
+    const upcoming = content.split("## Prochains événements")[1]?.split("## ")[0] ?? ""
+    const year = new Date().getFullYear()
+    for (const [, eventYear] of upcoming.matchAll(/ — \d{1,2} \S+ (\d{4}) — /g)) {
+      expect(Number(eventYear)).toBeGreaterThanOrEqual(year)
+    }
+  })
 })
 
 test.describe("SEO: Meta tags", () => {

@@ -4,6 +4,7 @@ import { publicEventWhere } from "@/lib/queries/visibility"
 import { getCurrentEdition } from "@/lib/queries/edition"
 import { editionDateRange } from "@/lib/festival/edition"
 import { isIndexable } from "@/lib/seo/indexing"
+import { CATEGORY_OPTIONS, DEPARTMENT_OPTIONS } from "@/lib/schemas/event"
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://pierresenlumieres.fr"
 const EXCERPT_LENGTH = 300
@@ -20,6 +21,12 @@ const excerpt = (html: string | null): string => {
   return text.length > EXCERPT_LENGTH ? `${text.slice(0, EXCERPT_LENGTH)}...` : text
 }
 
+const departmentLabel = (value: string) =>
+  DEPARTMENT_OPTIONS.find((option) => option.value === value)?.label ?? value
+
+const categoryLabel = (value: string) =>
+  CATEGORY_OPTIONS.find((option) => option.value === value)?.label ?? value
+
 const formatDate = (date: Date) =>
   date.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })
 
@@ -28,8 +35,12 @@ export const GET = async () => {
     return new NextResponse("Not available in preview/staging.", { status: 404 })
   }
 
-  const eventWhere = await publicEventWhere().catch(() => ({ published: true }))
-  const [featuredEvents, upcomingEvents, news, pages] = await Promise.all([
+  const baseWhere = await publicEventWhere().catch(() => ({ published: true }))
+  // Past editions stay published as archives: only list what is still to come.
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const eventWhere = { ...baseWhere, dateStart: { gte: today } }
+  const [featuredEvents, upcomingEvents, upcomingCount, news, pages] = await Promise.all([
     prisma.event
       .findMany({
         where: { ...eventWhere, featured: true },
@@ -61,6 +72,7 @@ export const GET = async () => {
         take: 20,
       })
       .catch(() => []),
+    prisma.event.count({ where: eventWhere }).catch(() => 0),
     prisma.news
       .findMany({
         where: { published: true },
@@ -76,14 +88,6 @@ export const GET = async () => {
       .catch(() => []),
   ])
 
-  const departmentLabels: Record<string, string> = {
-    CALVADOS: "Calvados",
-    EURE: "Eure",
-    MANCHE: "Manche",
-    ORNE: "Orne",
-    SEINE_MARITIME: "Seine-Maritime",
-  }
-
   const edition = await getCurrentEdition()
   const lines = [
     "# Pierres en Lumières",
@@ -97,7 +101,7 @@ export const GET = async () => {
     "## Pages",
     "",
     `- [Accueil](${SITE_URL}/fr): Découvrez le festival Pierres en Lumières`,
-    `- [Événements](${SITE_URL}/fr/evenements): ${upcomingEvents.length} événements à travers la Normandie`,
+    `- [Événements](${SITE_URL}/fr/evenements): ${upcomingCount} événements à venir à travers la Normandie`,
     `- [Actualités](${SITE_URL}/fr/actualites): Les dernières nouvelles du festival`,
     `- [Le Festival](${SITE_URL}/fr/festival): Pierres en Lumières, un festival unique`,
     `- [Contact](${SITE_URL}/fr/contact): Contacter l'équipe du festival`,
@@ -108,7 +112,7 @@ export const GET = async () => {
     "",
     ...(featuredEvents.length > 0
       ? featuredEvents.flatMap((e) => [
-          `- [${e.titleFr}](${SITE_URL}/fr/evenement/${e.slug}): ${e.city ? `${e.city}, ` : ""}${departmentLabels[e.department] || e.department} — ${formatDate(e.dateStart)}`,
+          `- [${e.titleFr}](${SITE_URL}/fr/evenement/${e.slug}): ${e.city ? `${e.city}, ` : ""}${departmentLabel(e.department)} — ${formatDate(e.dateStart)}`,
           `  ${excerpt(e.descriptionFr)}`,
         ])
       : ["- Aucun événement à la une"]),
@@ -118,7 +122,7 @@ export const GET = async () => {
     ...(upcomingEvents.length > 0
       ? upcomingEvents.map(
           (e) =>
-            `- [${e.titleFr}](${SITE_URL}/fr/evenement/${e.slug}): ${e.city ? `${e.city}, ` : ""}${departmentLabels[e.department] || e.department} — ${formatDate(e.dateStart)} — ${e.category}`
+            `- [${e.titleFr}](${SITE_URL}/fr/evenement/${e.slug}): ${e.city ? `${e.city}, ` : ""}${departmentLabel(e.department)} — ${formatDate(e.dateStart)} — ${categoryLabel(e.category)}`
         )
       : ["- Aucun événement à venir"]),
     "",
