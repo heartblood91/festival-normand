@@ -11,7 +11,10 @@ const mockOpenRouterURL = `http://127.0.0.1:${MOCK_OPENROUTER_PORT}`
 const mockLegacyURL = `http://127.0.0.1:${MOCK_LEGACY_PORT}`
 
 // Set on the config process, so the workers and the servers below inherit them.
+// The base URL also lets the sync helper read the seed photos the feed mocks point to.
 Object.assign(process.env, {
+  BETTER_AUTH_URL: baseURL,
+  NEXT_PUBLIC_BASE_URL: baseURL,
   AI_PROVIDER: "openrouter",
   OPENROUTER_API_KEY: "e2e-mock",
   OPENROUTER_BASE_URL: mockOpenRouterURL,
@@ -69,7 +72,7 @@ export default defineConfig({
             command: appCommand,
             url: baseURL,
             // SITE_INDEXING: the specs check the production robots.txt and sitemap.
-            env: { BETTER_AUTH_URL: baseURL, NEXT_PUBLIC_BASE_URL: baseURL, SITE_INDEXING: "on" },
+            env: { SITE_INDEXING: "on" },
             reuseExistingServer: !process.env.CI,
             timeout: 180_000,
           },
