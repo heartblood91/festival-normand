@@ -1,0 +1,155 @@
+"use client"
+
+import { useState } from "react"
+import { useRouter } from "next/navigation"
+import { toast } from "sonner"
+import { Check, RefreshCw, UserCheck } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { ChangeDiff } from "@/components/admin/tourinsoft/change-diff"
+import {
+  resolveTourinsoftChangesAction,
+  type EventTourinsoftChange,
+} from "@/lib/actions/tourinsoft-changes"
+import type { ChangeDecision } from "@/lib/tourinsoft/changes"
+import { changeFieldLabel } from "@/lib/tourinsoft/change-display"
+
+type TourinsoftChangesPanelProps = {
+  changes: EventTourinsoftChange[]
+  /** Unsaved form edits: resolving reloads the form, so they must be saved first. */
+  dirty: boolean
+}
+
+const dateFormat = new Intl.DateTimeFormat("fr-FR", {
+  dateStyle: "long",
+  timeZone: "Europe/Paris",
+})
+
+/** Pending Tourinsoft values on fields the editor owns: accept or keep each one. */
+export const TourinsoftChangesPanel = ({ changes, dirty }: TourinsoftChangesPanelProps) => {
+  const router = useRouter()
+  const [busy, setBusy] = useState(false)
+
+  const resolve = async (ids: string[], decision: ChangeDecision) => {
+    setBusy(true)
+    try {
+      const result = await resolveTourinsoftChangesAction(ids, decision)
+      if (result.success) {
+        toast.success(result.message)
+        router.refresh()
+      } else {
+        toast.error(result.message)
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const disabled = busy || dirty
+  const allIds = changes.map((change) => change.id)
+
+  return (
+    <section
+      id="modifications-tourinsoft"
+      aria-labelledby="tourinsoft-changes-heading"
+      className="space-y-4 rounded-xl border border-violet-500/40 bg-violet-500/5 p-4 md:p-6"
+    >
+      <div className="space-y-1">
+        <h2
+          id="tourinsoft-changes-heading"
+          className="flex items-center gap-2 font-serif text-lg font-semibold text-white"
+        >
+          <RefreshCw className="size-4 text-violet-300" aria-hidden="true" />
+          Modifications Tourinsoft à valider ({changes.length})
+        </h2>
+        <p className="text-sm text-violet-100">
+          Tourinsoft a changé ces champs depuis qu&apos;un éditeur est intervenu sur la fiche. La
+          synchronisation ne remplace pas la version en ligne : choisissez celle qui doit
+          l&apos;être.
+        </p>
+        {dirty && (
+          <p role="status" className="text-sm font-medium text-amber-300">
+            Enregistrez d&apos;abord vos modifications du formulaire : choisir une version recharge
+            la fiche.
+          </p>
+        )}
+      </div>
+
+      {changes.length > 1 && (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="min-h-11"
+            disabled={disabled}
+            onClick={() => resolve(allIds, "accept")}
+          >
+            Tout accepter ({changes.length})
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="min-h-11"
+            disabled={disabled}
+            onClick={() => resolve(allIds, "keep")}
+          >
+            Tout garder
+          </Button>
+        </div>
+      )}
+
+      <ul className="space-y-3">
+        {changes.map((change) => {
+          const label = changeFieldLabel(change.field)
+          return (
+            <li
+              key={change.id}
+              className="space-y-3 rounded-lg border border-white/10 bg-[#0f172a]/60 p-3"
+            >
+              <div>
+                <h3 className="text-sm font-semibold text-white">
+                  Tourinsoft a modifié ce champ : {label}
+                </h3>
+                <p className="text-muted-foreground text-xs">
+                  Détecté le {dateFormat.format(new Date(change.detectedAt))}
+                </p>
+              </div>
+              <ChangeDiff
+                field={change.field}
+                previousValue={change.previousValue}
+                editorValue={change.editorValue}
+                upstreamValue={change.upstreamValue}
+              />
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  className="min-h-11"
+                  disabled={disabled}
+                  onClick={() => resolve([change.id], "accept")}
+                >
+                  <Check className="mr-2 size-4" aria-hidden="true" />
+                  Accepter la version Tourinsoft
+                  <span className="sr-only"> ({label})</span>
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="min-h-11"
+                  disabled={disabled}
+                  onClick={() => resolve([change.id], "keep")}
+                >
+                  <UserCheck className="mr-2 size-4" aria-hidden="true" />
+                  Garder la version de l&apos;éditeur
+                  <span className="sr-only"> ({label})</span>
+                </Button>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}

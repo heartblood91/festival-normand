@@ -4,6 +4,7 @@ import { useState } from "react"
 import { useSearchParams } from "next/navigation"
 import { toast } from "sonner"
 import { authClient } from "@/lib/auth-client"
+import { safeCallbackUrl } from "@/lib/utils/safe-callback"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -14,7 +15,7 @@ export const TwoFactorVerifyForm = () => {
   const [code, setCode] = useState("")
   const [loading, setLoading] = useState(false)
   const searchParams = useSearchParams()
-  const callbackUrl = searchParams.get("callbackUrl") || "/admin"
+  const callbackUrl = safeCallbackUrl(searchParams.get("callbackUrl"))
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()

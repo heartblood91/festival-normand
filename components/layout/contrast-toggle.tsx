@@ -7,7 +7,12 @@ import { cn } from "@/lib/utils"
 
 const STORAGE_KEY = "pel-high-contrast"
 
-const ContrastToggle = () => {
+type ContrastToggleProps = {
+  /** Icon-only, 44px square: the header bar from lg. The name stays "Contraste". */
+  compact?: boolean
+}
+
+const ContrastToggle = ({ compact = false }: ContrastToggleProps) => {
   const t = useTranslations("a11y")
   const [highContrast, setHighContrast] = useState(false)
 
@@ -31,15 +36,15 @@ const ContrastToggle = () => {
       type="button"
       onClick={toggle}
       className={cn(
-        "focus-visible:ring-primary/50 inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
-        highContrast
-          ? "bg-primary text-primary-foreground"
-          : "text-muted-foreground hover:text-foreground border border-white/10 hover:bg-white/5"
+        "hover:text-primary text-ev-label inline-flex items-center font-sans font-medium transition-colors",
+        compact ? "size-11 justify-center" : "min-h-10 gap-2",
+        highContrast ? "text-primary" : compact ? "text-foreground" : "text-ed-bone"
       )}
       aria-pressed={highContrast}
+      title={compact ? t("contrast") : undefined}
     >
-      <Eye className="size-3.5" aria-hidden="true" />
-      <span>{t("contrast")}</span>
+      <Eye className={compact ? "size-5" : "size-4"} aria-hidden="true" />
+      <span className={compact ? "sr-only" : undefined}>{t("contrast")}</span>
     </button>
   )
 }

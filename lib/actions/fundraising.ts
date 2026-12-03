@@ -2,7 +2,14 @@
 
 import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
 import { prisma } from "@/lib/prisma"
-import { requireRole } from "@/lib/rbac"
+import { markHumanAction } from "@/lib/tourinsoft/changes"
+import { requireRole, type AuthenticatedUser } from "@/lib/rbac"
+import {
+  isOutOfScope,
+  OUT_OF_SCOPE_MESSAGE,
+  relatedEventScopeWhere,
+  requireRowsInScope,
+} from "@/lib/department-scope"
 import { isFundraisingImageUrl, isFundraisingUrl } from "@/lib/fundraising/fondation"
 
 export type FundraisingFields = { url: string; title: string; image: string | null }
@@ -14,10 +21,10 @@ export type FundraisingActionResult = {
 }
 
 export const getFundraisingSuggestions = async (eventId: string) => {
-  await requireRole("EDITOR")
+  const user = await requireRole("EDITOR")
   // "commune" sorts before "distance": same-town collects come first.
   return prisma.fundraisingSuggestion.findMany({
-    where: { eventId, status: { not: "REJECTED" } },
+    where: { eventId, status: { not: "REJECTED" }, ...relatedEventScopeWhere(user) },
     orderBy: [{ reason: "asc" }, { distanceKm: { sort: "asc", nulls: "last" } }],
     select: {
       id: true,
@@ -37,9 +44,15 @@ export type FundraisingSuggestionItem = Awaited<
   ReturnType<typeof getFundraisingSuggestions>
 >[number]
 
+const requireSuggestionInScope = (user: AuthenticatedUser, id: string) =>
+  requireRowsInScope(user, (outside) =>
+    prisma.fundraisingSuggestion.count({ where: { id, event: outside } })
+  )
+
 export const attachFundraisingSuggestion = async (id: string): Promise<FundraisingActionResult> => {
   try {
-    await requireRole("EDITOR")
+    const user = await requireRole("EDITOR")
+    await requireSuggestionInScope(user, id)
     const suggestion = await prisma.fundraisingSuggestion.findUnique({
       where: { id },
       select: {
@@ -78,11 +91,13 @@ export const attachFundraisingSuggestion = async (id: string): Promise<Fundraisi
         data: { status: "ACCEPTED" },
       }),
     ])
+    await markHumanAction(suggestion.eventId)
     expirePublicData("events")
     revalidatePublic(`/evenement/${suggestion.event.slug}`, "/evenements")
 
     return { success: true, message: "Collecte associée à l'événement.", fundraising }
-  } catch {
+  } catch (error) {
+    if (isOutOfScope(error)) return { success: false, message: OUT_OF_SCOPE_MESSAGE }
     return { success: false, message: "Une erreur est survenue lors de l'association." }
   }
 }
@@ -91,10 +106,12 @@ export const dismissFundraisingSuggestion = async (
   id: string
 ): Promise<FundraisingActionResult> => {
   try {
-    await requireRole("EDITOR")
+    const user = await requireRole("EDITOR")
+    await requireSuggestionInScope(user, id)
     await prisma.fundraisingSuggestion.update({ where: { id }, data: { status: "REJECTED" } })
     return { success: true, message: "Suggestion ignorée." }
-  } catch {
+  } catch (error) {
+    if (isOutOfScope(error)) return { success: false, message: OUT_OF_SCOPE_MESSAGE }
     return { success: false, message: "Une erreur est survenue." }
   }
 }

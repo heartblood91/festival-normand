@@ -1,7 +1,9 @@
 "use client"
 
 import { useSearchParams } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { Link } from "@/lib/i18n/routing"
+import { BUTTON_QUIET } from "@/lib/ui/classes"
 import { cn } from "@/lib/utils"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 
@@ -10,7 +12,11 @@ type PaginationProps = {
   totalPages: number
 }
 
+const NUMBER_CLASS =
+  "text-ed-bone hover:text-primary text-ev-button inline-flex size-11 items-center justify-center font-sans font-medium tabular-nums transition-colors"
+
 const Pagination = ({ currentPage, totalPages }: PaginationProps) => {
+  const t = useTranslations("pagination")
   const searchParams = useSearchParams()
 
   if (totalPages <= 1) return null
@@ -29,45 +35,32 @@ const Pagination = ({ currentPage, totalPages }: PaginationProps) => {
   const pages = generatePageNumbers(currentPage, totalPages)
 
   return (
-    <nav aria-label="Pagination des événements" className="flex justify-center">
-      <ul className="flex items-center gap-1.5">
-        <li>
-          {currentPage > 1 ? (
-            <Link
-              href={buildHref(currentPage - 1)}
-              className="text-muted-foreground hover:text-foreground focus-visible:ring-primary/50 flex size-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:outline-none md:size-11"
-              aria-label="Page précédente"
-            >
-              <ChevronLeft className="size-4" />
+    <nav aria-label={t("label")} className="flex justify-center">
+      <ul className="flex flex-wrap items-center gap-1">
+        {currentPage > 1 ? (
+          <li>
+            <Link href={buildHref(currentPage - 1)} className={BUTTON_QUIET}>
+              <ChevronLeft className="size-4" aria-hidden="true" />
+              <span className="sr-only sm:not-sr-only">{t("previous")}</span>
             </Link>
-          ) : (
-            <span
-              className="text-muted-foreground/30 flex size-10 items-center justify-center rounded-lg border border-white/5 md:size-11"
-              aria-disabled="true"
-            >
-              <ChevronLeft className="size-4" />
-            </span>
-          )}
-        </li>
+          </li>
+        ) : null}
 
         {pages.map((p, i) =>
           p === "..." ? (
-            <li key={`ellipsis-${i}`}>
-              <span className="text-muted-foreground flex size-10 items-center justify-center md:size-11">
-                …
-              </span>
+            <li key={`ellipsis-${i}`} aria-hidden="true" className={NUMBER_CLASS}>
+              …
             </li>
           ) : (
             <li key={p}>
               <Link
-                href={buildHref(p as number)}
+                href={buildHref(p)}
                 className={cn(
-                  "focus-visible:ring-primary/50 flex size-10 items-center justify-center rounded-lg border text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none md:size-11",
-                  p === currentPage
-                    ? "border-primary/30 bg-primary/10 text-primary"
-                    : "text-muted-foreground hover:text-foreground border-white/10 bg-white/5 hover:bg-white/10"
+                  NUMBER_CLASS,
+                  p === currentPage &&
+                    "text-foreground decoration-primary underline decoration-2 underline-offset-8"
                 )}
-                aria-label={`Page ${p}`}
+                aria-label={t("page", { page: p })}
                 aria-current={p === currentPage ? "page" : undefined}
               >
                 {p}
@@ -76,24 +69,14 @@ const Pagination = ({ currentPage, totalPages }: PaginationProps) => {
           )
         )}
 
-        <li>
-          {currentPage < totalPages ? (
-            <Link
-              href={buildHref(currentPage + 1)}
-              className="text-muted-foreground hover:text-foreground focus-visible:ring-primary/50 flex size-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:outline-none md:size-11"
-              aria-label="Page suivante"
-            >
-              <ChevronRight className="size-4" />
+        {currentPage < totalPages ? (
+          <li>
+            <Link href={buildHref(currentPage + 1)} className={BUTTON_QUIET}>
+              <span className="sr-only sm:not-sr-only">{t("next")}</span>
+              <ChevronRight className="size-4" aria-hidden="true" />
             </Link>
-          ) : (
-            <span
-              className="text-muted-foreground/30 flex size-10 items-center justify-center rounded-lg border border-white/5 md:size-11"
-              aria-disabled="true"
-            >
-              <ChevronRight className="size-4" />
-            </span>
-          )}
-        </li>
+          </li>
+        ) : null}
       </ul>
     </nav>
   )

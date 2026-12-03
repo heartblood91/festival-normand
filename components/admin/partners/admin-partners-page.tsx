@@ -213,6 +213,10 @@ export const AdminPartnersPage = ({ partners: initialPartners }: AdminPartnersPa
       {partners.length === 0 ? (
         <div className="rounded-xl border border-white/10 bg-white/5 p-12 text-center">
           <p className="text-muted-foreground">Aucun partenaire pour le moment.</p>
+          <p className="text-muted-foreground mt-2 text-sm">
+            Ajoutez les partenaires du festival avec « Nouveau partenaire » : leur logo apparaît sur
+            le site.
+          </p>
         </div>
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>

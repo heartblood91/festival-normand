@@ -58,7 +58,7 @@ test.describe("Festival page", () => {
 
     const festivalLink = page
       .getByLabel("Navigation principale")
-      .getByRole("link", { name: "Le Festival" })
+      .getByRole("link", { name: "Le festival" })
     await festivalLink.click()
 
     await expect(page).toHaveURL(/\/festival/)

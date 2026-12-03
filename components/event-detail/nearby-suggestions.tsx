@@ -1,52 +1,57 @@
 import { getTranslations } from "next-intl/server"
 import { Link } from "@/lib/i18n/routing"
+import { HEADING_3 } from "@/lib/ui/classes"
 import { formatEventDateRange } from "@/lib/utils/format-date"
 import { NEARBY_SUGGESTION_RADIUS_KM } from "@/lib/events/nearby"
+import { FavoriteButton } from "@/components/travel-book/favorite-button"
 import type { NeighbourEvent } from "@/lib/queries/events"
 
 type NearbySuggestionsProps = {
   items: NeighbourEvent[]
   sameDay: boolean
+  /** False when the map is left out: the numbers then refer to nothing. */
+  withMap: boolean
   locale: string
 }
 
 // Readable counterpart of the map: same numbers as the map markers.
-const NearbySuggestions = async ({ items, sameDay, locale }: NearbySuggestionsProps) => {
+const NearbySuggestions = async ({ items, sameDay, withMap, locale }: NearbySuggestionsProps) => {
   const t = await getTranslations()
 
   if (items.length === 0) return null
 
   return (
-    <section aria-labelledby="nearby-heading" className="mt-6">
-      <h3
-        id="nearby-heading"
-        className="text-foreground font-display text-xl font-normal italic md:text-2xl"
-      >
+    <section aria-labelledby="nearby-heading" className="mt-10">
+      <h3 id="nearby-heading" className={HEADING_3}>
         {t(sameDay ? "events.nearbySameDay" : "events.nearbyClosest")}
       </h3>
-      <p className="text-ed-mute mt-1 font-sans text-xs">
+      <p className="text-ed-mute text-ev-meta mt-1">
         {t(sameDay ? "events.nearbySameDayHint" : "events.nearbyClosestHint", {
           radius: NEARBY_SUGGESTION_RADIUS_KM,
         })}
+        {withMap ? ` ${t("events.nearbyMapHint")}` : null}
       </p>
-      <ol className="mt-4 flex flex-col">
+      <ol className="mt-4">
         {items.map((item, index) => (
-          <li key={item.slug} className="border-primary/15 border-t first:border-t-0">
+          <li
+            key={item.slug}
+            className="border-primary/15 flex items-center gap-3 border-t py-2 first:border-t-0"
+          >
             <Link
               href={`/evenement/${item.slug}`}
-              className="group hover:bg-primary/5 focus-visible:ring-primary/50 flex min-h-11 items-start gap-3 py-3 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              className="hover:text-primary group flex min-h-11 min-w-0 flex-1 items-start gap-3 py-1"
             >
               <span
-                className="border-primary text-primary mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full border font-mono text-xs"
                 aria-hidden="true"
+                className="border-primary/60 text-primary mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full border font-mono text-[0.8125rem]"
               >
                 {index + 1}
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="text-foreground group-hover:text-primary block font-serif text-base leading-snug break-words transition-colors">
+              <span className="min-w-0">
+                <span className="text-foreground group-hover:text-primary block text-base leading-snug font-medium break-words">
                   {item.title}
                 </span>
-                <span className="text-ed-mute mt-0.5 block font-sans text-xs">
+                <span className="text-ed-mute text-ev-meta block">
                   {item.city} · {t("events.distanceKm", { distance: item.distanceKm })}
                   {item.dateStart
                     ? ` · ${formatEventDateRange(item.dateStart, item.dateEnd, locale)}`
@@ -54,6 +59,7 @@ const NearbySuggestions = async ({ items, sameDay, locale }: NearbySuggestionsPr
                 </span>
               </span>
             </Link>
+            <FavoriteButton eventId={item.id} title={item.title} dateStart={item.dateStart} />
           </li>
         ))}
       </ol>

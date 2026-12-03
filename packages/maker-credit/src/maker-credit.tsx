@@ -14,6 +14,8 @@ export type MakerCreditProps = {
   /** Sentence start, e.g. "Site built by" for English pages */
   prefix?: string
   theme?: MakerCreditTheme
+  /** Text size in pixels */
+  fontSize?: number
   className?: string
 }
 
@@ -43,6 +45,7 @@ export const MakerCredit = ({
   links = [],
   prefix = "Site développé par",
   theme = "dark",
+  fontSize = 12,
   className,
 }: MakerCreditProps) => {
   const colors = typeof theme === "string" ? THEMES[theme] : theme
@@ -56,7 +59,7 @@ export const MakerCredit = ({
   return (
     <p
       className={className}
-      style={{ color: colors.text, fontSize: "12px", lineHeight: 1.6, margin: 0 }}
+      style={{ color: colors.text, fontSize: `${fontSize}px`, lineHeight: 1.6, margin: 0 }}
     >
       {prefix}{" "}
       {isHttpUrl(url) ? (

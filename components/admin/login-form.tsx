@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label"
 import { PasswordInput } from "@/components/ui/password-input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { authClient } from "@/lib/auth-client"
+import { safeCallbackUrl } from "@/lib/utils/safe-callback"
 
 type LoginFormProps = {
   emailEnabled: boolean
@@ -23,7 +24,7 @@ export const LoginForm = ({ emailEnabled }: LoginFormProps) => {
   const [isSent, setIsSent] = useState(false)
   const [mode, setMode] = useState<"password" | "magic-link">("password")
   const searchParams = useSearchParams()
-  const callbackUrl = searchParams.get("callbackUrl") || "/admin"
+  const callbackUrl = safeCallbackUrl(searchParams.get("callbackUrl"))
 
   const handlePasswordLogin = async (e: React.FormEvent) => {
     e.preventDefault()

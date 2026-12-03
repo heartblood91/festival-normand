@@ -30,6 +30,7 @@ import { MakerCredit } from "@cedric-freret/maker-credit"
 | `links`     | `{ label, href }[]` (http/https only)     | `[]`                   |
 | `prefix`    | `string`                                  | `"Site développé par"` |
 | `theme`     | `"dark" \| "light" \| { text, accent }`   | `"dark"`               |
+| `fontSize`  | `number`                                  | `12`                   |
 | `className` | `string`                                  | —                      |
 
 Links that are not plain http(s) URLs are dropped. Tests:

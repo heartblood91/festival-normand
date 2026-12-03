@@ -14,6 +14,14 @@ enum Department {
   SEINE_MARITIME
 }
 
+/// UNKNOWN shows "Non communiqué": an empty price is never read as free.
+/// Used twice on Event: the general ("Tout public") price and the children's price.
+enum PricingType {
+  UNKNOWN
+  FREE
+  PAID
+}
+
 enum Category {
   ILLUMINATIONS
   EXPOSITIONS
@@ -22,64 +30,95 @@ enum Category {
 }
 
 model Event {
-  id                     String                  @id @default(cuid())
-  titleFr                String                  @map("title_fr")
-  titleEn                String?                 @map("title_en")
-  slug                   String                  @unique
-  descriptionFr          String                  @map("description_fr") @db.Text
-  descriptionEn          String?                 @map("description_en") @db.Text
-  location               String
-  city                   String
-  postalCode             String                  @map("postal_code")
-  department             Department
-  category               Category
-  dateStart              DateTime                @map("date_start")
-  dateEnd                DateTime?               @map("date_end")
-  timeStart              String?                 @map("time_start")
-  timeEnd                String?                 @map("time_end")
-  pricingFr              String?                 @map("pricing_fr")
-  pricingEn              String?                 @map("pricing_en")
-  organizer              String?
-  email                  String?
-  phone                  String?
-  website                String?
-  latitude               Float?
-  longitude              Float?
-  coverImage             String?                 @map("cover_image")
+  id                             String                  @id @default(cuid())
+  titleFr                        String                  @map("title_fr")
+  titleEn                        String?                 @map("title_en")
+  slug                           String                  @unique
+  descriptionFr                  String                  @map("description_fr") @db.Text
+  descriptionEn                  String?                 @map("description_en") @db.Text
+  location                       String
+  city                           String
+  postalCode                     String                  @map("postal_code")
+  department                     Department
+  category                       Category
+  dateStart                      DateTime                @map("date_start")
+  dateEnd                        DateTime?               @map("date_end")
+  timeStart                      String?                 @map("time_start")
+  timeEnd                        String?                 @map("time_end")
+  pricingFr                      String?                 @map("pricing_fr")
+  pricingEn                      String?                 @map("pricing_en")
+  pricingType                    PricingType             @default(UNKNOWN) @map("pricing_type")
+  /// Set when an editor picks the pricing type: the Tourinsoft sync then stops overwriting it.
+  pricingTypeSetByEditor         Boolean                 @default(false) @map("pricing_type_set_by_editor")
+  /// Children's price, separate from the general ("Tout public") one: a child tariff says nothing about adults.
+  childrenPricingType            PricingType             @default(UNKNOWN) @map("children_pricing_type")
+  /// Same lock as pricingTypeSetByEditor, for the children's price.
+  childrenPricingTypeSetByEditor Boolean                 @default(false) @map("children_pricing_type_set_by_editor")
+  /// Imported child tariff amounts in euros, shown only while the children's price is PAID.
+  childrenPriceMin               Float?                  @map("children_price_min")
+  childrenPriceMax               Float?                  @map("children_price_max")
+  organizer                      String?
+  email                          String?
+  phone                          String?
+  website                        String?
+  latitude                       Float?
+  longitude                      Float?
+  coverImage                     String?                 @map("cover_image")
   /// Text alternative of the cover (RGAA); required to publish with a cover.
-  coverImageAltFr        String?                 @map("cover_image_alt_fr")
-  coverImageAltEn        String?                 @map("cover_image_alt_en")
-  images                 String[]                @default([])
+  coverImageAltFr                String?                 @map("cover_image_alt_fr")
+  coverImageAltEn                String?                 @map("cover_image_alt_en")
+  /// The cover alt was written by the AI and no editor has changed it since.
+  coverImageAltByAi              Boolean                 @default(false) @map("cover_image_alt_by_ai")
+  /// Last failed AI attempt on the cover alt; the missing-alt issue only shows then.
+  coverImageAltFailedAt          DateTime?               @map("cover_image_alt_failed_at")
+  images                         String[]                @default([])
   /// Fondation du patrimoine collect for this site (public CTA and card badge).
-  fundraisingUrl         String?                 @map("fundraising_url")
-  fundraisingTitle       String?                 @map("fundraising_title")
-  fundraisingImage       String?                 @map("fundraising_image")
+  fundraisingUrl                 String?                 @map("fundraising_url")
+  fundraisingTitle               String?                 @map("fundraising_title")
+  fundraisingImage               String?                 @map("fundraising_image")
   /// History of the place (Wikipedia or official site). Editor-owned: the Tourinsoft sync never writes it.
-  historyUrl             String?                 @map("history_url")
+  historyUrl                     String?                 @map("history_url")
   /// Official social pages of the site. Editor-owned: the Tourinsoft sync never writes it.
-  socialLinks            String[]                @default([]) @map("social_links")
+  socialLinks                    String[]                @default([]) @map("social_links")
+  /// Pass Patrimoine page of the site (free entry for pass holders). Editor-owned: the Tourinsoft sync never writes it.
+  passPatrimoineUrl              String?                 @map("pass_patrimoine_url")
   /// Last search of the official website for social pages, so a bulk search skips it.
-  socialLinksCheckedAt   DateTime?               @map("social_links_checked_at")
-  associations           EventAssociation[]
-  fundraisingSuggestions FundraisingSuggestion[]
-  photos                 Photo[]
-  reviews                EventReview[]
-  themes                 Theme[]                 @relation("event_themes")
-  tourinsoftId           String?                 @unique @map("tourinsoft_id")
-  tourinsoftCategories   String?                 @map("tourinsoft_categories")
-  tourinsoftUpdatedAt    DateTime?               @map("tourinsoft_updated_at")
+  socialLinksCheckedAt           DateTime?               @map("social_links_checked_at")
+  associations                   EventAssociation[]
+  fundraisingSuggestions         FundraisingSuggestion[]
+  photos                         Photo[]
+  reviews                        EventReview[]
+  qualityIssues                  QualityIssue[]
+  qualityProposals               QualityProposal[]
+  themes                         Theme[]                 @relation("event_themes")
+  tourinsoftId                   String?                 @unique @map("tourinsoft_id")
+  tourinsoftCategories           String?                 @map("tourinsoft_categories")
+  tourinsoftUpdatedAt            DateTime?               @map("tourinsoft_updated_at")
   /// Raw French texts as imported (Tourinsoft or v1). The public title and
   /// description are an AI-corrected copy; a sync only re-corrects when these change.
-  sourceTitleFr          String?                 @map("source_title_fr")
-  sourceDescriptionFr    String?                 @map("source_description_fr") @db.Text
-  textsCorrectedAt       DateTime?               @map("texts_corrected_at")
-  featured               Boolean                 @default(false)
-  accessible             Boolean                 @default(false)
-  published              Boolean                 @default(false)
-  publishedAt            DateTime?               @map("published_at")
-  unpublishedAt          DateTime?               @map("unpublished_at")
-  createdAt              DateTime                @default(now()) @map("created_at")
-  updatedAt              DateTime                @updatedAt @map("updated_at")
+  sourceTitleFr                  String?                 @map("source_title_fr")
+  sourceDescriptionFr            String?                 @map("source_description_fr") @db.Text
+  textsCorrectedAt               DateTime?               @map("texts_corrected_at")
+  /// AI proofreading of the editor's French texts (lib/quality/spelling.ts): the texts it
+  /// read and its corrected copy. Never applied on its own; an editor clicks to apply it.
+  spellingCheck                  Json?                   @map("spelling_check")
+  /// Fields an editor changed in the admin (lib/tourinsoft/tracked-fields). The sync no
+  /// longer overwrites them: an upstream change becomes a pending Tourinsoft change.
+  editorEditedFields             String[]                @default([]) @map("editor_edited_fields")
+  /// Tracked values of the offer at the last sync, to tell an upstream change from a local one.
+  tourinsoftSnapshot             Json?                   @map("tourinsoft_snapshot")
+  /// First action of an editor on the event (edit, publication, quality fix, proposal,
+  /// Tourinsoft decision…). From then on every upstream change of a tracked field waits
+  /// for an editor's choice instead of being applied by the sync.
+  humanActionAt                  DateTime?               @map("human_action_at")
+  tourinsoftChanges              TourinsoftChange[]
+  featured                       Boolean                 @default(false)
+  accessible                     Boolean                 @default(false)
+  published                      Boolean                 @default(false)
+  publishedAt                    DateTime?               @map("published_at")
+  unpublishedAt                  DateTime?               @map("unpublished_at")
+  createdAt                      DateTime                @default(now()) @map("created_at")
+  updatedAt                      DateTime                @updatedAt @map("updated_at")
 
   @@map("events")
 }
@@ -131,6 +170,15 @@ model Theme {
   skin          String?
   /// Logo shown by the skin (e.g. Millennium ribbon); null falls back to the bundled example.
   skinLogo      String?  @map("skin_logo")
+  /// Skin ribbon texts; empty falls back to the skin's bundled copy (EN to FR first).
+  ribbonTitleFr String?  @map("ribbon_title_fr")
+  ribbonTitleEn String?  @map("ribbon_title_en")
+  ribbonDatesFr String?  @map("ribbon_dates_fr")
+  ribbonDatesEn String?  @map("ribbon_dates_en")
+  ribbonCtaFr   String?  @map("ribbon_cta_fr")
+  ribbonCtaEn   String?  @map("ribbon_cta_en")
+  /// Banner of the public theme page (/thematique/[slug]).
+  coverImage    String?  @map("cover_image")
   showOnHome    Boolean  @default(false) @map("show_on_home")
   order         Int      @default(0)
   events        Event[]  @relation("event_themes")
@@ -140,26 +188,22 @@ model Theme {
   @@map("themes")
 }
 
-/// Shared read-only travel book: only public event ids, no personal data.
-model TravelBook {
-  id        String   @id @default(uuid()) @db.Uuid
-  /// sha256 of the sorted event ids: sharing the same selection reuses the row.
-  key       String   @unique
-  eventIds  String[] @map("event_ids")
-  createdAt DateTime @default(now()) @map("created_at")
-
-  @@map("travel_books")
-}
-
 model Photo {
-  id        String   @id @default(cuid())
-  url       String
-  credit    String?
-  title     String?
-  order     Int      @default(0)
-  eventId   String   @map("event_id")
-  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now()) @map("created_at")
+  id          String    @id @default(cuid())
+  url         String
+  /// Tourinsoft URL the photo was downloaded from, to compare with the feed without downloading.
+  sourceUrl   String?   @map("source_url")
+  credit      String?
+  title       String?
+  /// Text alternative written by the AI (or an editor); the page falls back to the title.
+  altFr       String?   @map("alt_fr")
+  altEn       String?   @map("alt_en")
+  altByAi     Boolean   @default(false) @map("alt_by_ai")
+  altFailedAt DateTime? @map("alt_failed_at")
+  order       Int       @default(0)
+  eventId     String    @map("event_id")
+  event       Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now()) @map("created_at")
 
   @@index([eventId])
   @@map("photos")
@@ -192,23 +236,28 @@ model SyncRun {
 }
 
 model News {
-  id              String    @id @default(cuid())
-  titleFr         String    @map("title_fr")
-  titleEn         String?   @map("title_en")
-  slug            String    @unique
-  excerptFr       String?   @map("excerpt_fr")
-  excerptEn       String?   @map("excerpt_en")
-  contentFr       String    @map("content_fr") @db.Text
-  contentEn       String?   @map("content_en") @db.Text
-  coverImage      String?   @map("cover_image")
+  id                    String    @id @default(cuid())
+  titleFr               String    @map("title_fr")
+  titleEn               String?   @map("title_en")
+  slug                  String    @unique
+  excerptFr             String?   @map("excerpt_fr")
+  excerptEn             String?   @map("excerpt_en")
+  contentFr             String    @map("content_fr") @db.Text
+  contentEn             String?   @map("content_en") @db.Text
+  coverImage            String?   @map("cover_image")
   /// Text alternative of the cover (RGAA); required to publish with a cover.
-  coverImageAltFr String?   @map("cover_image_alt_fr")
-  coverImageAltEn String?   @map("cover_image_alt_en")
-  published       Boolean   @default(false)
-  publishedAt     DateTime? @map("published_at")
-  unpublishedAt   DateTime? @map("unpublished_at")
-  createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
+  coverImageAltFr       String?   @map("cover_image_alt_fr")
+  coverImageAltEn       String?   @map("cover_image_alt_en")
+  coverImageAltByAi     Boolean   @default(false) @map("cover_image_alt_by_ai")
+  coverImageAltFailedAt DateTime? @map("cover_image_alt_failed_at")
+  /// AI proofreading of the French title and content, as on events (`titleFr` and
+  /// `contentFr` stored as `descriptionFr`). Only applied when an editor clicks.
+  spellingCheck         Json?     @map("spelling_check")
+  published             Boolean   @default(false)
+  publishedAt           DateTime? @map("published_at")
+  unpublishedAt         DateTime? @map("unpublished_at")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
 
   @@map("news")
 }
@@ -226,18 +275,32 @@ model Partner {
   @@map("partners")
 }
 
+// One registration form per department and edition: a new edition starts with
+// empty links instead of last year's forms.
 model RegistrationLink {
-  id         String     @id @default(cuid())
-  department Department @unique
-  url        String
-  order      Int        @default(0)
-  updatedAt  DateTime   @updatedAt @map("updated_at")
+  id          String     @id @default(cuid())
+  editionYear Int        @map("edition_year")
+  department  Department
+  url         String
+  order       Int        @default(0)
+  updatedAt   DateTime   @updatedAt @map("updated_at")
 
+  @@unique([editionYear, department])
   @@map("registration_links")
 }
 
 // Per-department settings. `publishFrom` is the M1 embargo: upcoming
 // Tourinsoft-imported events of the department stay hidden until that date.
+/// Site-wide editor settings, one JSON document per group (lib/site-settings).
+/// A missing or invalid row means the group's defaults: every feature off.
+model SiteSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("site_settings")
+}
+
 model DepartmentSetting {
   department  Department @id
   publishFrom DateTime?  @map("publish_from")
@@ -288,17 +351,19 @@ enum Role {
 
 // Better Auth tables
 model User {
-  id                   String   @id @default(cuid())
+  id                   String       @id @default(cuid())
   name                 String
-  email                String   @unique
-  emailVerified        Boolean  @default(false) @map("email_verified")
+  email                String       @unique
+  emailVerified        Boolean      @default(false) @map("email_verified")
   image                String?
-  role                 Role     @default(EDITOR)
-  twoFactorSecret      String?  @map("two_factor_secret")
-  twoFactorBackupCodes String?  @map("two_factor_backup_codes")
-  twoFactorEnabled     Boolean  @default(false) @map("two_factor_enabled")
-  createdAt            DateTime @default(now()) @map("created_at")
-  updatedAt            DateTime @updatedAt @map("updated_at")
+  role                 Role         @default(EDITOR)
+  twoFactorSecret      String?      @map("two_factor_secret")
+  twoFactorBackupCodes String?      @map("two_factor_backup_codes")
+  twoFactorEnabled     Boolean      @default(false) @map("two_factor_enabled")
+  /// Empty = national editor (every department). Otherwise a local editor limited to these.
+  departments          Department[] @default([])
+  createdAt            DateTime     @default(now()) @map("created_at")
+  updatedAt            DateTime     @updatedAt @map("updated_at")
 
   sessions   Session[]
   accounts   Account[]
@@ -312,6 +377,10 @@ model TwoFactor {
   userId      String   @map("user_id")
   secret      String
   backupCodes String   @map("backup_codes")
+  // better-auth 1.7: unverified enrolments and the lockout after failed codes.
+  verified                Boolean?  @default(true)
+  failedVerificationCount Int?      @default(0) @map("failed_verification_count")
+  lockedUntil             DateTime? @map("locked_until")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
@@ -400,15 +469,17 @@ model SurveyResponse {
 }
 
 model GalleryPhoto {
-  id        String   @id @default(cuid())
-  url       String
-  /// Empty until an editor writes it; photos without a text alternative stay hidden.
-  altFr     String   @default("") @map("alt_fr")
-  altEn     String?  @map("alt_en")
-  credit    String?
-  year      Int
-  order     Int      @default(0)
-  createdAt DateTime @default(now()) @map("created_at")
+  id          String    @id @default(cuid())
+  url         String
+  /// Written by the AI on upload, or by an editor; photos without a text alternative stay hidden.
+  altFr       String    @default("") @map("alt_fr")
+  altEn       String?   @map("alt_en")
+  altByAi     Boolean   @default(false) @map("alt_by_ai")
+  altFailedAt DateTime? @map("alt_failed_at")
+  credit      String?
+  year        Int
+  order       Int       @default(0)
+  createdAt   DateTime  @default(now()) @map("created_at")
 
   @@index([year, order])
   @@map("gallery_photos")
@@ -420,25 +491,44 @@ enum ReviewStatus {
   REJECTED
 }
 
-/// Visitor review of a site. The AI only advises (aiVerdict); an editor
-/// always decides whether it goes online.
+/// Who took a review's current decision.
+enum ReviewDecider {
+  AI
+  EDITOR
+}
+
+/// Visitor review of a site. On submission the AI publishes clearly acceptable
+/// reviews and refuses obvious spam, abuse or personal data when it is confident;
+/// everything else waits for an editor, who can override any decision.
 model EventReview {
-  id          String       @id @default(cuid())
-  eventId     String       @map("event_id")
-  event       Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  authorName  String       @map("author_name")
-  rating      Int
-  comment     String       @db.Text
-  locale      String       @default("fr")
-  status      ReviewStatus @default(PENDING)
-  /// "approve" or "reject" as advised by the moderation model; null until it answers.
-  aiVerdict   String?      @map("ai_verdict")
-  aiReason    String?      @map("ai_reason")
-  moderatedAt DateTime?    @map("moderated_at")
-  createdAt   DateTime     @default(now()) @map("created_at")
+  id            String         @id @default(cuid())
+  eventId       String         @map("event_id")
+  event         Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  authorName    String         @map("author_name")
+  rating        Int
+  comment       String         @db.Text
+  locale        String         @default("fr")
+  status        ReviewStatus   @default(PENDING)
+  /// "approve", "reject" or "doubt" as advised by the moderation model; null until it answers.
+  aiVerdict     String?        @map("ai_verdict")
+  aiReason      String?        @map("ai_reason")
+  /// 0 to 1, as estimated by the model.
+  aiConfidence  Float?         @map("ai_confidence")
+  /// Why the model refuses: spam, abuse, personal-data, off-topic, political, other.
+  aiCategory    String?        @map("ai_category")
+  aiModel       String?        @map("ai_model")
+  aiAdvisedAt   DateTime?      @map("ai_advised_at")
+  /// Null while pending. moderatedAt is the time of the decision.
+  decidedBy     ReviewDecider? @map("decided_by")
+  /// No relation: the trace stays when the editor's account is deleted.
+  decidedById   String?        @map("decided_by_id")
+  decidedByName String?        @map("decided_by_name")
+  moderatedAt   DateTime?      @map("moderated_at")
+  createdAt     DateTime       @default(now()) @map("created_at")
 
   @@index([eventId, status, createdAt])
   @@index([status, createdAt])
+  @@index([decidedBy, status])
   @@map("event_reviews")
 }
 
@@ -456,4 +546,184 @@ model EventAssociation {
 
   @@index([eventId, order])
   @@map("event_associations")
+}
+
+enum QualitySeverity {
+  ERROR
+  WARNING
+  INFO
+}
+
+/// A content problem found on an event by lib/quality. Rows are rewritten on every
+/// detection; an editor dismissal ("ce n'est pas un problème") holds while the
+/// checked values keep the same hash.
+model QualityIssue {
+  id              String          @id @default(cuid())
+  eventId         String          @map("event_id")
+  event           Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  code            String
+  /// The code, plus the other event for duplicates: unique per event.
+  key             String
+  field           String
+  severity        QualitySeverity
+  messageFr       String          @map("message_fr")
+  messageEn       String          @map("message_en")
+  suggestion      String?
+  /// SHA-256 of the checked values when detected.
+  valueHash       String          @map("value_hash")
+  relatedEventId  String?         @map("related_event_id")
+  dismissedAt     DateTime?       @map("dismissed_at")
+  /// Kept as plain text so the trace survives the account.
+  dismissedById   String?         @map("dismissed_by_id")
+  dismissedByName String?         @map("dismissed_by_name")
+  dismissNote     String?         @map("dismiss_note")
+  detectedAt      DateTime        @default(now()) @map("detected_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  @@unique([eventId, key])
+  @@index([code])
+  @@index([severity, dismissedAt])
+  @@map("quality_issues")
+}
+
+enum TourinsoftChangeStatus {
+  PENDING
+  ACCEPTED
+  KEPT
+}
+
+/// An upstream change to a field the editor had changed, waiting for an editor's choice.
+/// Values are display strings (lib/tourinsoft/tracked-fields); at most one PENDING per field.
+model TourinsoftChange {
+  id             String                 @id @default(cuid())
+  eventId        String                 @map("event_id")
+  event          Event                  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  field          String
+  /// Tourinsoft's value before the change, when known.
+  previousValue  String?                @map("previous_value") @db.Text
+  editorValue    String?                @map("editor_value") @db.Text
+  upstreamValue  String?                @map("upstream_value") @db.Text
+  status         TourinsoftChangeStatus @default(PENDING)
+  /// Sync that last saw the change.
+  detectedAt     DateTime               @default(now()) @map("detected_at")
+  resolvedAt     DateTime?              @map("resolved_at")
+  /// Kept as plain text so the trace survives the account.
+  resolvedById   String?                @map("resolved_by_id")
+  resolvedByName String?                @map("resolved_by_name")
+  createdAt      DateTime               @default(now()) @map("created_at")
+  updatedAt      DateTime               @updatedAt @map("updated_at")
+
+  @@index([eventId, status])
+  @@index([status, field])
+  @@map("tourinsoft_changes")
+}
+
+enum QualityProposalStatus {
+  PROPOSED
+  ACCEPTED
+  REJECTED
+  /// The field changed since the proposal: it can no longer be applied.
+  STALE
+  /// The assistant looked and found no source: nothing to apply.
+  NOT_FOUND
+}
+
+/// A value the quality assistant proposes for one field; applied only by an editor.
+model QualityProposal {
+  id            String                @id @default(cuid())
+  eventId       String                @map("event_id")
+  event         Event                 @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  /// The quality issue it answers (QualityIssue.key) and its rule code.
+  issueKey      String                @map("issue_key")
+  issueCode     String                @map("issue_code")
+  field         String
+  value         String?               @db.Text
+  /// English copy for bilingual fields (alt text).
+  valueEn       String?               @map("value_en") @db.Text
+  /// Where the value comes from: a URL, "fiche" (the event's own text) or a named list.
+  source        String
+  /// The words of the source that support the value.
+  sourceQuote   String?               @map("source_quote") @db.Text
+  /// 0 to 1.
+  confidence    Float
+  rationale     String?               @db.Text
+  /// The AI model, or null for a deterministic proposal.
+  model         String?
+  /// SHA-256 of the field value when proposed: a later edit makes it stale.
+  baseHash      String                @map("base_hash")
+  status        QualityProposalStatus @default(PROPOSED)
+  runId         String?               @map("run_id")
+  decidedAt     DateTime?             @map("decided_at")
+  decidedById   String?               @map("decided_by_id")
+  decidedByName String?               @map("decided_by_name")
+  createdAt     DateTime              @default(now()) @map("created_at")
+  updatedAt     DateTime              @updatedAt @map("updated_at")
+
+  @@index([eventId, status])
+  @@index([status, field])
+  @@index([runId])
+  @@map("quality_proposals")
+}
+
+enum QualityAgentRunStatus {
+  RUNNING
+  DONE
+  CANCELLED
+  FAILED
+}
+
+/// One pass of the quality assistant over a list of events, with usage and cost.
+model QualityAgentRun {
+  id               String                @id @default(cuid())
+  status           QualityAgentRunStatus @default(RUNNING)
+  /// false for the search of one event from its edit page.
+  batch            Boolean               @default(true)
+  eventIds         String[]              @map("event_ids")
+  processedIds     String[]              @default([]) @map("processed_ids")
+  proposalCount    Int                   @default(0) @map("proposal_count")
+  notFoundCount    Int                   @default(0) @map("not_found_count")
+  failureCount     Int                   @default(0) @map("failure_count")
+  aiCalls          Int                   @default(0) @map("ai_calls")
+  promptTokens     Int                   @default(0) @map("prompt_tokens")
+  completionTokens Int                   @default(0) @map("completion_tokens")
+  costUsd          Float                 @default(0) @map("cost_usd")
+  maxCostUsd       Float                 @map("max_cost_usd")
+  model            String?
+  lastError        String?               @map("last_error")
+  startedById      String?               @map("started_by_id")
+  startedByName    String?               @map("started_by_name")
+  /// The process working on it: a resumed run takes over, the old loop stops.
+  workerToken      String?               @map("worker_token")
+  heartbeatAt      DateTime              @default(now()) @map("heartbeat_at")
+  startedAt        DateTime              @default(now()) @map("started_at")
+  finishedAt       DateTime?             @map("finished_at")
+
+  @@index([status])
+  @@map("quality_agent_runs")
+}
+
+/// One AI call: what it was for, who answered and what it would cost on a public API.
+model AiUsage {
+  id           String   @id @default(cuid())
+  createdAt    DateTime @default(now()) @map("created_at")
+  feature      String
+  provider     String
+  model        String
+  inputTokens  Int      @default(0) @map("input_tokens")
+  outputTokens Int      @default(0) @map("output_tokens")
+  cachedTokens Int      @default(0) @map("cached_tokens")
+  /// false when the provider gave no usage and the tokens were estimated from the text.
+  exact        Boolean
+  /// Public API price equivalent (USD), from the dated table in lib/ai/pricing.ts.
+  costUsd      Float    @default(0) @map("cost_usd")
+  durationMs   Int      @map("duration_ms")
+  success      Boolean
+  errorKind    String?  @map("error_kind")
+  eventId      String?  @map("event_id")
+  runId        String?  @map("run_id")
+  userId       String?  @map("user_id")
+
+  @@index([createdAt])
+  @@index([feature, createdAt])
+  @@map("ai_usage")
 }

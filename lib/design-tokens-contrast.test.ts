@@ -31,7 +31,7 @@ const contrast = (a: string, b: string) => {
 const BODY = 4.5
 
 const root = tokens(":root")
-const editorial = { ...root, ...tokens("html:not(.high-contrast) .editorial") }
+const editorial = { ...root, ...tokens("html:not(.high-contrast):has([data-public-layout])") }
 
 describe("design token contrast (RGAA 3.2)", () => {
   it.each([

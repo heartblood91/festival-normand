@@ -16,12 +16,14 @@ type AltTextFieldProps = {
   label: string
   value: string
   onChange: (value: string) => void
-  /** Image to describe; the AI proposal is offered only for French fields. */
+  /** Image to describe; the AI proposal is offered only for French fields, when AI is on. */
   imageUrl?: string
   /** Page title or text the model may use to name the place. */
   context?: string
   error?: string
   lang?: "fr" | "en"
+  /** Receives the accepted proposal with its English version, instead of onChange. */
+  onAcceptProposal?: (proposal: { alt: string; altEn: string }) => void
 }
 
 /** Alt input with an optional AI proposal the editor accepts or discards. */
@@ -35,20 +37,22 @@ export const AltTextField = ({
   context = "",
   error,
   lang = "fr",
+  onAcceptProposal,
 }: AltTextFieldProps) => {
   const aiAvailable = useAiAvailability()
-  const [proposal, setProposal] = useState("")
+  const [proposal, setProposal] = useState<{ alt: string; altEn: string } | null>(null)
   const [isProposing, setIsProposing] = useState(false)
   const hintId = `${id}-hint`
   const errorId = `${id}-error`
-  const canPropose = lang === "fr" && !!imageUrl
+  // Hidden while unknown and when the server has no AI: a dead button only confuses.
+  const canPropose = lang === "fr" && !!imageUrl && aiAvailable === true
 
   const handlePropose = async () => {
     if (!imageUrl) return
     setIsProposing(true)
     try {
       const result = await proposeAltText(imageUrl, context)
-      if ("alt" in result) setProposal(result.alt)
+      if ("alt" in result) setProposal(result)
       else toast.error(result.error)
     } catch {
       toast.error("La proposition a échoué. Réessayez plus tard.")
@@ -80,8 +84,7 @@ export const AltTextField = ({
             variant="outline"
             size="sm"
             onClick={handlePropose}
-            disabled={!aiAvailable || isProposing}
-            title={aiAvailable === false ? "Clé OpenRouter non configurée" : undefined}
+            disabled={isProposing}
             className="shrink-0"
           >
             {isProposing ? (
@@ -90,7 +93,6 @@ export const AltTextField = ({
               <Sparkles className="mr-2 h-4 w-4" aria-hidden="true" />
             )}
             Proposer avec l&apos;IA
-            {aiAvailable === false && <span className="sr-only"> (IA non configurée)</span>}
           </Button>
         )}
       </div>
@@ -108,20 +110,21 @@ export const AltTextField = ({
           <div className="space-y-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3">
             <p className="text-foreground text-sm">
               <span className="font-medium text-amber-300">Proposition IA, à relire :</span>{" "}
-              {proposal}
+              {proposal.alt}
             </p>
             <div className="flex gap-2">
               <Button
                 type="button"
                 size="sm"
                 onClick={() => {
-                  onChange(proposal)
-                  setProposal("")
+                  if (onAcceptProposal) onAcceptProposal(proposal)
+                  else onChange(proposal.alt)
+                  setProposal(null)
                 }}
               >
                 Utiliser cette proposition
               </Button>
-              <Button type="button" size="sm" variant="ghost" onClick={() => setProposal("")}>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setProposal(null)}>
                 Écarter
               </Button>
             </div>

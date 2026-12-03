@@ -1,0 +1,181 @@
+"use client"
+
+import { useMemo, useRef, useState, type ReactNode } from "react"
+import { useLocale, useTranslations } from "next-intl"
+import { ExternalLink, LoaderCircle, LocateFixed } from "lucide-react"
+import { BUTTON_QUIET, BUTTON_SECONDARY } from "@/lib/ui/classes"
+import { distanceKm } from "@/lib/geo/distance"
+import { errorKeyForCode, requestPositionWithRetry, type GeoErrorKey } from "@/lib/geo/position"
+import { EventMapWrapper } from "@/components/event-detail/event-map-wrapper"
+import { hasMapboxToken } from "@/lib/map/token"
+import type { NeighbourEvent } from "@/lib/queries/events"
+
+type GettingThereProps = {
+  venue: {
+    title: string
+    location: string
+    postalCode: string
+    city: string
+    /** Null when the event has no usable Normandy coordinates: no map, no "Me situer". */
+    latitude: number | null
+    longitude: number | null
+  }
+  directionsHref: string | null
+  suggestions: NeighbourEvent[]
+  neighbours: NeighbourEvent[]
+  mapLabel: string
+  /** The nearby list, rendered by the server. */
+  children?: ReactNode
+}
+
+type LocateState =
+  | { status: "idle" }
+  | { status: "locating" }
+  | { status: "located"; position: { latitude: number; longitude: number }; distance: number }
+  | { status: "error"; key: GeoErrorKey }
+
+/** Map, address, Itinéraire and "Me situer"; the position stays in memory, never stored. */
+export const GettingThere = ({
+  venue,
+  directionsHref,
+  suggestions,
+  neighbours,
+  mapLabel,
+  children,
+}: GettingThereProps) => {
+  const t = useTranslations()
+  const locale = useLocale()
+  const locateRef = useRef<HTMLButtonElement>(null)
+  const [state, setState] = useState<LocateState>({ status: "idle" })
+  const { latitude, longitude } = venue
+  const located = latitude !== null && longitude !== null
+  // Without a Mapbox token the map is left out; the distance from "Me situer" still works.
+  const hasMap = located && hasMapboxToken()
+
+  // The map rebuilds itself when labels change: a new object on each render would reset it.
+  const labels = useMemo(
+    () => ({ venue: t("events.mapVenue"), visitor: t("events.mapVisitor"), map: mapLabel }),
+    [t, mapLabel]
+  )
+
+  const locate = async () => {
+    if (!located || state.status === "locating") return
+    if (!("geolocation" in navigator)) {
+      setState({ status: "error", key: "geoNotSupported" })
+      return
+    }
+    setState({ status: "locating" })
+    try {
+      const { coords } = await requestPositionWithRetry()
+      const position = { latitude: coords.latitude, longitude: coords.longitude }
+      setState({
+        status: "located",
+        position,
+        distance: distanceKm(position, { latitude, longitude }),
+      })
+    } catch (error) {
+      const code = (error as GeolocationPositionError | undefined)?.code ?? 0
+      setState({ status: "error", key: errorKeyForCode(code) })
+    }
+  }
+
+  const hide = () => {
+    setState({ status: "idle" })
+    // The hide button disappears: keep the focus on the button that brings the position back.
+    locateRef.current?.focus()
+  }
+
+  const statusText =
+    state.status === "idle"
+      ? t("events.locateHint")
+      : state.status === "locating"
+        ? t("events.locating")
+        : state.status === "located"
+          ? state.distance < 1
+            ? t("events.distanceUnderOneKm")
+            : t("events.distanceFromYou", {
+                distance:
+                  state.distance < 10
+                    ? Math.round(state.distance * 10) / 10
+                    : Math.round(state.distance),
+              })
+          : ""
+  const errorText = state.status === "error" ? t(`filters.${state.key}`) : ""
+  const locating = state.status === "locating"
+
+  return (
+    <div className="lg:grid lg:grid-cols-12 lg:gap-x-12">
+      {hasMap ? (
+        <div className="lg:col-span-7">
+          <EventMapWrapper
+            latitude={latitude}
+            longitude={longitude}
+            title={venue.title}
+            locale={locale}
+            suggestions={suggestions}
+            neighbours={neighbours}
+            labels={labels}
+            visitor={state.status === "located" ? state.position : null}
+          />
+        </div>
+      ) : null}
+      <div className={hasMap ? "mt-8 lg:col-span-5 lg:mt-0" : "lg:col-span-12"}>
+        <p className="text-ed-mute text-ev-label font-medium">{t("events.address")}</p>
+        <address className="mt-1.5 not-italic">
+          <span className="text-foreground text-ev-data block font-medium break-words">
+            {venue.location}
+          </span>
+          <span className="text-ed-bone text-ev-meta block">
+            {venue.postalCode} {venue.city}
+          </span>
+        </address>
+        <div className="mt-5 flex flex-wrap gap-3">
+          {directionsHref ? (
+            <a
+              href={directionsHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={BUTTON_SECONDARY}
+            >
+              {t("events.directions")}
+              <ExternalLink className="size-5" aria-hidden="true" />
+              <span className="sr-only"> {t("a11y.newTab")}</span>
+            </a>
+          ) : null}
+          {located ? (
+            <button
+              ref={locateRef}
+              type="button"
+              onClick={locate}
+              aria-disabled={locating ? true : undefined}
+              className={BUTTON_SECONDARY}
+            >
+              {locating ? (
+                <LoaderCircle className="size-5 motion-safe:animate-spin" aria-hidden="true" />
+              ) : (
+                <LocateFixed className="size-5" aria-hidden="true" />
+              )}
+              {t(locating ? "events.locating" : "events.locate")}
+            </button>
+          ) : null}
+          {state.status === "located" ? (
+            <button type="button" onClick={hide} className={BUTTON_QUIET}>
+              {t("events.hideLocation")}
+            </button>
+          ) : null}
+        </div>
+        {located ? (
+          <>
+            <p role="status" className="text-ed-bone text-ev-meta mt-3 min-h-6">
+              {statusText}
+            </p>
+            <p role="alert" className="text-ev-meta text-red-300 empty:hidden">
+              {errorText}
+            </p>
+          </>
+        ) : null}
+        {children}
+      </div>
+    </div>
+  )
+}

@@ -1,49 +1,118 @@
 "use client"
 
+import { useId } from "react"
 import { useTranslations } from "next-intl"
-import { Bookmark, BookmarkCheck } from "lucide-react"
+import { MapPinCheck, MapPinPlus } from "lucide-react"
+import { toast } from "sonner"
 import { cn } from "@/lib/utils"
+import { BUTTON_PRIMARY, BUTTON_SECONDARY, ICON_BUTTON } from "@/lib/ui/classes"
+import {
+  MAX_STOPS,
+  MAX_STOPS_PER_DAY,
+  refusal,
+  stopDay,
+  type StopOutcome,
+} from "@/lib/travel-book/favorites"
 import { useFavorites } from "@/lib/travel-book/use-favorites"
 
 type FavoriteButtonProps = {
   eventId: string
   title: string
-  /** "icon" sits over a card image; "labelled" shows the text next to the icon. */
-  variant?: "icon" | "labelled"
+  /** Drives the per-day limit; null for an event without a date. */
+  dateStart: string | Date | null
+  /** "icon" sits on cards and in lists; "action" is the event page's main button. */
+  variant?: "icon" | "action"
   className?: string
+  /** Lets the event page announce the outcome in its status line. */
+  onToggle?: (outcome: StopOutcome, count: number) => void
 }
 
 export const FavoriteButton = ({
   eventId,
   title,
+  dateStart,
   variant = "icon",
   className,
+  onToggle,
 }: FavoriteButtonProps) => {
   const t = useTranslations("travelBook")
-  const { ids, toggle } = useFavorites()
+  const reasonId = useId()
+  const { ids, days, toggle } = useFavorites()
+  const day = stopDay(dateStart)
   const saved = ids.includes(eventId)
-  const Icon = saved ? BookmarkCheck : Bookmark
+  const refused = saved ? null : refusal(ids, days, day)
+  const refusedShort = refused
+    ? refused === "full"
+      ? t("fullShort", { max: MAX_STOPS })
+      : t("dayFullShort", { max: MAX_STOPS_PER_DAY })
+    : null
+  const Icon = saved ? MapPinCheck : MapPinPlus
+
+  const onClick = () => {
+    const { outcome, count } = toggle(eventId, day)
+    onToggle?.(outcome, count)
+    // Cards have no status line of their own: a refusal is explained in a toast.
+    if (!onToggle && (outcome === "full" || outcome === "dayFull")) {
+      toast(
+        outcome === "full"
+          ? t("full", { max: MAX_STOPS })
+          : t("dayFull", { max: MAX_STOPS_PER_DAY })
+      )
+    }
+  }
+
+  // Outside the button, so the reason describes it without joining its name.
+  const reason = refused ? (
+    <span id={reasonId} className="sr-only">
+      {refusedShort}
+    </span>
+  ) : null
+
+  if (variant === "action") {
+    return (
+      <>
+        <button
+          type="button"
+          onClick={onClick}
+          aria-pressed={saved}
+          aria-disabled={refused ? true : undefined}
+          aria-describedby={refused ? reasonId : undefined}
+          className={cn(
+            saved ? BUTTON_SECONDARY : BUTTON_PRIMARY,
+            refused && "cursor-not-allowed opacity-60",
+            className
+          )}
+        >
+          <Icon className="size-5" aria-hidden="true" />
+          {t(saved ? "added" : "add")}
+        </button>
+        {reason}
+      </>
+    )
+  }
 
   return (
-    <button
-      type="button"
-      onClick={() => toggle(eventId)}
-      aria-pressed={saved}
-      aria-label={variant === "icon" ? t("addNamed", { title }) : undefined}
-      title={variant === "icon" ? t(saved ? "removeNamed" : "addNamed", { title }) : undefined}
-      className={cn(
-        "focus-visible:ring-primary/60 inline-flex min-h-11 items-center justify-center gap-2 border transition-colors focus-visible:ring-2 focus-visible:outline-none print:hidden",
-        saved
-          ? "bg-primary text-primary-foreground border-primary"
-          : "border-primary/50 bg-ed-bg-deep/85 text-primary hover:bg-primary/15 backdrop-blur-sm",
-        variant === "icon"
-          ? "size-11"
-          : "px-4 font-sans text-xs font-semibold tracking-[0.14em] uppercase",
-        className
-      )}
-    >
-      <Icon className="size-4" aria-hidden="true" />
-      {variant === "labelled" ? <span>{t(saved ? "added" : "add")}</span> : null}
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={onClick}
+        aria-pressed={saved}
+        aria-disabled={refused ? true : undefined}
+        aria-describedby={refused ? reasonId : undefined}
+        aria-label={t("addNamed", { title })}
+        title={refusedShort ?? t(saved ? "removeNamed" : "addNamed", { title })}
+        className={cn(
+          ICON_BUTTON,
+          "print:hidden",
+          saved &&
+            "bg-primary text-primary-foreground border-primary hover:bg-ed-amber-soft hover:text-primary-foreground",
+          refused && "cursor-not-allowed opacity-60",
+          className
+        )}
+      >
+        <Icon className="size-5" aria-hidden="true" />
+      </button>
+      {reason}
+    </>
   )
 }

@@ -1,15 +1,20 @@
 import type { Metadata } from "next"
 import type { Locale } from "@/lib/i18n/config"
 import Image from "next/image"
+import { ArrowRight } from "lucide-react"
 import { Link } from "@/lib/i18n/routing"
 import { getTranslations } from "next-intl/server"
-import { getNews, type NewsListItem } from "@/lib/queries/news"
-import { NewsCard } from "@/components/news/news-card"
+import { getNews } from "@/lib/queries/news"
+import { cn } from "@/lib/utils"
+import { BUTTON_QUIET, CONTAINER, HEADING_2 } from "@/lib/ui/classes"
+import { isFreshNews } from "@/lib/news/freshness"
+import { NewsListItem } from "@/components/news/news-list-item"
 import { EventThumb } from "@/components/editorial/event-thumb"
-import { Marker } from "@/components/editorial/primitives"
+import { PageHeader } from "@/components/editorial/page-header"
+import { Notice } from "@/components/editorial/notice"
 import { formatNewsDate } from "@/lib/utils/format-date"
-
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pierresenlumieres.fr"
+import { localeAlternates } from "@/lib/seo/alternates"
+import { ogImages } from "@/lib/seo/og-image"
 
 export const revalidate = 600
 
@@ -27,13 +32,9 @@ export const generateMetadata = async ({
     openGraph: {
       title: `${t("news.title")} — Pierres en Lumières`,
       description: t("news.subtitle"),
+      images: ogImages(),
     },
-    alternates: {
-      languages: {
-        fr: `${BASE_URL}/fr/actualites`,
-        en: `${BASE_URL}/en/actualites`,
-      },
-    },
+    alternates: localeAlternates(locale, `/actualites`),
   }
 }
 
@@ -49,40 +50,29 @@ const NewsListPage = async ({ params }: NewsListPageProps) => {
 
   return (
     <div>
-      {/* Header */}
-      <div className="bg-ed-bg-deep border-primary/25 border-b px-4 py-14 md:px-6 md:py-16">
-        <div className="mx-auto max-w-7xl">
-          <Marker className="mb-4">{t("news.title")}</Marker>
-          <h1 className="text-foreground font-display max-w-3xl text-[clamp(2.5rem,7vw,5.5rem)] leading-[0.98] font-normal tracking-[-0.025em] italic">
-            {t("news.subtitle")}
-          </h1>
-        </div>
-      </div>
+      <PageHeader title={t("news.title")} lede={t("news.subtitle")} />
 
-      <div className="mx-auto max-w-7xl px-4 py-12 md:px-6 md:py-16">
+      <div className={cn(CONTAINER, "pb-16")}>
         {articles.length === 0 ? (
-          <div className="border-primary/20 bg-ed-bg-soft flex flex-col items-center justify-center border px-6 py-20 text-center">
-            <p className="text-foreground font-display text-2xl font-normal italic">
-              {t("news.noResults")}
-            </p>
-            <p className="text-ed-bone mt-2 font-serif">{t("news.noResultsHint")}</p>
-          </div>
+          <Notice role="status">
+            <p className="text-foreground font-medium">{t("news.noResults")}</p>
+            <p>{t("news.noResultsHint")}</p>
+          </Notice>
         ) : (
           <>
-            {/* Featured article */}
             {featured ? (
               <Link
                 href={`/actualite/${featured.slug}`}
-                className="group bg-ed-bg-soft border-primary/25 hover:border-primary/50 focus-visible:ring-primary/50 mb-12 grid overflow-hidden border ed-halo focus-visible:ring-2 focus-visible:outline-none md:mb-16 lg:grid-cols-[1.15fr_1fr]"
+                className="group mb-10 grid gap-6 md:grid-cols-[1.15fr_1fr] md:items-center md:gap-10"
               >
-                <div className="bg-ed-bg-deep relative aspect-[16/10] w-full overflow-hidden lg:aspect-auto lg:min-h-[22rem]">
+                <div className="bg-ed-bg-deep relative aspect-[16/10] w-full overflow-hidden">
                   {featured.coverImage ? (
-                    // Decorative: the card link is named by the article title.
+                    // Decorative: the link is named by the article title.
                     <Image
                       src={featured.coverImage}
                       alt=""
                       fill
-                      sizes="(max-width: 1024px) 100vw, 55vw"
+                      sizes="(max-width: 768px) 100vw, 55vw"
                       className="object-cover"
                       priority
                     />
@@ -97,38 +87,39 @@ const NewsListPage = async ({ params }: NewsListPageProps) => {
                     </div>
                   )}
                 </div>
-                <div className="flex flex-col justify-center gap-5 p-8 md:p-10">
-                  <span className="bg-primary text-primary-foreground w-fit px-3 py-1 font-sans text-xs font-semibold tracking-[0.16em] uppercase">
-                    {locale === "en" ? "Featured" : "À la une"}
-                  </span>
+                <div className="flex flex-col gap-3">
+                  {isFreshNews(featured.publishedAt, new Date()) ? (
+                    <span className="text-primary text-ev-label font-medium">
+                      {t("news.featured")}
+                    </span>
+                  ) : null}
                   {featured.publishedAt ? (
-                    <time
-                      dateTime={new Date(featured.publishedAt).toISOString()}
-                      className="text-primary font-mono text-xs tracking-[0.18em] uppercase"
-                    >
+                    <time dateTime={featured.publishedAt} className="text-ed-bone text-ev-meta">
                       {formatNewsDate(featured.publishedAt, locale)}
                     </time>
                   ) : null}
-                  <h2 className="text-foreground group-hover:text-primary font-display text-3xl leading-[1.05] font-normal tracking-tight italic transition-colors md:text-4xl">
+                  <h2 className={cn(HEADING_2, "group-hover:text-primary transition-colors")}>
                     {featured.title}
                   </h2>
                   {featured.excerpt ? (
-                    <p className="text-ed-bone font-serif text-lg font-light">{featured.excerpt}</p>
+                    <p className="text-ed-bone text-ev-body">{featured.excerpt}</p>
                   ) : null}
-                  <span className="text-primary border-primary inline-flex w-fit items-center border-b pb-1 font-sans text-xs tracking-[0.16em] uppercase">
-                    {t("editorial.readArticle")} →
+                  <span className={BUTTON_QUIET}>
+                    {t("editorial.readArticle")}
+                    <ArrowRight className="size-4" aria-hidden="true" />
                   </span>
                 </div>
               </Link>
             ) : null}
 
-            {/* Grid */}
             {rest.length > 0 ? (
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {rest.map((article: NewsListItem, index: number) => (
-                  <NewsCard key={article.id} article={article} priority={index < 3} />
+              <ul className="divide-primary/15 border-primary/15 divide-y border-y">
+                {rest.map((article, index) => (
+                  <li key={article.id}>
+                    <NewsListItem article={article} headingLevel="h2" priority={index < 2} />
+                  </li>
                 ))}
-              </div>
+              </ul>
             ) : null}
           </>
         )}

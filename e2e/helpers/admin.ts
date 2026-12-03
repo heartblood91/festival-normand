@@ -1,42 +1,93 @@
-import { existsSync, readFileSync } from "node:fs"
-import { expect, type Page } from "@playwright/test"
+import { existsSync, mkdirSync, readFileSync, renameSync } from "node:fs"
+import { dirname } from "node:path"
+import { expect, test, type Cookie, type Page } from "@playwright/test"
+
+export type Account = "editor" | "admin" | "localEditor"
 
 /**
- * Local editor account for admin specs, created with
- * `tsx scripts/seed-admin.ts <email> <name> <password> EDITOR`.
- * Specs that need it are skipped when the variables are not set.
+ * Local accounts for admin specs, created with
+ * `tsx scripts/seed-admin.ts <email> <name> <password> EDITOR|ADMIN`. The local
+ * editor is an EDITOR whose departments the specs set themselves. Specs that
+ * need an account are skipped when its variables are not set.
  */
-export const editorCredentials = () => {
-  const email = process.env.E2E_EDITOR_EMAIL
-  const password = process.env.E2E_EDITOR_PASSWORD
+export const ACCOUNTS: Record<Account, { prefix: string; session: string }> = {
+  editor: { prefix: "E2E_EDITOR", session: "playwright/.auth/editor.json" },
+  admin: { prefix: "E2E_ADMIN", session: "playwright/.auth/admin.json" },
+  localEditor: { prefix: "E2E_LOCAL_EDITOR", session: "playwright/.auth/local-editor.json" },
+}
+
+export const credentialsFor = (account: Account) => {
+  const { prefix } = ACCOUNTS[account]
+  const email = process.env[`${prefix}_EMAIL`]
+  const password = process.env[`${prefix}_PASSWORD`]
   return email && password ? { email, password } : null
 }
 
+export const editorCredentials = () => credentialsFor("editor")
+
 export const MISSING_EDITOR =
   "Set E2E_EDITOR_EMAIL and E2E_EDITOR_PASSWORD (see e2e/helpers/admin.ts)"
+export const MISSING_ADMIN = "Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD (see e2e/helpers/admin.ts)"
+export const MISSING_LOCAL_EDITOR =
+  "Set E2E_LOCAL_EDITOR_EMAIL and E2E_LOCAL_EDITOR_PASSWORD (see e2e/helpers/admin.ts)"
 
-// Wiped by Playwright at the start of each run, and ignored by git.
-const SESSION_FILE = "test-results/.auth/editor.json"
+const SIGN_IN_ATTEMPTS = 3
 
-export const loginAsEditor = async (page: Page) => {
-  const credentials = editorCredentials()
-  if (!credentials) throw new Error(MISSING_EDITOR)
+/** Signs in through the form; waits out the sign-in rate limit between attempts. */
+export const signIn = async (page: Page, account: Account) => {
+  const credentials = credentialsFor(account)
+  if (!credentials) throw new Error(`Missing credentials for ${account}`)
+  for (let attempt = 1; ; attempt++) {
+    await page.goto("/fr/admin/login")
+    await page.getByLabel("Adresse email").fill(credentials.email)
+    await page.getByLabel("Mot de passe", { exact: true }).fill(credentials.password)
+    await page.getByRole("button", { name: "Se connecter" }).click()
+    try {
+      await expect(page).not.toHaveURL(/\/admin\/login/, { timeout: 15_000 })
+      return
+    } catch (error) {
+      if (attempt === SIGN_IN_ATTEMPTS) throw error
+      await page.waitForTimeout(11_000)
+    }
+  }
+}
 
-  // One sign-in per run: production builds rate-limit /sign-in/email.
-  if (existsSync(SESSION_FILE)) {
-    const { cookies } = JSON.parse(readFileSync(SESSION_FILE, "utf8"))
+/** Reads a saved session; null when it is missing or still being written. */
+const savedCookies = (file: string) => {
+  if (!existsSync(file)) return null
+  try {
+    return JSON.parse(readFileSync(file, "utf8")).cookies as Cookie[]
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Reuses the session saved by e2e/auth.setup.ts. When it no longer works, the
+ * worker signs in again and keeps that session in a file of its own, written
+ * whole (temp file then rename), so parallel workers never read a half-written one.
+ */
+const loginAs = async (page: Page, account: Account) => {
+  const { session } = ACCOUNTS[account]
+  const workerSession = session.replace(/\.json$/, `-worker-${test.info().parallelIndex}.json`)
+  for (const file of [workerSession, session]) {
+    const cookies = savedCookies(file)
+    if (!cookies) continue
     await page.context().addCookies(cookies)
     await page.goto("/fr/admin")
     if (!new URL(page.url()).pathname.includes("/admin/login")) return
+    await page.context().clearCookies()
   }
-
-  await page.goto("/fr/admin/login")
-  await page.getByLabel("Adresse email").fill(credentials.email)
-  await page.getByLabel("Mot de passe", { exact: true }).fill(credentials.password)
-  await page.getByRole("button", { name: "Se connecter" }).click()
-  await expect(page).not.toHaveURL(/\/admin\/login/, { timeout: 15_000 })
-  await page.context().storageState({ path: SESSION_FILE })
+  await signIn(page, account)
+  mkdirSync(dirname(workerSession), { recursive: true })
+  const temp = `${workerSession}.${process.pid}.tmp`
+  await page.context().storageState({ path: temp })
+  renameSync(temp, workerSession)
 }
+
+export const loginAsEditor = (page: Page) => loginAs(page, "editor")
+export const loginAsAdmin = (page: Page) => loginAs(page, "admin")
+export const loginAsLocalEditor = (page: Page) => loginAs(page, "localEditor")
 
 /** count() does not wait: read the event form only once it is past the admin loading boundary. */
 const waitForEventForm = (page: Page) =>

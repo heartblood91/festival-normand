@@ -1,0 +1,38 @@
+export const FIRST_TIMEOUT_MS = 15_000
+export const RETRY_TIMEOUT_MS = 25_000
+// Accept a position cached up to 5 minutes ago to dodge GPS warm-up failures
+export const POSITION_MAX_AGE_MS = 5 * 60_000
+
+export type GeoErrorKey =
+  | "geoNotSupported"
+  | "geoDenied"
+  | "geoUnavailable"
+  | "geoTimeout"
+  | "geoError"
+
+export const errorKeyForCode = (code: number): GeoErrorKey => {
+  if (code === 1) return "geoDenied"
+  if (code === 2) return "geoUnavailable"
+  if (code === 3) return "geoTimeout"
+  return "geoError"
+}
+
+export const requestPositionWithRetry = (): Promise<GeolocationPosition> =>
+  new Promise((resolve, reject) => {
+    const tryOnce = (timeout: number, isRetry: boolean) => {
+      navigator.geolocation.getCurrentPosition(
+        resolve,
+        (error) => {
+          // Retry once on transient failures (timeout / position unavailable)
+          // with a longer deadline. Permission denied is final.
+          if (!isRetry && (error.code === 2 || error.code === 3)) {
+            tryOnce(RETRY_TIMEOUT_MS, true)
+            return
+          }
+          reject(error)
+        },
+        { enableHighAccuracy: false, timeout, maximumAge: POSITION_MAX_AGE_MS }
+      )
+    }
+    tryOnce(FIRST_TIMEOUT_MS, false)
+  })

@@ -1,4 +1,6 @@
-export const DEFAULT_PIN_COLOR = "#f59e0b"
+import { MAP_COLORS } from "@/lib/map/colors"
+
+export const DEFAULT_PIN_COLOR = MAP_COLORS.amber
 
 type PinTheme = { order: number; color: string; markerImage: string | null }
 

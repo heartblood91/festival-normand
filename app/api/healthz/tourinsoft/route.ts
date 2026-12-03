@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { getLastTourinsoftRun } from "@/lib/tourinsoft/sync"
 import { getSchedulerIntervalMinutes } from "@/lib/tourinsoft/scheduler"
-import { isAiConfigured } from "@/lib/ai/openrouter"
+import { isAiConfigured } from "@/lib/ai/client"
 
 export const dynamic = "force-dynamic"
 

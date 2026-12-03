@@ -1,6 +1,9 @@
 import { Category, Department } from "@prisma/client"
 import { slugify } from "@/lib/schemas/event"
+import { audienceFromText, isFreeLabel, pricingFromTariffs } from "@/lib/events/pricing"
+import { normalizeContact } from "@/lib/events/contact"
 import { normalizeNormandyCoordinates } from "@/lib/geo/normandy"
+import { toTitleCase } from "@/lib/text/title-case"
 import type { MappedOffer } from "@/lib/tourinsoft/map"
 import type { MatchSource } from "./match"
 import type { DirectusEvent, DirectusTarif } from "./types"
@@ -52,13 +55,17 @@ const composePricing = (tarifs: DirectusTarif[] | null | undefined): string | nu
   return parts.length > 0 ? parts.join(", ") : null
 }
 
-const toTitleCase = (value: string): string =>
-  value
-    .toLowerCase()
-    .replace(
-      /(^|[\s'-])([a-zà-ÿ])/g,
-      (_, separator: string, char: string) => separator + char.toUpperCase()
-    )
+// v1 tariffs have no code: the audience is read from the label and its complement.
+const mapPricing = (tarifs: DirectusTarif[] | null | undefined) =>
+  pricingFromTariffs(
+    (tarifs ?? []).map((tarif) => ({
+      audience: audienceFromText(tarif.Intituletarifs, tarif.Complementtarif),
+      label: clean(tarif.Intituletarifs) ?? clean(tarif.Complementtarif),
+      free: isFreeLabel(tarif.Intituletarifs),
+      min: tarif.MinimumEuro ?? null,
+      max: tarif.MaximumEuro ?? null,
+    }))
+  )
 
 export const directusAssetUrl = (fileId: string) => `${DIRECTUS_BASE_URL}/assets/${fileId}`
 
@@ -91,6 +98,8 @@ export const mapDirectusEvent = (event: DirectusEvent): MappedOffer => {
     latitude: event.geo?.coordinates?.[1] ?? null,
     longitude: event.geo?.coordinates?.[0] ?? null,
   })
+  // Drafts must save in the event form: https:// added, misplaced or extra emails removed.
+  const { email, website } = normalizeContact({ email: contact?.mail, website: contact?.web })
 
   return {
     tourinsoftId: directusTourinsoftId(event),
@@ -109,10 +118,11 @@ export const mapDirectusEvent = (event: DirectusEvent): MappedOffer => {
     timeStart: clean(horaire?.Heureouvert1)?.slice(0, 5) ?? null,
     timeEnd: clean(horaire?.Heurefermeture1)?.slice(0, 5) ?? null,
     pricingFr: composePricing(event.tarifs),
+    ...mapPricing(event.tarifs),
     organizer: clean(event.raison_social),
-    email: clean(contact?.mail),
+    email,
     phone: clean(contact?.tel) ?? clean(contact?.mobile),
-    website: clean(contact?.web),
+    website,
     latitude: coordinates.latitude,
     longitude: coordinates.longitude,
     photos: (event.photos ?? [])

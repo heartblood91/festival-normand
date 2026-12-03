@@ -60,9 +60,7 @@ export const createRateLimiter = (options: RateLimitOptions) => {
  * it received the request from to X-Forwarded-For, so only the last hop is
  * trustworthy: earlier ones are whatever the client chose to send.
  */
-export const clientKey = async () => {
-  const list = await headers()
-  return (
-    list.get("x-forwarded-for")?.split(",").at(-1)?.trim() || list.get("x-real-ip") || "unknown"
-  )
-}
+export const proxiedClientIp = (list: Headers) =>
+  list.get("x-forwarded-for")?.split(",").at(-1)?.trim() || list.get("x-real-ip") || null
+
+export const clientKey = async () => proxiedClientIp(await headers()) || "unknown"

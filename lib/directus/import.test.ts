@@ -80,6 +80,40 @@ describe("importDirectusEvents", () => {
     })
   })
 
+  it("lists a site taken for an existing event with that event, and imports it when forced", async () => {
+    mockPrisma.event.findMany.mockResolvedValue([
+      existing({
+        id: "b",
+        titleFr: "Lumières à Agy",
+        slug: "lumieres-a-agy",
+        city: "Agy",
+        published: false,
+      }),
+    ])
+    const dry = await importDirectusEvents([v1("2", "Lumières à Agy")], { ...defaults, dryRun: true })
+    expect(dry.planned).toEqual([])
+    expect(dry.duplicates).toEqual([
+      expect.objectContaining({
+        tourinsoftId: "FMANOR2",
+        via: "title+commune",
+        match: {
+          id: "b",
+          title: "Lumières à Agy",
+          city: "Agy",
+          dateStart: "2026-05-28T22:00:00.000Z",
+          published: false,
+        },
+      }),
+    ])
+
+    const forced = await importDirectusEvents([v1("2", "Lumières à Agy")], {
+      ...defaults,
+      force: new Set(["FMANOR2"]),
+    })
+    expect(forced).toMatchObject({ created: 1, knownBySite: {}, duplicates: [] })
+    expect(mockCreate.mock.calls[0][0]).toMatchObject({ tourinsoftId: "FMANOR2" })
+  })
+
   it("writes nothing in dry-run mode and lists what it would create", async () => {
     mockPrisma.event.findMany.mockResolvedValue([])
     const report = await importDirectusEvents([v1("1", "Lumières à Agy")], {

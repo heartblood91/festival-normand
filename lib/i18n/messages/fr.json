@@ -2,105 +2,79 @@
   "meta": {
     "siteName": "Pierres en Lumières",
     "siteDescription": "Découvrez la magie du patrimoine normand en nocturne. 29, 30 & 31 mai 2026.",
-    "festivalName": "Pierres en Lumières"
+    "festivalName": "Pierres en Lumières",
+    "homeTitle": "Pierres en Lumières — Festival du Patrimoine Normand",
+    "homeDescription": "Découvrez la magie du patrimoine normand en nocturne. {dates}.",
+    "festivalDescription": "Découvrez Pierres en Lumières, le festival gratuit qui illumine le patrimoine normand chaque année dans les cinq départements de Normandie.",
+    "legalDescription": "Mentions légales du site Pierres en Lumières — informations éditeur, hébergement, propriété intellectuelle et données personnelles.",
+    "accessibilityDescription": "Déclaration d'accessibilité du site Pierres en Lumières conformément au RGAA 4.1.",
+    "registrationTitle": "Comment vous inscrire ?",
+    "registrationDescription": "Inscrivez votre site patrimonial pour participer à Pierres en Lumières {year}, le festival gratuit du patrimoine normand."
   },
   "nav": {
     "home": "Accueil",
     "events": "Programme",
     "news": "Actualités",
-    "festival": "Le Festival",
+    "festival": "Le festival",
     "contact": "Contact",
     "register": "Inscrire un événement",
     "legalNotice": "Mentions légales",
     "accessibility": "Accessibilité"
   },
   "editorial": {
-    "searchPlaceholder": "Chercher une ville, un lieu…",
+    "searchPlaceholder": "Ville, lieu ou événement",
     "discoverProgramme": "Découvrir le programme",
     "viewMap": "Voir la carte",
-    "viewAll": "Voir les {count} animations →",
-    "allNews": "Toutes les actualités →",
-    "allPartners": "Tous les partenaires →",
+    "tonightProgramme": "Voir le programme de ce soir",
+    "viewAll": "Voir les {count} événements",
+    "allNews": "Toutes les actualités",
+    "allPartners": "Tous les partenaires",
     "readArticle": "Lire l'article",
-    "upcomingStatus": "J − <n>{days}</n> {days, plural, one {jour} other {jours}} · entrée libre",
+    "upcomingStatus": "J − <n>{days}</n> {days, plural, one {jour} other {jours}}",
     "liveStatus": "Le festival est en cours · ce soir en Normandie",
     "pastStatus": "Édition {year} terminée · rendez-vous en {nextYear}",
-    "stats": {
-      "places": "lieux illuminés",
-      "departments": "départements",
-      "nights": "nuits"
-    },
     "threeNights": {
-      "marker": "{count, plural, =1 {Une nuit, c'est maintenant} =2 {Deux nuits, c'est maintenant} =3 {Trois nuits, c'est maintenant} =4 {Quatre nuits, c'est maintenant} other {# nuits, c'est maintenant}}",
       "title": "{count, plural, =1 {Un soir, une ambiance.} =2 {Deux soirs, deux ambiances.} =3 {Trois soirs, trois ambiances.} =4 {Quatre soirs, quatre ambiances.} other {# soirs, # ambiances.}}",
-      "nightsLabel": "{count} animations",
-      "see": "Voir →",
       "roles": {
         "opening": {
-          "sub": "L'ouverture",
-          "desc": "Veillées, premières illuminations, concerts dans les abbayes."
+          "sub": "L'ouverture"
         },
         "main": {
-          "sub": "Le grand soir",
-          "desc": "Mappings monumentaux, balades aux flambeaux, créations lumière."
+          "sub": "Le grand soir"
         },
         "closing": {
-          "sub": "La clôture",
-          "desc": "Récitals intimes, marches silencieuses, derniers feux."
+          "sub": "La clôture"
         }
-      }
-    },
-    "quote": {
-      "marker": "Le festival",
-      "text": "Le festival nocturne du patrimoine normand. Né dans l'Orne en 2009, il rayonne aujourd'hui dans les cinq départements : la lumière, comme métaphore, comme métier, comme invitation.",
-      "attribution": "— Co-organisé par les Départements de Normandie & la Fondation du Patrimoine"
+      },
+      "count": "{count, plural, =0 {programme à venir} one {# événement} other {# événements}}"
     },
     "newsSection": {
-      "markerUpcoming": "Actualités",
-      "markerPast": "Bilan & presse",
       "titleUpcoming": "Les nouvelles du festival.",
       "titlePast": "Le bilan de l'édition."
     },
-    "highlights": {
-      "markerUpcoming": "Coups de cœur",
-      "markerPast": "Temps forts {year}",
-      "titleUpcoming": "La sélection éditoriale.",
-      "titlePast": "Les moments à retenir.",
-      "ledeUpcoming": "Des moments choisis par l'équipe — pour celles et ceux qui ne savent pas par où commencer.",
-      "ledePast": "Les trois soirs vus par l'équipe — photos, captations, retours."
-    },
-    "programmeTeaser": {
-      "marker": "En lumière",
-      "title": "Un aperçu du programme."
-    },
     "mapSection": {
-      "marker": "Cinq départements",
       "title": "Toute la Normandie, allumée.",
-      "text": "{count, plural, =0 {Des illuminations} other {# illuminations}} à travers Manche, Calvados, Seine-Maritime, Orne et Eure. Chaque point sur la carte est un lieu qui s'ouvre, à la nuit tombée.",
-      "places": "lieux",
-      "soon": "Programme à venir",
-      "mapLabel": "Carte de la Normandie illuminée"
+      "text": "Le festival nocturne du patrimoine normand. Né dans l'Orne en 2009, il rayonne aujourd'hui dans les cinq départements : la lumière, comme métaphore, comme métier, comme invitation.",
+      "mapLabel": "Carte de la Normandie illuminée",
+      "placesCount": "{count, plural, one {# lieu} other {# lieux}}",
+      "soonList": "Programme à venir : {list}."
     },
     "partnersSection": {
-      "marker": "Ils nous soutiennent",
       "title": "Partenaires & mécènes.",
       "note": "Pierres en Lumières est co-organisé par les cinq départements normands et la Fondation du Patrimoine, avec le soutien de mécènes privés."
     },
     "past": {
-      "marker": "Édition passée",
       "title": "Revivez l'édition {year}.",
       "text": "Les trois nuits sont terminées. Retrouvez la sélection éditoriale des temps forts de cette édition.",
       "gallery": "Galerie photos {year}",
       "replays": "Replays des mappings"
     },
     "theme": {
-      "marker": "Fil rouge {year}",
-      "viewAll": "Voir les événements",
-      "soon": "Les lieux participants seront annoncés prochainement.",
-      "browse": "Parcourir le programme"
+      "line": "Fil rouge {year} : <link>{name}</link>"
     }
   },
   "a11y": {
+    "close": "Fermer",
     "skipToContent": "Aller au contenu principal",
     "skipToFooter": "Aller à la navigation du pied de page",
     "backToHome": "Retour à l'accueil",
@@ -115,17 +89,23 @@
     "nextPhoto": "Photo suivante",
     "photo": "Photo {current} sur {total}",
     "photoGallery": "Galerie photos",
-    "carousel": "Carrousel d'actualités",
+    "carousel": "carrousel",
     "slide": "Diapositive {current} sur {total}",
     "pauseCarousel": "Pause le défilement automatique",
     "playCarousel": "Reprendre le défilement automatique",
-    "mapDescription": "Carte des événements du festival en Normandie. Utilisez la vue liste pour une navigation accessible.",
-    "mapSrOnly": "Cette carte interactive n'est pas entièrement accessible aux lecteurs d'écran. Utilisez la vue grille pour naviguer les événements.",
-    "noGpsEvents": "Aucun événement avec coordonnées GPS trouvé",
+    "mapDescription": "Carte des événements du festival en Normandie.",
+    "mapSrOnly": "Les mêmes événements existent en grille : bouton « Grille », au-dessus de la carte.",
+    "mapUnavailable": "La carte ne peut pas s'afficher pour le moment. Les adresses restent indiquées sur chaque page.",
+    "mapConsent": "La carte vient de Mapbox, un service tiers : l'afficher charge ses fonds de carte depuis ses serveurs. Les adresses restent indiquées sur chaque page.",
+    "mapShow": "Afficher la carte",
+    "noGpsEvents": "Aucun de ces événements n'a de position sur la carte.",
     "breadcrumb": "Fil d'Ariane",
     "newTab": "(nouvel onglet)",
     "calloutInfo": "À noter",
-    "calloutImportant": "Important"
+    "calloutImportant": "Important",
+    "pauseVideo": "Mettre la vidéo en pause",
+    "playVideo": "Lire la vidéo",
+    "embeddedContent": "Contenu intégré"
   },
   "hero": {
     "badge": "Festival du Patrimoine Normand",
@@ -135,9 +115,8 @@
     "ctaSecondary": "Inscrire un site"
   },
   "search": {
-    "placeholder": "Rechercher une ville...",
     "submit": "Rechercher",
-    "ariaLabel": "Rechercher un événement par ville"
+    "ariaLabel": "Rechercher un événement"
   },
   "featured": {
     "title": "Événements à la une",
@@ -156,21 +135,16 @@
     "subtitle": "Un événement soutenu par les acteurs du patrimoine normand"
   },
   "events": {
-    "title": "Événements",
-    "subtitle": "Découvrez les {count} événements du festival à travers la Normandie",
+    "title": "Programme",
+    "metaDescription": "Découvrez tous les événements du festival Pierres en Lumières en Normandie. Illuminations, expositions, animations et visites nocturnes du patrimoine normand.",
     "results": "Résultats",
     "noResults": "Aucun événement trouvé",
     "noResultsHint": "Essayez de modifier vos filtres ou votre recherche",
     "backToEvents": "Retour aux événements",
     "breadcrumbHome": "Accueil",
     "breadcrumbEvents": "Événements",
-    "description": "Description",
-    "location": "Localisation",
-    "locationAndAround": "Localisation et alentours",
     "practicalInfo": "Informations pratiques",
     "date": "Date",
-    "time": "Horaires",
-    "venue": "Lieu",
     "pricing": "Tarification",
     "organizer": "Organisateur",
     "history": "Histoire du lieu",
@@ -179,28 +153,59 @@
     "nearbyFallback": "Aucun événement à moins de 50 km de votre position. Voici les événements les plus proches, à environ {distance} km.",
     "nearbySameDay": "Le même jour, à proximité",
     "nearbyClosest": "Les sites les plus proches",
-    "nearbySameDayHint": "Ouverts le même jour, à moins de {radius} km. Les numéros renvoient à la carte.",
-    "nearbyClosestHint": "Aucun autre site ouvert le même jour à moins de {radius} km. Les numéros renvoient à la carte.",
+    "nearbySameDayHint": "Ouverts le même jour, à moins de {radius} km.",
+    "nearbyClosestHint": "Aucun autre site ouvert le même jour à moins de {radius} km.",
+    "nearbyMapHint": "Les numéros renvoient à la carte.",
     "distanceKm": "{distance, number} km",
-    "mapYouAreHere": "Vous êtes ici",
     "mapLabel": "Carte : {title} et {count, plural, =0 {aucun site voisin} one {# site voisin numéroté} other {# sites voisins numérotés}}",
     "themes": "Thématiques",
     "editionNav": "Édition",
     "editionCurrent": "Édition {year}",
     "editionPast": "Éditions précédentes",
-    "pastSubtitle": "Les {count} événements des éditions précédentes, pour mémoire",
     "editionFallback": "Le programme {year} n'est pas encore publié : voici les lieux des éditions précédentes.",
     "archivedEdition": "Édition {year} · archive",
-    "searchPast": "Chercher dans les éditions précédentes"
+    "searchPast": "Chercher dans les éditions précédentes",
+    "pricingPaid": "Payant",
+    "pricingUnknown": "Non communiqué",
+    "pricingFreeForAll": "Gratuit pour tous",
+    "pricingFreeShort": "gratuit",
+    "pricingPaidShort": "payant",
+    "pricingUnknownShort": "non communiqué",
+    "pricingAdults": "Adultes : {value}",
+    "pricingChildren": "Enfants : {value}",
+    "when": "Quand",
+    "where": "Où",
+    "price": "Tarif",
+    "access": "Accessibilité",
+    "accessUnknown": "Non renseignée",
+    "fromTime": "À partir de {time}",
+    "aboutTitle": "Au programme",
+    "photosTitle": "Photos",
+    "gettingThere": "Y aller",
+    "address": "Adresse",
+    "directions": "Itinéraire",
+    "locate": "Me situer",
+    "locating": "Localisation…",
+    "locateHint": "Votre position n'est pas enregistrée.",
+    "distanceFromYou": "Vous êtes à {distance, number} km à vol d'oiseau.",
+    "distanceUnderOneKm": "Vous êtes à moins d'un kilomètre.",
+    "hideLocation": "Masquer ma position",
+    "mapVenue": "Lieu de l'événement",
+    "mapVisitor": "Votre position",
+    "goFurther": "Prolonger la visite",
+    "historyHint": "Son histoire, ses bâtisseurs, ses restaurations : une lecture pour avant ou après la visite.",
+    "viewEvent": "Voir l'événement"
   },
   "filters": {
     "department": "Département",
     "category": "Catégorie",
+    "allDepartments": "Tous les départements",
+    "allCategories": "Toutes les catégories",
+    "nights": "Soirs du festival",
+    "toggle": "{count, plural, =0 {Filtres} other {Filtres (#)}}",
     "pmr": "Accessible PMR",
-    "filterBy": "Filtrer par {filter}",
-    "removeFilter": "Retirer le filtre {filter}",
     "clearAll": "Tout effacer",
-    "eventCount": "{count} événements",
+    "eventCount": "{count, plural, one {# événement} other {# événements}}",
     "grid": "Grille",
     "map": "Carte",
     "nearby": "Près de moi",
@@ -211,8 +216,8 @@
     "geoTimeout": "La localisation a pris trop de temps. Vérifiez votre connexion et réessayez.",
     "geoError": "Impossible de vous localiser. Réessayez dans quelques instants.",
     "dismissError": "Fermer le message d'erreur",
-    "theme": "Thématique",
-    "themes": "Thématiques"
+    "themes": "Thématiques",
+    "passPatrimoine": "Sites du Pass Patrimoine"
   },
   "categories": {
     "ILLUMINATIONS": "Illuminations",
@@ -248,7 +253,8 @@
     },
     "newTab": "(nouvel onglet)",
     "comingSoon": "Formulaire bientôt en ligne",
-    "departmentNumber": "Département {code}"
+    "departmentNumber": "Département {code}",
+    "closedNotice": "Les formulaires d'inscription pour {year} ne sont pas encore en ligne. Une question ? <link>Écrivez-nous</link>."
   },
   "news": {
     "title": "Actualités",
@@ -256,8 +262,8 @@
     "noResults": "Aucune actualité pour le moment",
     "noResultsHint": "Revenez bientôt pour découvrir les dernières nouvelles du festival.",
     "backToNews": "Retour aux actualités",
-    "breadcrumbHome": "Accueil",
-    "breadcrumbNews": "Actualités"
+    "breadcrumbNews": "Actualités",
+    "featured": "À la une"
   },
   "contact": {
     "title": "Contactez-nous",
@@ -275,124 +281,82 @@
     "registerTitle": "Inscrivez votre événement",
     "registerDescription": "Vous souhaitez participer au festival ? Inscrivez votre site ou monument.",
     "registerCta": "S'inscrire",
-    "unavailable": "L'envoi du formulaire est momentanément indisponible. Votre message est prêt : écrivez directement au département depuis votre messagerie."
+    "unavailable": "L'envoi du formulaire est momentanément indisponible. Votre message est prêt : écrivez directement au département depuis votre messagerie.",
+    "heading": "Allumons une pierre <accent>ensemble.</accent>",
+    "required": "obligatoire",
+    "requiredHint": "Les champs marqués d'un astérisque sont obligatoires.",
+    "detailsTitle": "Coordonnées",
+    "coordination": "Coordination régionale",
+    "delegation": "Délégation Normandie",
+    "press": "Presse & médias"
   },
   "footer": {
     "description": "Découvrez la magie du patrimoine normand en nocturne.",
     "navigation": "Navigation",
     "contact": "Contact",
     "contactQuestion": "Une question sur le festival ?",
-    "contactCta": "Nous contacter →",
+    "contactCta": "Nous contacter",
     "manageCookies": "Gérer les cookies",
     "copyright": "© {year} Pierres en Lumières. Tous droits réservés.",
     "creditPrefix": "Site développé par",
-    "creditRole": "lead dev bénévole — Délégation Normandie"
+    "creditRole": "lead dev bénévole — Délégation Normandie",
+    "organizers": "Départements de Normandie et Fondation du Patrimoine"
   },
   "cookies": {
     "bannerAriaLabel": "Consentement aux statistiques de visite",
     "title": "Aidez-nous à améliorer le site",
     "description": "Nous utilisons PostHog pour comprendre les pages consultées, les boutons utilisés et les parcours de navigation. Ces statistiques nous aident à améliorer le festival en ligne et ne servent pas à faire de publicité.",
-    "note": "Vous pouvez refuser ou continuer sans accepter. Le site restera entièrement accessible.",
     "accept": "Autoriser les statistiques",
     "refuse": "Refuser",
-    "continueWithoutAccepting": "Continuer sans accepter",
-    "shortLabel": "Cookies",
-    "manageEnabled": "Gérer les cookies. Statistiques activées.",
-    "manageDisabled": "Gérer les cookies. Statistiques désactivées.",
     "modalTitle": "Gérer vos cookies",
     "modalDescription": "Vous pouvez activer ou désactiver les statistiques de visite PostHog à tout moment. Les mesures collectées portent sur les pages consultées, les clics importants et les parcours de navigation.",
     "statsTitle": "Statistiques de visite",
     "statsDescription": "Pages consultées, clics importants et parcours de navigation.",
-    "enableStats": "Activer les statistiques de visite",
-    "disableStats": "Désactiver les statistiques de visite",
     "save": "Enregistrer mes choix",
     "refuseAll": "Tout refuser",
     "close": "Fermer la fenêtre de gestion des cookies"
-  },
-  "accessibilityPage": {
-    "title": "Déclaration d'accessibilité",
-    "description": "Déclaration d'accessibilité du site Pierres en Lumières conformément au RGAA 4.1.",
-    "intro": "Pierres en Lumières s'engage à rendre son site internet accessible conformément à l'article 47 de la loi n° 2005-102 du 11 février 2005.",
-    "conformityTitle": "État de conformité",
-    "conformityText": "Ce site est <bold>non conforme</bold> avec le référentiel général d'amélioration de l'accessibilité (RGAA), version 4.1. Aucun audit de conformité n'a encore été réalisé.",
-    "nonAccessibleTitle": "Contenus non accessibles",
-    "nonAccessible1": "Certaines images importées depuis des sources externes peuvent ne pas disposer d'alternatives textuelles optimales.",
-    "nonAccessible2": "La carte interactive (Mapbox) dispose d'une accessibilité limitée pour les utilisateurs de lecteurs d'écran.",
-    "measuresTitle": "Mesures d'accessibilité mises en œuvre",
-    "measure1": "Lien d'évitement vers le contenu principal",
-    "measure2": "Navigation complète au clavier",
-    "measure3": "Hiérarchie de titres cohérente",
-    "measure4": "Zones de navigation identifiées (landmarks ARIA)",
-    "measure5": "Ratios de contraste conformes (minimum 4.5:1)",
-    "measure6": "Alternatives textuelles sur les images",
-    "measure7": "Formulaires avec étiquettes associées",
-    "measure8": "Fil d'Ariane sur les pages de détail",
-    "measure9": "Respect du paramètre prefers-reduced-motion",
-    "feedbackTitle": "Retour d'information et contact",
-    "feedbackText": "Si vous n'arrivez pas à accéder à un contenu ou à un service, vous pouvez contacter le responsable du site pour être orienté vers une alternative accessible ou obtenir le contenu sous une autre forme.",
-    "feedbackContact": "Contactez-nous via notre ",
-    "feedbackLink": "formulaire de contact",
-    "recourseTitle": "Voies de recours",
-    "recourseText": "Si vous constatez un défaut d'accessibilité vous empêchant d'accéder à un contenu ou une fonctionnalité du site, que vous nous le signalez et que vous ne parvenez pas à obtenir une réponse de notre part, vous êtes en droit de faire parvenir vos doléances ou une demande de saisine au Défenseur des droits.",
-    "lastUpdated": "Dernière mise à jour : mars 2026"
   },
   "admin": {
     "title": "Administration",
     "backToSite": "Retour au site",
     "sidebar": {
-      "dashboard": "Tableau de bord",
       "events": "Événements",
       "themes": "Thématiques",
       "news": "Actualités",
       "partners": "Partenaires",
       "pages": "Pages",
       "users": "Utilisateurs",
-      "settings": "Paramètres",
-      "registrationLinks": "Inscriptions",
-      "edition": "Édition",
-      "recovery": "Sites à récupérer",
+      "recovery": "Récupération ancien site",
       "surveys": "Questionnaires",
-      "gallery": "Retour en images",
+      "gallery": "Photos de l'édition",
       "reviews": "Avis visiteurs",
-      "stats": "Statistiques"
-    },
-    "dashboard": {
-      "title": "Tableau de bord",
-      "greeting": "Bonjour, {name}",
-      "totalEvents": "Événements",
-      "totalNews": "Actualités",
-      "totalPartners": "Partenaires",
-      "totalPages": "Pages",
-      "none": "Aucun",
-      "drafts": "Brouillons",
-      "draftsDescription": "Contenu en cours de rédaction, jamais publié",
-      "draftsTooltip": "Les brouillons sont des contenus que vous êtes en train de créer et qui n'ont jamais été publiés sur le site.",
-      "depublished": "Dépubliés",
-      "depublishedDescription": "Contenu retiré du site, anciennement publié",
-      "published": "Publiés",
-      "recentActivity": "Activité récente",
-      "quickActions": "Actions rapides",
-      "createEvent": "Créer un événement",
-      "createNews": "Créer une actualité",
-      "managePartners": "Gérer les partenaires",
-      "sync": {
-        "title": "Synchro Tourinsoft",
-        "never": "Aucune synchronisation enregistrée.",
-        "lastRun": "Dernière exécution : {date}",
-        "counts": "{created} créés · {updated} mis à jour · {skipped} inchangés · {failed} en échec",
-        "trigger": "Déclencheur : {trigger}",
-        "status": {
-          "RUNNING": "En cours",
-          "SUCCESS": "Réussie",
-          "PARTIAL": "Partielle",
-          "FAILED": "Échec"
-        }
-      },
+      "quality": "Fiches à corriger",
+      "aiUsage": "Consommation IA",
+      "stats": "Statistiques",
+      "masthead": "Pierres en Lumières",
       "todo": "À traiter",
-      "todoDescription": "Événements publiés ou non à compléter avant le festival.",
-      "todoMissingEn": "Traduction EN manquante",
-      "todoMissingAlt": "Image sans texte alternatif",
-      "todoMissingGps": "Coordonnées GPS manquantes"
+      "groupContent": "Contenus",
+      "groupPublic": "Public",
+      "groupSteering": "Pilotage",
+      "groupAdmin": "Administration",
+      "festival": "Paramètres du festival",
+      "account": "Mon compte",
+      "connectedAs": "Connecté en tant que",
+      "userMenu": "Menu du compte",
+      "pending": "{count, plural, one {# en attente} other {# en attente}}"
+    },
+    "syncStatus": {
+      "title": "Synchro Tourinsoft",
+      "never": "Aucune synchronisation enregistrée.",
+      "lastRun": "Dernière exécution : {date}",
+      "counts": "{created} créés · {updated} mis à jour · {skipped} inchangés · {failed} en échec",
+      "trigger": "Déclencheur : {trigger}",
+      "status": {
+        "RUNNING": "En cours",
+        "SUCCESS": "Réussie",
+        "PARTIAL": "Partielle",
+        "FAILED": "Échec"
+      }
     },
     "common": {
       "save": "Enregistrer",
@@ -427,7 +391,7 @@
       "embargo": {
         "title": "Date de publication par département",
         "description": "Avant cette date, les événements à venir importés de Tourinsoft pour le département restent masqués sur le site public (ils restent visibles ici). Les événements créés à la main et les éditions passées ne sont pas concernés. Laisser vide pour publier immédiatement.",
-        "save": "Enregistrer",
+        "save": "Enregistrer les dates de publication",
         "hiddenUntil": "Masqué jusqu'au {date}",
         "visible": "Publié"
       },
@@ -442,52 +406,74 @@
         "bilanHint": "Laisser vide pour basculer le {date}, lendemain de la dernière nuit.",
         "save": "Enregistrer les dates"
       }
+    },
+    "festival": {
+      "title": "Paramètres du festival",
+      "tabs": "Sections des paramètres",
+      "edition": "Édition",
+      "registrations": "Inscriptions",
+      "site": "Réglages du site",
+      "registrationsTitle": "Formulaires d'inscription {year}",
+      "registrationsHint": "Une adresse par département pour l'édition {year}. Laisser vide pour masquer le département sur la page publique.",
+      "registrationsScope": "Vous ne voyez que les départements qui vous sont confiés."
     }
   },
   "locale": {
     "fr": "Français",
-    "en": "English",
-    "switchTo": "Switch to English"
+    "en": "English"
   },
   "travelBook": {
-    "nav": "{count, plural, =0 {Mon carnet de voyage} one {Mon carnet de voyage, # lieu} other {Mon carnet de voyage, # lieux}}",
-    "navShort": "Carnet",
-    "addNamed": "Ajouter « {title} » au carnet de voyage",
-    "removeNamed": "Retirer « {title} » du carnet de voyage",
-    "add": "Ajouter au carnet",
-    "added": "Dans mon carnet",
-    "title": "Mon carnet de voyage",
-    "lede": "Les lieux que vous avez retenus. Ils restent dans ce navigateur, sans compte ni donnée personnelle.",
-    "sharedTitle": "Carnet de voyage partagé",
-    "sharedLede": "Une sélection de lieux partagée par un visiteur, en lecture seule.",
-    "metaDescription": "Préparez votre parcours Pierres en Lumières : vos lieux par date et par commune, sur une carte, à imprimer ou à partager.",
-    "count": "{count, plural, one {# lieu} other {# lieux}}",
-    "loading": "Chargement du carnet…",
-    "empty": "Votre carnet est vide.",
-    "emptyHint": "Ajoutez des lieux avec le bouton marque-page des événements.",
+    "nav": "{count, plural, =0 {Mon parcours} one {Mon parcours, # étape} other {Mon parcours, # étapes}}",
+    "addNamed": "Ajouter « {title} » à mon parcours",
+    "removeNamed": "Retirer « {title} » de mon parcours",
+    "add": "Ajouter à mon parcours",
+    "added": "Dans mon parcours",
+    "title": "Mon parcours",
+    "lede": "Les lieux que vous voulez voir, dans l'ordre de leurs dates. Ils restent dans ce navigateur, sans compte ni donnée personnelle.",
+    "sharedTitle": "Parcours partagé",
+    "sharedLede": "Des étapes choisies par un autre visiteur, en lecture seule.",
+    "metaDescription": "Préparez votre parcours Pierres en Lumières : vos étapes jour par jour, sur une carte, à imprimer ou à partager.",
+    "count": "{count, plural, one {# étape} other {# étapes}}",
+    "loading": "Chargement du parcours…",
+    "empty": "Votre parcours est vide.",
+    "emptyHint": "Sur la page d'un événement, choisissez « Ajouter à mon parcours ». Vos étapes s'affichent ici, jour par jour et numérotées sur la carte.",
     "browse": "Parcourir le programme",
-    "unavailable": "{count, plural, one {# lieu de votre carnet n'est plus en ligne.} other {# lieux de votre carnet ne sont plus en ligne.}}",
-    "groupBy": "Classer par",
-    "byDate": "Date",
-    "byPlace": "Commune",
+    "unavailable": "{count, plural, one {# étape de votre parcours n'est plus en ligne.} other {# étapes de votre parcours ne sont plus en ligne.}}",
     "unknownDate": "Date à préciser",
-    "unknownPlace": "Commune non précisée",
-    "mapTitle": "Carte du carnet",
+    "mapTitle": "Carte du parcours",
     "print": "Imprimer",
-    "share": "Partager le carnet",
-    "sharing": "Création du lien…",
-    "shareReady": "Lien prêt. Il montre ces lieux en lecture seule.",
+    "share": "Partager mon parcours",
+    "shareReady": "Ce lien montre vos étapes. Il ne contient aucune donnée personnelle.",
     "shareLabel": "Lien de partage",
-    "shareError": "Le lien n'a pas pu être créé. Réessayez.",
     "copy": "Copier le lien",
     "copied": "Lien copié.",
     "copyFailed": "Copie impossible : sélectionnez le lien et copiez-le.",
     "email": "Envoyer par e-mail",
-    "emailSubject": "Mon carnet Pierres en Lumières",
-    "emailBody": "Voici les lieux que j'ai retenus pour Pierres en Lumières : {url}",
-    "importAll": "Ajouter ces lieux à mon carnet",
-    "imported": "Lieux ajoutés à votre carnet.",
-    "openMine": "Ouvrir mon carnet"
+    "emailSubject": "Mon parcours Pierres en Lumières",
+    "emailBody": "Voici les étapes que j'ai choisies pour Pierres en Lumières : {url}",
+    "importAll": "Ajouter ces étapes à mon parcours",
+    "openMine": "Ouvrir mon parcours",
+    "homeMarker": "Votre parcours",
+    "homeTitle": "Vos prochaines étapes.",
+    "homeMore": "{count, plural, one {+ # autre étape} other {+ # autres étapes}}",
+    "link": "Voir mon parcours",
+    "days": "{count, plural, one {# jour} other {# jours}}",
+    "stop": "Étape {n}",
+    "stopPrefix": "Étape {n} :",
+    "shareCapped": "Le lien reprend les {max} premières étapes.",
+    "shareNative": "Partager…",
+    "importedAdded": "{count, plural, one {# étape ajoutée à votre parcours.} other {# étapes ajoutées à votre parcours.}}",
+    "importedAlready": "Toutes ces étapes sont déjà dans votre parcours.",
+    "importedFull": "{count, plural, one {# étape n'a pas pu être ajoutée : votre parcours est plein ({max} étapes).} other {# étapes n'ont pas pu être ajoutées : votre parcours est plein ({max} étapes).}}",
+    "statusAdded": "Ajouté à votre parcours ({count, plural, one {# étape} other {# étapes}}).",
+    "statusRemoved": "Retiré de votre parcours.",
+    "full": "Votre parcours est plein ({max} étapes). Retirez-en une pour en ajouter une autre.",
+    "fullShort": "Parcours plein ({max} étapes)",
+    "invalidLink": "Ce lien de parcours n'est pas valide.",
+    "sharedUnavailable": "{count, plural, one {# étape de ce lien n'est plus en ligne.} other {# étapes de ce lien ne sont plus en ligne.}}",
+    "dayFull": "Vous avez déjà {max} étapes ce jour-là. Retirez-en une pour ajouter celle-ci.",
+    "dayFullShort": "Déjà {max} étapes ce jour-là",
+    "importedDayFull": "{count, plural, one {# étape n'a pas pu être ajoutée : son jour compte déjà {max} étapes.} other {# étapes n'ont pas pu être ajoutées : leur jour compte déjà {max} étapes.}}"
   },
   "fundraising": {
     "badge": "Collecte",
@@ -525,7 +511,6 @@
     "requiredHint": "Les questions marquées d’un astérisque sont obligatoires. Vos réponses sont anonymes.",
     "ratingLegend": "Note de 1 (pas du tout satisfait) à 5 (très satisfait)",
     "ratingValue": "{value} sur 5",
-    "textPlaceholder": "Votre réponse",
     "send": "Envoyer mes réponses",
     "sending": "Envoi…",
     "sentTitle": "Merci pour vos réponses !",
@@ -539,6 +524,7 @@
     "errorLimited": "Trop de réponses envoyées depuis cette connexion. Merci de réessayer plus tard.",
     "errorUnverified": "La vérification anti-spam n’a pas abouti. Rechargez la page et réessayez ; si un bloqueur de contenu est actif, autorisez challenges.cloudflare.com.",
     "printTitle": "Questionnaire",
+    "printMetaTitle": "{title} — version imprimable",
     "printQr": "Répondez aussi en ligne en scannant ce code",
     "printHint": "Cochez une case par question, sauf mention « plusieurs réponses possibles ».",
     "printMultiple": "plusieurs réponses possibles",
@@ -546,7 +532,6 @@
     "printThanks": "Merci ! Remettez ce questionnaire à l’accueil du site."
   },
   "gallery": {
-    "marker": "Retour en images",
     "title": "Retour en images",
     "intro": "Les nuits du festival en photos, édition après édition.",
     "yearsNav": "Éditions",
@@ -558,17 +543,17 @@
     "position": "Photo {index} sur {total}",
     "homeTitle": "L'édition {year} en images",
     "homeLink": "Voir toutes les photos",
-    "footerLink": "Retour en images"
+    "footerLink": "Retour en images",
+    "enlarge": "Agrandir"
   },
   "reviews": {
-    "marker": "Livre d’or",
     "title": "Avis des visiteurs",
     "average": "Note moyenne : {value} sur 5",
     "count": "{count, plural, one {# avis} other {# avis}}",
     "empty": "Aucun avis pour l’instant. Vous avez visité ce site ? Partagez votre expérience.",
     "rating": "{value} sur 5",
     "formTitle": "Donner mon avis",
-    "formIntro": "Votre avis sera publié après relecture par l’équipe du festival.",
+    "formIntro": "Votre avis sera relu par l’équipe du festival avant une éventuelle publication.",
     "required": "obligatoire",
     "ratingLabel": "Votre note, de 1 (décevant) à 5 (excellent)",
     "commentLabel": "Votre avis",
@@ -578,22 +563,77 @@
     "send": "Envoyer mon avis",
     "sending": "Envoi…",
     "sentTitle": "Merci pour votre avis !",
-    "sentBody": "Il apparaîtra ici dès que l’équipe l’aura relu.",
+    "sentBody": "L’équipe du festival le relira avant de décider de sa publication.",
     "errorSummary": "Certains champs sont manquants ou incorrects.",
     "errorLimited": "Trop d’avis envoyés depuis cette connexion. Merci de réessayer plus tard.",
     "errorUnverified": "La vérification anti-spam n’a pas abouti. Rechargez la page et réessayez ; si un bloqueur de contenu est actif, autorisez challenges.cloudflare.com.",
-    "errorClosed": "Les avis seront ouverts à partir du premier jour de l’événement.",
+    "errorClosed": "Les avis ne sont pas ouverts pour cet événement en ce moment.",
     "errorServer": "L’envoi a échoué. Merci de réessayer dans un instant.",
     "error": {
       "required": "Ce champ est obligatoire.",
       "tooShort": "Écrivez au moins {min} caractères.",
       "tooLong": "{max} caractères au maximum.",
       "invalid": "Cette valeur n’est pas valide."
+    },
+    "upcoming": "Les avis ouvriront le {date}, après votre visite.",
+    "closed": "Les avis sont fermés pour cet événement.",
+    "charterTitle": "Avant d’écrire",
+    "charterVisit": "Parlez de votre visite : le lieu, l’animation, l’accueil.",
+    "charterCourtesy": "Restez courtois : pas d’insulte, de moquerie ni d’attaque contre une personne ou un groupe.",
+    "charterPolitics": "Pas de politique ni de propagande, pas de publicité, pas de lien.",
+    "charterContact": "Ne donnez aucune coordonnée, ni la vôtre ni celle d’un tiers.",
+    "charterDecision": "Chaque avis est relu par l’équipe du festival, qui décide seule de sa publication. Un avis non publié ne fait pas l’objet d’une réponse.",
+    "more": "{count, plural, one {Voir l’autre avis} other {Voir les # autres avis}}",
+    "previewBadge": "Aperçu éditeur",
+    "previewState": "{state, select, upcoming {avis à venir} open {avis ouverts} other {avis fermés}}. Seule l’équipe connectée voit cet aperçu.",
+    "previewNotice": "Aperçu : rien n’a été envoyé.",
+    "samplesTitle": "Exemples d’avis (aperçu, non enregistrés)",
+    "sampleLabel": "Exemple",
+    "samples": {
+      "one": {
+        "author": "Claire",
+        "comment": "Une très belle soirée : les façades illuminées et les explications des bénévoles nous ont donné envie de revenir."
+      },
+      "two": {
+        "author": "Marc",
+        "comment": "Lieu magnifique, mais prévoyez une lampe pour le chemin du parking."
+      },
+      "three": {
+        "author": "Anne et Paul",
+        "comment": "Les enfants ont adoré la visite contée. Merci pour l’accueil !"
+      }
     }
   },
   "community": {
     "socialTitle": "Suivre le site",
     "associationsTitle": "Associations partenaires",
     "socialLink": "{network} de {place}"
+  },
+  "themePage": {
+    "marker": "Thématique",
+    "eventsMarker": "{count, plural, =1 {1 événement} other {# événements}}",
+    "eventsTitle": "Les lieux à découvrir",
+    "viewAll": "Voir les {count} événements dans le programme",
+    "browse": "Parcourir le programme",
+    "empty": "Aucun événement de cette thématique n'est encore publié. Le programme s'enrichit au fil des inscriptions."
+  },
+  "passPatrimoine": {
+    "marker": "Pass Patrimoine",
+    "title": "Accessible avec le Pass Patrimoine",
+    "lede": "Ce lieu est partenaire du Pass Patrimoine, l'abonnement créé par la Fondation du patrimoine : une entrée gratuite dans plus de 500 sites en France, toute l'année.",
+    "note": "Les conditions d'accès pendant les soirées du festival peuvent différer : vérifiez-les sur la fiche du lieu.",
+    "cta": "Voir la fiche du lieu",
+    "newTab": "(nouvel onglet, pass-patrimoine.fr)",
+    "cardBadge": "Pass Patrimoine",
+    "cardBadgeLabel": "Lieu accessible avec le Pass Patrimoine",
+    "bannerLabel": "Pass Patrimoine",
+    "bannerCta": "Découvrir le Pass",
+    "bannerClose": "Masquer le bandeau du Pass Patrimoine"
+  },
+  "pagination": {
+    "label": "Pages de résultats",
+    "previous": "Page précédente",
+    "next": "Page suivante",
+    "page": "Page {page}"
   }
 }

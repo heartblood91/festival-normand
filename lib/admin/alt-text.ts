@@ -1,5 +1,7 @@
 /** RGAA advises short alternatives; screen readers read them in full. */
 export const ALT_MAX_LENGTH = 150
+/** What the AI may write: shorter, so an editor can still add a word. */
+export const AI_ALT_MAX_LENGTH = 125
 
 const IMG_TAG = /<img\b[^>]*>/gi
 
@@ -26,10 +28,28 @@ export const cleanAltProposal = (text: string): string => {
     .trim()
     .replace(/^(texte alternatif|alt)\s*:\s*/i, "")
     .replace(/^["'«“\s]+|["'»”\s]+$/g, "")
-  if (cleaned.length <= ALT_MAX_LENGTH) return cleaned
-  const cut = cleaned.slice(0, ALT_MAX_LENGTH + 1)
+  if (cleaned.length <= AI_ALT_MAX_LENGTH) return cleaned
+  const cut = cleaned.slice(0, AI_ALT_MAX_LENGTH + 1)
   return cut.slice(0, cut.lastIndexOf(" ")).replace(/[\s,;:]+$/, "")
 }
+
+/** What the alt text model knows of the page: the event, its place and its commune. */
+export const altContext = ({
+  title,
+  place,
+  commune,
+}: {
+  title?: string | null
+  place?: string | null
+  commune?: string | null
+}): string =>
+  [
+    title?.trim() && `Événement : ${title.trim()}`,
+    place?.trim() && `Lieu : ${place.trim()}`,
+    commune?.trim() && `Commune : ${commune.trim()}`,
+  ]
+    .filter(Boolean)
+    .join("\n")
 
 /**
  * Public URL the vision model can fetch: absolute http(s) URLs as is, site
@@ -42,5 +62,16 @@ export const resolveImageUrl = (url: string, siteUrl: string): string | null => 
     return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.toString() : null
   } catch {
     return null
+  }
+}
+
+/** Site paths and http(s) URLs; anything else (data:, javascript:…) is refused. */
+export const isUsableImageUrl = (url: string): boolean => {
+  if (url.startsWith("/")) return !url.startsWith("//")
+  try {
+    const { protocol } = new URL(url)
+    return protocol === "https:" || protocol === "http:"
+  } catch {
+    return false
   }
 }

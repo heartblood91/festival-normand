@@ -3,8 +3,8 @@ import { test, expect } from "@playwright/test"
 test.describe("Events list page", () => {
   test("loads and displays the events page title", async ({ page }) => {
     await page.goto("/evenements")
-    await expect(page).toHaveTitle(/Événements/)
-    await expect(page.getByRole("heading", { name: "Événements", level: 1 })).toBeVisible()
+    await expect(page).toHaveTitle(/Programme/)
+    await expect(page.getByRole("heading", { name: "Programme", level: 1 })).toBeVisible()
   })
 
   test("displays event cards in grid", async ({ page }) => {
@@ -33,6 +33,33 @@ test.describe("Events list page", () => {
     await expect(suggestions).toBeVisible()
   })
 
+  test("city suggestions work from the keyboard", async ({ page }) => {
+    await page.goto("/evenements")
+    const searchInput = page.getByRole("combobox", { name: /Rechercher un événement/i })
+    const suggestions = page.locator("#events-city-suggestions")
+
+    await searchInput.fill("Ca")
+    await expect(suggestions).toBeVisible()
+    await searchInput.press("Escape")
+    await expect(suggestions).toBeHidden()
+    await expect(searchInput).toBeFocused()
+
+    await searchInput.press("ArrowDown")
+    const active = await searchInput.getAttribute("aria-activedescendant")
+    expect(active).toBe("events-city-option-0")
+    await expect(page.locator(`#${active}`)).toHaveAttribute("aria-selected", "true")
+    await searchInput.press("Enter")
+    await page.waitForURL(/search=/)
+  })
+
+  test("the English programme stays in English after a search", async ({ page }) => {
+    await page.goto("/en/evenements")
+    const searchInput = page.getByRole("combobox", { name: /Search for an event/i })
+    await searchInput.fill("Caen")
+    await searchInput.press("Enter")
+    await page.waitForURL(/\/en\/evenements\?search=Caen/)
+  })
+
   test("search navigates with URL params", async ({ page }) => {
     await page.goto("/evenements")
     const searchInput = page.getByRole("combobox", {
@@ -46,14 +73,7 @@ test.describe("Events list page", () => {
 
   test("filter bar applies filters via URL", async ({ page }) => {
     await page.goto("/evenements")
-    // Open category dropdown
-    const categoryBtn = page.getByRole("button", { name: "Catégorie" })
-    await categoryBtn.click()
-
-    // Select "Illuminations"
-    const option = page.getByRole("option", { name: /Illuminations/ })
-    await option.click()
-
+    await page.getByLabel("Catégorie").selectOption("illuminations")
     await page.waitForURL(/category=illuminations/)
     expect(page.url()).toContain("category=illuminations")
   })
@@ -84,16 +104,30 @@ test.describe("Events list page", () => {
     )
   })
 
-  test("active filters display and can be removed", async ({ page }) => {
-    await page.goto("/evenements?category=illuminations")
-    const filterChip = page.getByRole("button", {
-      name: /Retirer le filtre Illuminations/i,
-    })
-    await expect(filterChip).toBeVisible()
+  test("active filters can be cleared at once, keeping the search", async ({ page }) => {
+    await page.goto("/evenements?category=illuminations&search=Caen")
+    await expect(page.getByLabel("Catégorie")).toHaveValue("illuminations")
 
-    await filterChip.click()
+    await page.getByRole("button", { name: "Tout effacer" }).click()
     await page.waitForURL((url) => !url.search.includes("category"))
-    expect(page.url()).not.toContain("category")
+    expect(page.url()).toContain("search=Caen")
+  })
+
+  test.describe("on a phone", () => {
+    test.use({ viewport: { width: 390, height: 844 } })
+
+    test("filters fold behind one button", async ({ page }) => {
+      await page.goto("/evenements")
+      const toggle = page.getByRole("button", { name: /^Filtres/ })
+      await expect(toggle).toHaveAttribute("aria-expanded", "false")
+      await expect(page.getByLabel("Catégorie")).toBeHidden()
+
+      await toggle.click()
+      await expect(toggle).toHaveAttribute("aria-expanded", "true")
+      await page.getByLabel("Catégorie").selectOption("illuminations")
+      await page.waitForURL(/category=illuminations/)
+      await expect(page.getByRole("button", { name: "Filtres (1)" })).toBeVisible()
+    })
   })
 
   test("empty state shown when no results", async ({ page }) => {
@@ -113,6 +147,6 @@ test.describe("Events list page", () => {
     const link = page.getByRole("link", { name: "Découvrir le programme" }).first()
     await link.click()
     await page.waitForURL(/\/evenements$/)
-    await expect(page.getByRole("heading", { name: "Événements", level: 1 })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Programme", level: 1 })).toBeVisible()
   })
 })

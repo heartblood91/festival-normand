@@ -1,35 +1,30 @@
 import type { Metadata } from "next"
 import type { Locale } from "@/lib/i18n/config"
-import {
-  getFeaturedEvents,
-  getLatestNews,
-  getPartners,
-  getProgrammeTeaser,
-  getHomeStats,
-} from "@/lib/queries/homepage"
+import { getTranslations } from "next-intl/server"
+import { getFeaturedEvents, getLatestNews, getPartners, getHomeStats } from "@/lib/queries/homepage"
+import { getEvents } from "@/lib/queries/events"
 import {
   editionDateRange,
   getEditionMode,
   getCountdownDays,
-  isDuringFestival,
+  tonightNight,
 } from "@/lib/festival/edition"
+import { isFreshNews } from "@/lib/news/freshness"
 import { getCurrentEdition } from "@/lib/queries/edition"
 import { getHomeThemes } from "@/lib/queries/themes"
 import { getGalleryPhotos, getGalleryYears } from "@/lib/queries/gallery"
+import { getPassSettings } from "@/lib/queries/site-settings"
 import { Hero } from "@/components/home/editorial/hero"
-import { ThreeNights } from "@/components/home/editorial/three-nights"
-import { Quote } from "@/components/home/editorial/quote"
-import { NewsRow } from "@/components/home/editorial/news-row"
-import { Highlights } from "@/components/home/editorial/highlights"
-import { ProgrammeTeaser } from "@/components/home/editorial/programme-teaser"
+import { ProgrammeSection } from "@/components/home/editorial/programme-section"
+import { NewsSection } from "@/components/home/editorial/news-section"
 import { NormandySection } from "@/components/home/editorial/normandy-section"
+import { HomeTravelBook } from "@/components/home/editorial/home-travel-book"
 import { Partners } from "@/components/home/editorial/partners"
 import { PastRevive } from "@/components/home/editorial/past-revive"
 import { GalleryStrip } from "@/components/home/editorial/gallery-strip"
-import { ThemeSpotlight } from "@/components/home/editorial/theme-spotlight"
-import { Reveal } from "@/components/motion/reveal"
-
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pierresenlumieres.fr"
+import { PassBanner } from "@/components/pass-patrimoine/pass-banner"
+import { localeAlternates } from "@/lib/seo/alternates"
+import { ogImages } from "@/lib/seo/og-image"
 
 export const revalidate = 300
 
@@ -40,21 +35,15 @@ export const generateMetadata = async ({
 }): Promise<Metadata> => {
   const { locale } = (await params) as { locale: Locale }
   const dates = editionDateRange(await getCurrentEdition(), locale)
-  const frenchTitle = "Pierres en Lumières — Festival du Patrimoine Normand"
-  const englishTitle = "Pierres en Lumières — Festival of Norman Heritage"
-  const frenchDesc = `Découvrez la magie du patrimoine normand en nocturne. ${dates}.`
-  const englishDesc = `Discover the magic of Norman heritage by night. ${dates}.`
-
-  const title = locale === "en" ? englishTitle : frenchTitle
-  const description = locale === "en" ? englishDesc : frenchDesc
+  const t = await getTranslations({ locale, namespace: "meta" })
+  const title = t("homeTitle")
+  const description = t("homeDescription", { dates })
 
   return {
     title,
     description,
-    openGraph: { title, description, type: "website" },
-    alternates: {
-      languages: { fr: `${BASE_URL}/fr`, en: `${BASE_URL}/en` },
-    },
+    openGraph: { title, description, type: "website", images: ogImages() },
+    alternates: localeAlternates(locale),
   }
 }
 
@@ -62,109 +51,64 @@ type HomePageProps = {
   params: Promise<{ locale: string }>
 }
 
+// Home page sections never list more programme events than this.
+const PROGRAMME_PREVIEW = 6
+
 const HomePage = async ({ params }: HomePageProps) => {
   const { locale } = (await params) as { locale: Locale }
   const edition = await getCurrentEdition()
   const mode = getEditionMode(edition)
+  const now = new Date()
+  const tonight = mode === "bilan" ? null : tonightNight(edition, now)
 
-  const [featured, news, partners, programme, stats, themes, galleryYears] = await Promise.all([
-    getFeaturedEvents(locale, edition),
-    getLatestNews(locale),
-    getPartners(locale),
-    getProgrammeTeaser(locale, edition),
-    getHomeStats(edition),
-    getHomeThemes(locale, edition),
-    getGalleryYears(),
-  ])
-  // After the festival, its own photos; before it, the latest past edition's.
-  const galleryYear = galleryYears.find((year) =>
-    mode === "bilan" ? year === edition.year : year < edition.year
-  )
+  const [featured, programme, news, partners, stats, themes, galleryYears, passSettings] =
+    await Promise.all([
+      getFeaturedEvents(locale, edition),
+      getEvents({ edition: "current" }, locale),
+      getLatestNews(locale),
+      getPartners(locale),
+      getHomeStats(edition),
+      getHomeThemes(locale, edition),
+      getGalleryYears(),
+      getPassSettings(),
+    ])
+  // After the festival, its own photos.
+  const galleryYear = mode === "bilan" ? galleryYears.find((year) => year === edition.year) : null
   const galleryPhotos = galleryYear ? await getGalleryPhotos(galleryYear, locale, 8) : []
+  const freshNews = news.filter((item) => isFreshNews(item.publishedAt, now))
+  // Featured events first, then the rest of the programme in date order.
+  const programmeEvents = [...featured, ...programme.events]
+    .filter((event, index, all) => all.findIndex((other) => other.id === event.id) === index)
+    .slice(0, PROGRAMME_PREVIEW)
 
   const hero = (
-    <Hero
-      edition={edition}
-      mode={mode}
-      totalPlaces={stats.totalPlaces}
-      countdownDays={getCountdownDays(edition)}
-      live={isDuringFestival(edition)}
-    />
-  )
-
-  // Sequential editorial markers — advance only for sections that actually
-  // render, so the ¶ NN numbers never skip a number across edition modes.
-  let markerCount = 0
-  const nextMarker = () => String(++markerCount).padStart(2, "0")
-  const hasNews = news.length > 0
-  const hasFeatured = featured.length > 0
-  const hasProgramme = programme.length > 0
-  const hasPartners = partners.length > 0
-  const themeSections = () =>
-    themes.map((theme) => (
-      <Reveal key={theme.slug}>
-        <ThemeSpotlight theme={theme} year={edition.year} markerIndex={nextMarker()} />
-      </Reveal>
-    ))
-  const normandy = () => (
-    <Reveal>
-      <NormandySection
-        byDepartment={stats.byDepartment}
-        totalPlaces={stats.totalPlaces}
-        markerIndex={nextMarker()}
+    <>
+      <Hero
+        edition={edition}
+        mode={mode}
+        countdownDays={getCountdownDays(edition, now)}
+        tonight={tonight}
       />
-    </Reveal>
+      <PassBanner page="home" settings={passSettings} locale={locale} />
+    </>
   )
-  const partnersSection = () =>
-    hasPartners ? (
-      <Reveal>
-        <Partners partners={partners} markerIndex={nextMarker()} />
-      </Reveal>
-    ) : null
-  const newsSection = () =>
-    hasNews ? (
-      <Reveal>
-        <NewsRow news={news} mode={mode} markerIndex={nextMarker()} />
-      </Reveal>
-    ) : null
-  const gallerySection = () =>
-    galleryYear && galleryPhotos.length > 0 ? (
-      <Reveal>
-        <GalleryStrip
-          year={galleryYear}
-          latest={galleryYear === galleryYears[0]}
-          photos={galleryPhotos}
-          markerIndex={nextMarker()}
-        />
-      </Reveal>
-    ) : null
-  const highlightsSection = () =>
-    hasFeatured ? (
-      <Reveal>
-        <Highlights events={featured} mode={mode} year={edition.year} markerIndex={nextMarker()} />
-      </Reveal>
-    ) : null
 
   if (mode === "bilan") {
     return (
       <>
         {hero}
-        <Reveal>
-          <PastRevive
-            year={edition.year}
-            markerIndex={nextMarker()}
-            hasGallery={galleryYear === edition.year}
+        <HomeTravelBook />
+        <PastRevive year={edition.year} hasGallery={galleryPhotos.length > 0} />
+        {galleryYear ? (
+          <GalleryStrip
+            year={galleryYear}
+            latest={galleryYear === galleryYears[0]}
+            photos={galleryPhotos}
           />
-        </Reveal>
-        {gallerySection()}
-        <Reveal>
-          <Quote markerIndex={nextMarker()} />
-        </Reveal>
-        {themeSections()}
-        {newsSection()}
-        {highlightsSection()}
-        {normandy()}
-        {partnersSection()}
+        ) : null}
+        <NewsSection news={freshNews} mode={mode} />
+        <NormandySection byDepartment={stats.byDepartment} />
+        <Partners partners={partners} />
       </>
     )
   }
@@ -172,27 +116,20 @@ const HomePage = async ({ params }: HomePageProps) => {
   return (
     <>
       {hero}
-      <Reveal>
-        <ThreeNights nights={edition.nights} byNight={stats.byNight} markerIndex={nextMarker()} />
-      </Reveal>
-      <Reveal>
-        <Quote markerIndex={nextMarker()} />
-      </Reveal>
-      {themeSections()}
-      {newsSection()}
-      {highlightsSection()}
-      {hasProgramme ? (
-        <Reveal>
-          <ProgrammeTeaser
-            events={programme}
-            total={stats.totalPlaces}
-            markerIndex={nextMarker()}
-          />
-        </Reveal>
-      ) : null}
-      {gallerySection()}
-      {normandy()}
-      {partnersSection()}
+      <HomeTravelBook />
+      <ProgrammeSection
+        nights={edition.nights}
+        byNight={stats.byNight}
+        events={programmeEvents}
+        total={programme.total}
+        tonightCode={tonight?.code}
+        themes={themes}
+        year={edition.year}
+        showPass={passSettings.passEnabled}
+      />
+      <NewsSection news={freshNews} mode={mode} />
+      <NormandySection byDepartment={stats.byDepartment} />
+      <Partners partners={partners} />
     </>
   )
 }

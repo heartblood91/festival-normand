@@ -3,7 +3,7 @@
 import { Resend } from "resend"
 import { contactSchema, DEPARTMENT_EMAILS } from "@/lib/contact-schema"
 import { isEmailEnabled } from "@/lib/email"
-import { createRateLimiter } from "@/lib/rate-limit"
+import { clientKey, createRateLimiter } from "@/lib/rate-limit"
 import { verifyTurnstile } from "@/lib/turnstile"
 
 const getResend = () => new Resend(process.env.RESEND_API_KEY)
@@ -30,6 +30,12 @@ const mailtoHref = (to: string, name: string, message: string) =>
 
 // One message per sender address per minute.
 const isRateLimited = createRateLimiter({ name: "contact", windowMs: 60_000, max: 1 })
+// The sender address is free text: a bot changes it on every message, not its address.
+const isClientRateLimited = createRateLimiter({
+  name: "contact-ip",
+  windowMs: 10 * 60_000,
+  max: 5,
+})
 
 export const sendContactEmail = async (
   _prevState: ContactActionResult,
@@ -72,7 +78,7 @@ export const sendContactEmail = async (
     }
 
     // Rate limiting
-    if (await isRateLimited(email)) {
+    if ((await isClientRateLimited(await clientKey())) || (await isRateLimited(email))) {
       return {
         success: false,
         message: "Veuillez patienter une minute avant d'envoyer un nouveau message.",

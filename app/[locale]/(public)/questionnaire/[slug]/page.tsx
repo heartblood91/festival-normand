@@ -1,10 +1,13 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { getTranslations } from "next-intl/server"
-import { Marker } from "@/components/editorial/primitives"
+import { PageHeader } from "@/components/editorial/page-header"
+import { cn } from "@/lib/utils"
+import { CONTAINER } from "@/lib/ui/classes"
 import { SurveyForm } from "@/components/survey/survey-form"
 import { getPublishedSurvey } from "@/lib/queries/surveys"
 import type { Locale } from "@/lib/i18n/config"
+import { localeAlternates } from "@/lib/seo/alternates"
 
 export const revalidate = 86400
 
@@ -15,11 +18,13 @@ type SurveyPageProps = {
 export const generateMetadata = async ({ params }: SurveyPageProps): Promise<Metadata> => {
   const { locale, slug } = (await params) as { locale: Locale; slug: string }
   const survey = await getPublishedSurvey(slug, locale)
+  const t = await getTranslations({ locale, namespace: "survey" })
   return {
-    title: survey?.title ?? "Questionnaire",
+    title: survey?.title ?? t("printTitle"),
     description: survey?.intro || undefined,
     // A survey is reached by its QR code or link, not by search.
     robots: { index: false, follow: true },
+    alternates: localeAlternates(locale, `/questionnaire/${slug}`),
   }
 }
 
@@ -27,25 +32,19 @@ const SurveyPage = async ({ params }: SurveyPageProps) => {
   const { locale, slug } = (await params) as { locale: Locale; slug: string }
   const survey = await getPublishedSurvey(slug, locale)
   if (!survey) notFound()
-  const t = await getTranslations({ locale, namespace: "survey" })
 
   return (
     <div>
-      <div className="bg-ed-bg-deep border-primary/25 border-b px-4 py-14 md:px-6 md:py-20">
-        <div className="mx-auto max-w-3xl">
-          <Marker className="mb-5">{t("marker")}</Marker>
-          <h1 className="text-foreground font-display text-[clamp(2.25rem,6vw,4.5rem)] leading-[1] font-normal tracking-[-0.02em] italic">
-            {survey.title}
-          </h1>
-          {survey.intro && (
-            <p className="text-ed-bone mt-6 font-serif text-xl font-light whitespace-pre-line italic">
-              {survey.intro}
-            </p>
-          )}
+      <PageHeader
+        title={survey.title}
+        lede={
+          survey.intro ? <span className="whitespace-pre-line">{survey.intro}</span> : undefined
+        }
+      />
+      <div className={cn(CONTAINER, "pb-16")}>
+        <div className="max-w-3xl">
+          <SurveyForm survey={survey} locale={locale} />
         </div>
-      </div>
-      <div className="mx-auto max-w-3xl px-4 py-12 md:px-6 md:py-16">
-        <SurveyForm survey={survey} locale={locale} />
       </div>
     </div>
   )

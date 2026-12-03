@@ -1,6 +1,8 @@
 import { test, expect, type Page } from "@playwright/test"
 import { editorCredentials, loginAsEditor, MISSING_EDITOR } from "./helpers/admin"
-import { hasDatabase, query } from "./helpers/db"
+import { hasDatabase } from "./helpers/db"
+import { createEvent, deleteEvents } from "./helpers/event-fixture"
+import { NO_MAP, showMap, showMapButton } from "./helpers/map"
 
 // What a screen reader announces, beyond what axe checks: page language (RGAA 8.3),
 // landmarks and skip links (12.6, 12.7), definition lists (9.3) and link names (6.1).
@@ -65,15 +67,17 @@ test.describe("screen reader: landmarks and skip links", () => {
 
 test.describe("screen reader: event page", () => {
   // RGAA 8.7: Mapbox ships English control labels; they must follow the page language.
-  test("asides are named and the map controls speak French", async ({ page }) => {
+  test("sections are named and the map controls speak French", async ({ page }) => {
     await page.goto("/fr/evenements")
     const href = await page.locator('a[href*="/evenement/"]').first().getAttribute("href")
     await page.goto(href!)
-    await expect(page.getByRole("complementary", { name: "Informations pratiques" })).toBeVisible()
-    const around = page.getByRole("complementary", { name: "Localisation et alentours" })
+    await expect(page.getByRole("region", { name: "Informations pratiques" })).toBeVisible()
+    const around = page.getByRole("region", { name: "Y aller" })
     await expect(around).toBeVisible()
-    const hasMap = (await around.getByRole("heading", { name: "Localisation" }).count()) > 0
-    test.skip(!hasMap, "no map on this event")
+    test.skip((await showMapButton(around).count()) === 0, NO_MAP)
+    await showMap(around)
+    // The map only loads as it nears the viewport.
+    await around.scrollIntoViewIfNeeded()
     await expect(around.getByRole("button", { name: "Zoomer", exact: true })).toBeVisible({
       timeout: 15_000,
     })
@@ -89,10 +93,16 @@ test.describe("screen reader: home content", () => {
 
   test("festival nights read as a full date", async ({ page }) => {
     await page.goto("/fr")
-    const nights = page.locator('a[href*="/evenements?date="]')
+    // A night is a link only when it has events; either way it opens on the full date.
+    const nights = page.locator("[data-night]")
     await expect(nights.first()).toBeVisible()
     for (const night of await nights.all()) {
-      await expect(night).toHaveAccessibleName(
+      await expect(night).toHaveText(
+        /^(Lundi|Mardi|Mercredi|Jeudi|Vendredi|Samedi|Dimanche) \d{1,2} \S+ \d{4}/
+      )
+    }
+    for (const link of await page.locator('a[href*="/evenements?date="]').all()) {
+      await expect(link).toHaveAccessibleName(
         /^(Lundi|Mardi|Mercredi|Jeudi|Vendredi|Samedi|Dimanche) \d{1,2} \S+ \d{4}/
       )
     }
@@ -179,34 +189,47 @@ test.describe("screen reader: admin", () => {
   })
 })
 
+/** Prev/next buttons of 44px and a status line saying which photo is shown. */
+const checkGallery = async (page: Page, event: { slug: string; total: number }) => {
+  await page.goto(`/en/evenement/${event.slug}`)
+
+  const gallery = page.getByRole("region", { name: "Photo gallery" })
+  const next = gallery.getByRole("button", { name: "Next photo" })
+  await expect(gallery.getByRole("button", { name: "Previous photo" })).toBeVisible()
+  for (const button of [next, gallery.getByRole("button", { name: "Previous photo" })]) {
+    const box = await button.boundingBox()
+    expect(box?.width).toBeGreaterThanOrEqual(44)
+    expect(box?.height).toBeGreaterThanOrEqual(44)
+  }
+  await expect(gallery.getByRole("tab")).toHaveCount(0)
+
+  // The gallery opens on photo 2 (photo 1 is the hero); "next" wraps around.
+  const expected = (2 % event.total) + 1
+  await next.click()
+  await expect(gallery.getByRole("status")).toHaveText(`Photo ${expected} of ${event.total}`)
+  await expect(
+    gallery.getByRole("button", { name: `Photo ${expected} of ${event.total}` })
+  ).toHaveAttribute("aria-current", "true")
+  await expect(gallery.locator("text=/ sur /")).toHaveCount(0)
+}
+
 test.describe("screen reader: event photo gallery", () => {
-  test.skip(!hasDatabase(), "Needs DATABASE_URL to find an event with several photos")
+  test.skip(!hasDatabase(), "Needs DATABASE_URL to create an event with several photos")
 
   test("speaks the page language, announces the photo shown and has 44px buttons", async ({
     page,
   }) => {
-    const [event] = await query<{ slug: string; total: number }>(
-      `select e.slug, count(p.id)::int as total from events e join photos p on p.event_id = e.id
-       where e.published group by e.slug having count(p.id) > 1 order by e.slug limit 1`
-    )
-    test.skip(!event, "No published event with several photos")
-    await page.goto(`/en/evenement/${event.slug}`)
-
-    const gallery = page.getByRole("region", { name: "Photo gallery" })
-    const next = gallery.getByRole("button", { name: "Next photo" })
-    await expect(gallery.getByRole("button", { name: "Previous photo" })).toBeVisible()
-    for (const button of [next, gallery.getByRole("button", { name: "Previous photo" })]) {
-      const box = await button.boundingBox()
-      expect(box?.width).toBeGreaterThanOrEqual(44)
-      expect(box?.height).toBeGreaterThanOrEqual(44)
+    // Its own event: the seeded ones have a single picture.
+    const images = ["abbaye-hommes.jpg", "chateau-falaise.jpg", "haras-du-pin.jpg"]
+    const fixture = await createEvent({
+      startInDays: 30,
+      images: images.map((file) => `/images/seed/${file}`),
+    })
+    const event = { slug: fixture.slug, total: images.length }
+    try {
+      await checkGallery(page, event)
+    } finally {
+      await deleteEvents([fixture.id])
     }
-    await expect(gallery.getByRole("tab")).toHaveCount(0)
-
-    await next.click()
-    await expect(gallery.getByRole("status")).toHaveText(`Photo 2 of ${event.total}`)
-    await expect(
-      gallery.getByRole("button", { name: `Photo 2 of ${event.total}` })
-    ).toHaveAttribute("aria-current", "true")
-    await expect(gallery.locator("text=/ sur /")).toHaveCount(0)
   })
 })

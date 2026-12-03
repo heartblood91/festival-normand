@@ -17,7 +17,6 @@ export const prismaMock = {
   news: mockMethods(),
   partner: mockMethods(),
   theme: mockMethods(),
-  travelBook: mockMethods(),
   page: mockMethods(),
   // No gallery photo by default: the gallery stays hidden.
   galleryPhoto: {

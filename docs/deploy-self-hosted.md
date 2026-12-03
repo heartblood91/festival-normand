@@ -55,22 +55,23 @@ listing still works.
 
 ## 2. Environment variables
 
-| Variable                                                                            | Purpose                                                                                              |
-| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                                                                      | PostgreSQL                                                                                           |
-| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`                                             | admin auth                                                                                           |
-| `NEXT_PUBLIC_SITE_URL`                                                              | canonical URLs, sitemap                                                                              |
-| `TOURINSOFT_SYNDICATION_URL`                                                        | Tourinsoft V3 feed                                                                                   |
-| `TOURINSOFT_SYNC_INTERVAL_MINUTES`                                                  | enables the in-app scheduler (e.g. `60`; minimum 15). Unset = disabled                               |
-| `CRON_SECRET`                                                                       | bearer for `/api/cron/sync-tourinsoft` (manual or external trigger)                                  |
-| `OPENROUTER_API_KEY`                                                                | EN translation of imported offers, admin AI helpers. Missing = EN left empty, `/en` falls back to FR |
-| `OPENROUTER_MODEL`                                                                  | optional, default `google/gemini-3.5-flash-lite`                                                     |
-| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | uploads to an S3-compatible bucket (see §5); takes precedence over Blob                              |
-| `BLOB_READ_WRITE_TOKEN`                                                             | Vercel Blob for uploads; with neither S3 nor Blob = local disk `public/uploads` (persistent volume)  |
-| `REVALIDATE_TOKEN`                                                                  | `/api/revalidate`                                                                                    |
-| `REDIS_URL`                                                                         | optional, ISR page/data cache and public-form rate limits (see §6, §7)                               |
-| `REDIS_KEY_PREFIX`                                                                  | optional, prefix of the ISR cache keys, default `pel:` (see §7)                                      |
-| `TURNSTILE_SECRET_KEY`                                                              | optional, Cloudflare Turnstile server check (see §6)                                                 |
+| Variable                                                                            | Purpose                                                                                             |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                                      | PostgreSQL                                                                                          |
+| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`                                             | admin auth                                                                                          |
+| `NEXT_PUBLIC_SITE_URL`                                                              | canonical URLs, sitemap                                                                             |
+| `TOURINSOFT_SYNDICATION_URL`                                                        | Tourinsoft V3 feed                                                                                  |
+| `TOURINSOFT_SYNC_INTERVAL_MINUTES`                                                  | enables the in-app scheduler (e.g. `60`; minimum 15). Unset = disabled                              |
+| `CRON_SECRET`                                                                       | bearer for `/api/cron/sync-tourinsoft` (manual or external trigger)                                 |
+| `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`                                            | default AI provider (see §8). With no AI provider at all = AI off, EN left empty, `/en` shows FR    |
+| `TERRA_GATEWAY_URL`, `AI_GATEWAY_TOKEN`                                             | AI fallback when no OpenRouter key is set (see §8)                                                  |
+| `AI_PROVIDER`                                                                       | optional, forces `openrouter`, `gateway`, `codex` or `off` (see §8)                                 |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | uploads to an S3-compatible bucket (see §5); takes precedence over Blob                             |
+| `BLOB_READ_WRITE_TOKEN`                                                             | Vercel Blob for uploads; with neither S3 nor Blob = local disk `public/uploads` (persistent volume) |
+| `REVALIDATE_TOKEN`                                                                  | `/api/revalidate`                                                                                   |
+| `REDIS_URL`                                                                         | optional, ISR page/data cache and public-form rate limits (see §6, §7)                              |
+| `REDIS_KEY_PREFIX`                                                                  | optional, prefix of the ISR cache keys, default `pel:` (see §7)                                     |
+| `TURNSTILE_SECRET_KEY`                                                              | optional, Cloudflare Turnstile server check (see §6)                                                |
 
 `/api/healthz` lists which of these are set (never their values). It answers
 `503` unless one of S3 or Blob is configured, along with the auth, cron and
@@ -176,8 +177,8 @@ Two separate causes were found:
    (`lib/directus/match.ts`, same edition only); nothing is updated,
    unpublished or deleted, and a second run creates nothing. The Tourinsoft sync
    recognises recovered events by the same id. Options: `--limit N`,
-   `--skip-images`, `--no-translate` (otherwise EN is translated when
-   `OPENROUTER_API_KEY` is set). Photos go to Vercel Blob when
+   `--skip-images`, `--no-translate` (otherwise EN is translated when an AI
+   provider is available, see §8). Photos go to Vercel Blob when
    `BLOB_READ_WRITE_TOKEN` is set, else to `public/uploads` (persistent volume
    needed).
 
@@ -282,3 +283,52 @@ once. Entries live 7 days at most (`expireTime`, Redis key TTL).
 
 `/api/healthz` reports `checks.redis` as `ok`, `down` or `not_configured`, for
 information only: it never changes the status code.
+
+## 8. AI provider
+
+Every AI feature (EN translation, import corrections, spelling and SEO checks,
+review moderation, alt texts, quality assistant) goes through `lib/ai/client.ts`,
+which picks one provider:
+
+1. **OpenRouter** when `OPENROUTER_API_KEY` is set: the production default,
+   billed per call (model `OPENROUTER_MODEL`, default `openai/gpt-6-luna`;
+   images are sent inline as base64 data URLs). Give each environment its own key
+   with a credit limit on openrouter.ai;
+2. otherwise the **Terra gateway** when `TERRA_GATEWAY_URL` and `AI_GATEWAY_TOKEN`
+   are set (model `gpt-6.1-terra`, fixed by the gateway);
+3. otherwise the **local Codex CLI** when a Codex login exists on the server
+   (`CODEX_AUTH_SOURCE`, default `~/.codex/auth.json`, linked into an isolated
+   `CODEX_HOME`; never copied);
+4. otherwise AI is **off**: imports keep working, EN stays empty, and the admin
+   says why next to each AI button.
+
+`AI_PROVIDER` forces one of them and always wins over this order. Editors never
+choose: `/admin/ia` only shows the provider and model in use.
+
+`AI_PROVIDER=claude-cli` exists for local development and tests (Claude Code
+CLI, `CLAUDE_CLI_MODEL`, default `haiku`); it is refused when
+`NODE_ENV=production`. `AI_PROVIDER=off` disables everything.
+
+Ops checklist for the gateway:
+
+- the app container must reach the gateway address (`10.77.0.1:39443`) through
+  the host's WireGuard tunnel (the container network needs a route to it); test with
+  `curl -sS -o /dev/null -w '%{http_code}' -X POST "$TERRA_GATEWAY_URL"` from the
+  container (401 without the token = route OK);
+- one `AI_GATEWAY_TOKEN` per environment (staging and production never share it),
+  so the gateway logs and revokes them separately;
+- the app waits up to `AI_TIMEOUT_MS` (default 300 000 ms), above the gateway's own
+  280 s limit; `AI_MAX_PARALLEL` (default 2) caps simultaneous calls per process;
+- **images**: alt texts send `images: [{ mediaType, data }]` (base64 JPEG, max
+  1024 px) in the request body. A gateway that does not support images yet should
+  answer 400/413/415/422: the app then reports "provider cannot read images",
+  keeps the alt-text issue open and changes nothing else. The Codex provider
+  passes images with `--image`.
+
+Each call is written to the `ai_usage` table (feature, provider, model, tokens,
+exact or estimated, cost, duration, success). For OpenRouter the cost is the
+amount it bills for the call (`usage.cost`); for the gateway and the CLIs, which
+run on subscriptions, it is the public API equivalent. The register
+is at `/admin/ia` (editors) with a CSV export. Prices live in `lib/ai/pricing.ts`
+with their date: update them there when the public price lists change (for
+OpenRouter they only serve when a response carries no cost).

@@ -1,21 +1,25 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
-const { mockPrisma, mockRequireRole, mockUpdateTag } = vi.hoisted(() => ({
-  mockUpdateTag: vi.fn(),
-  mockPrisma: {
-    news: {
-      findMany: vi.fn(),
-      findUnique: vi.fn(),
-      findFirst: vi.fn(),
-      create: vi.fn(),
-      update: vi.fn(),
-      delete: vi.fn(),
-      count: vi.fn(),
+const { mockPrisma, mockRequireRole, mockUpdateTag, mockAfter, mockFillAlts, mockSpelling } =
+  vi.hoisted(() => ({
+    mockUpdateTag: vi.fn(),
+    mockAfter: vi.fn(),
+    mockFillAlts: vi.fn(),
+    mockSpelling: vi.fn(),
+    mockPrisma: {
+      news: {
+        findMany: vi.fn(),
+        findUnique: vi.fn(),
+        findFirst: vi.fn(),
+        create: vi.fn(),
+        update: vi.fn(),
+        delete: vi.fn(),
+        count: vi.fn(),
+      },
+      $queryRawUnsafe: vi.fn().mockResolvedValue([]),
     },
-    $queryRawUnsafe: vi.fn().mockResolvedValue([]),
-  },
-  mockRequireRole: vi.fn(),
-}))
+    mockRequireRole: vi.fn(),
+  }))
 
 mockRequireRole.mockResolvedValue({
   id: "admin-1",
@@ -30,6 +34,9 @@ vi.mock("@/lib/rbac", () => ({
   getAuthenticatedUser: mockRequireRole,
 }))
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: mockUpdateTag }))
+vi.mock("next/server", () => ({ after: mockAfter }))
+vi.mock("@/lib/images/auto-alt", () => ({ fillNewsAlts: mockFillAlts }))
+vi.mock("@/lib/quality/spelling-review", () => ({ reviewNewsSpelling: mockSpelling }))
 
 import { createNews, updateNews, deleteNews, getAdminNews, getAdminNewsById } from "./news"
 
@@ -133,6 +140,23 @@ describe("updateNews", () => {
         where: { id: "test-id" },
       })
     )
+  })
+
+  it("describes a cover left without text and proofreads the texts after the response", async () => {
+    mockPrisma.news.findFirst.mockResolvedValue(null)
+    mockPrisma.news.update.mockResolvedValue({
+      id: "test-id",
+      slug: "nouvelle-edition-du-festival",
+      coverImage: "/media/uploads/cover.jpg",
+      coverImageAltFr: null,
+    })
+
+    await updateNews("test-id", createFormData(validNewsData))
+    expect(mockAfter).toHaveBeenCalledTimes(1)
+    await mockAfter.mock.calls[0][0]()
+
+    expect(mockFillAlts).toHaveBeenCalledWith("test-id", { userId: "admin-1" })
+    expect(mockSpelling).toHaveBeenCalledWith("test-id", { userId: "admin-1" })
   })
 
   it("returns error for duplicate slug on different article", async () => {

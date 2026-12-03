@@ -1,10 +1,13 @@
 export const FAVORITES_STORAGE_KEY = "pel:travel-book"
-export const MAX_FAVORITES = 100
+export const STOP_DAYS_STORAGE_KEY = "pel:travel-book-days"
+export const MAX_STOPS = 50
+export const MAX_STOPS_PER_DAY = 10
 
 const EVENT_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/
+const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 const FESTIVAL_TIME_ZONE = "Europe/Paris"
 
-const isEventId = (value: unknown): value is string =>
+export const isEventId = (value: unknown): value is string =>
   typeof value === "string" && EVENT_ID_PATTERN.test(value)
 
 const dedupe = (ids: string[]) => [...new Set(ids)]
@@ -14,18 +17,111 @@ export const parseFavorites = (raw: string | null): string[] => {
   if (!raw) return []
   try {
     const parsed: unknown = JSON.parse(raw)
-    return Array.isArray(parsed) ? dedupe(parsed.filter(isEventId)).slice(-MAX_FAVORITES) : []
+    return Array.isArray(parsed) ? dedupe(parsed.filter(isEventId)).slice(0, MAX_STOPS) : []
   } catch {
     return []
   }
 }
 
-export const toggleFavorite = (ids: string[], id: string): string[] =>
-  ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id].slice(-MAX_FAVORITES)
+/** Festival day ("2027-05-22", Paris time) of each stop, used for the per-day limit. */
+export type StopDays = Record<string, string>
+
+export const parseStopDays = (raw: string | null): StopDays => {
+  if (!raw) return {}
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {}
+    return Object.fromEntries(
+      Object.entries(parsed).filter(
+        ([id, day]) => isEventId(id) && typeof day === "string" && DAY_PATTERN.test(day)
+      )
+    )
+  } catch {
+    return {}
+  }
+}
+
+const dayKey = (date: string | Date) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: FESTIVAL_TIME_ZONE }).format(new Date(date))
+
+/** The festival day a stop counts against; null when the event has no date. */
+export const stopDay = (date: string | Date | null | undefined): string | null =>
+  date ? dayKey(date) : null
+
+/** Only the stops still in the parcours count: removed ones leave stale entries behind. */
+const stopsOnDay = (ids: string[], days: StopDays, day: string) =>
+  ids.filter((id) => days[id] === day).length
+
+export type StopOutcome = "added" | "removed" | "full" | "dayFull"
+
+/** Why a new stop would be refused, or null when it can be added. */
+export const refusal = (
+  ids: string[],
+  days: StopDays,
+  day: string | null
+): "full" | "dayFull" | null =>
+  ids.length >= MAX_STOPS
+    ? "full"
+    : day && stopsOnDay(ids, days, day) >= MAX_STOPS_PER_DAY
+      ? "dayFull"
+      : null
+
+/** Adds or removes one stop. A full parcours or day refuses new stops instead of dropping old ones. */
+export const toggleStop = (
+  ids: string[],
+  days: StopDays,
+  id: string,
+  day: string | null
+): { ids: string[]; days: StopDays; outcome: StopOutcome } => {
+  if (ids.includes(id)) return { ids: ids.filter((item) => item !== id), days, outcome: "removed" }
+  const refused = refusal(ids, days, day)
+  if (refused) return { ids, days, outcome: refused }
+  return { ids: [...ids, id], days: day ? { ...days, [id]: day } : days, outcome: "added" }
+}
+
+export type IncomingStop = { id: string; day: string | null }
+
+export type MergeResult = {
+  ids: string[]
+  days: StopDays
+  added: number
+  already: number
+  /** Refused because the parcours holds MAX_STOPS stops. */
+  skipped: number
+  /** Refused because their day already holds MAX_STOPS_PER_DAY stops. */
+  skippedDay: number
+}
+
+/** Appends shared stops after the visitor's own: no duplicates, never past the limits. */
+export const mergeStops = (
+  current: string[],
+  days: StopDays,
+  incoming: IncomingStop[]
+): MergeResult =>
+  incoming
+    .filter(
+      (stop, index) =>
+        isEventId(stop.id) && incoming.findIndex((other) => other.id === stop.id) === index
+    )
+    .reduce<MergeResult>(
+      (result, stop) => {
+        if (result.ids.includes(stop.id)) return { ...result, already: result.already + 1 }
+        const refused = refusal(result.ids, result.days, stop.day)
+        if (refused === "full") return { ...result, skipped: result.skipped + 1 }
+        if (refused === "dayFull") return { ...result, skippedDay: result.skippedDay + 1 }
+        return {
+          ...result,
+          ids: [...result.ids, stop.id],
+          days: stop.day ? { ...result.days, [stop.id]: stop.day } : result.days,
+          added: result.added + 1,
+        }
+      },
+      { ids: current, days, added: 0, already: 0, skipped: 0, skippedDay: 0 }
+    )
 
 /** Canonical form of a selection: valid, unique and sorted ids. */
 export const normalizeEventIds = (ids: unknown[]): string[] =>
-  dedupe(ids.filter(isEventId)).sort().slice(0, MAX_FAVORITES)
+  dedupe(ids.filter(isEventId)).sort().slice(0, MAX_STOPS)
 
 type GroupableEvent = {
   id: string
@@ -42,9 +138,6 @@ export type TravelBookGroup<T> = {
 }
 
 export type TravelBookGrouping = "date" | "place"
-
-const dayKey = (date: string) =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: FESTIVAL_TIME_ZONE }).format(new Date(date))
 
 const dayLabel = (date: string, locale: string) =>
   new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "fr-FR", {

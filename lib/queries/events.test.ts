@@ -370,6 +370,16 @@ const mockEventDetail = {
   longitude: -0.3726,
   coverImage: "/images/abbaye.jpg",
   images: [],
+  photos: [
+    {
+      url: "/media/nef.webp",
+      credit: null,
+      title: null,
+      order: 0,
+      altFr: "Nef illuminée",
+      altEn: "Lit nave",
+    },
+  ],
   featured: true,
   accessible: true,
   published: true,
@@ -379,18 +389,29 @@ const mockEventDetail = {
 }
 
 describe("getEventBySlug", () => {
+  it("gives each photo the text alternative of the page's language", async () => {
+    prismaMock.event.findFirst.mockResolvedValue(mockEventDetail)
+
+    const result = await getEventBySlug("illumination-abbaye", "en")
+
+    expect(result?.photos[0].alt).toBe("Lit nave")
+  })
+
   it("returns event by slug with published filter", async () => {
     prismaMock.event.findFirst.mockResolvedValue(mockEventDetail)
 
     const result = await getEventBySlug("illumination-abbaye", "fr")
 
     expect(result?.themes).toEqual([{ slug: "millennium", name: "Millénaire", color: "#d97706" }])
+    expect(result?.photos).toEqual([
+      { url: "/media/nef.webp", credit: null, title: null, order: 0, alt: "Nef illuminée" },
+    ])
     expect(prismaMock.event.findFirst).toHaveBeenCalledWith({
       where: { published: true, slug: "illumination-abbaye" },
       include: {
         photos: {
           orderBy: { order: "asc" },
-          select: { url: true, credit: true, title: true, order: true },
+          select: { url: true, credit: true, title: true, order: true, altFr: true, altEn: true },
         },
         themes: {
           where: { OR: [{ years: { isEmpty: true } }, { years: { has: 2027 } }] },
@@ -425,7 +446,7 @@ describe("getEventBySlug", () => {
       include: {
         photos: {
           orderBy: { order: "asc" },
-          select: { url: true, credit: true, title: true, order: true },
+          select: { url: true, credit: true, title: true, order: true, altFr: true, altEn: true },
         },
         themes: {
           where: { OR: [{ years: { isEmpty: true } }, { years: { has: 2027 } }] },
@@ -447,6 +468,7 @@ describe("getNeighbourEvents", () => {
   const caenLng = -0.37
 
   const makeEvent = (slug: string, lat: number, lng: number, city = "Ville") => ({
+    id: `id-${slug}`,
     slug,
     titleFr: `Title ${slug}`,
     titleEn: null,
@@ -461,7 +483,7 @@ describe("getNeighbourEvents", () => {
   it("returns the dates so the page can suggest same-day neighbours", async () => {
     prismaMock.event.findMany.mockResolvedValue([makeEvent("close", 49.2, -0.4)])
 
-    const [neighbour] = await getNeighbourEvents("current", caenLat, caenLng, "fr")
+    const [neighbour] = await getNeighbourEvents("current", caenLat, caenLng, "fr", 2027)
 
     expect(neighbour.dateStart).toBe(new Date("2027-05-22T20:00:00").toISOString())
     expect(neighbour.dateEnd).toBeNull()
@@ -474,7 +496,7 @@ describe("getNeighbourEvents", () => {
       makeEvent("medium", 49.5, 0.1), // ~50km from Caen
     ])
 
-    const result = await getNeighbourEvents("current", caenLat, caenLng, "fr")
+    const result = await getNeighbourEvents("current", caenLat, caenLng, "fr", 2027)
 
     expect(result.map((n) => n.slug)).toEqual(["close", "medium", "far"])
     expect(result[0].distanceKm).toBeLessThan(result[1].distanceKm)
@@ -495,7 +517,7 @@ describe("getNeighbourEvents", () => {
     )
     prismaMock.event.findMany.mockResolvedValue(many)
 
-    const result = await getNeighbourEvents("current", caenLat, caenLng, "fr")
+    const result = await getNeighbourEvents("current", caenLat, caenLng, "fr", 2027)
 
     expect(result.length).toBe(15)
   })
@@ -506,9 +528,27 @@ describe("getNeighbourEvents", () => {
     )
     prismaMock.event.findMany.mockResolvedValue(many)
 
-    const result = await getNeighbourEvents("current", caenLat, caenLng, "fr", 5)
+    const result = await getNeighbourEvents("current", caenLat, caenLng, "fr", 2027, 5)
 
     expect(result.length).toBe(5)
+  })
+
+  it("only queries events of the same edition", async () => {
+    prismaMock.event.findMany.mockResolvedValue([makeEvent("close", 49.2, -0.4)])
+
+    const [neighbour] = await getNeighbourEvents("current", caenLat, caenLng, "fr", 2027)
+
+    expect(neighbour.id).toBe("id-close")
+    expect(prismaMock.event.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          dateStart: {
+            gte: new Date("2027-01-01T00:00:00"),
+            lt: new Date("2028-01-01T00:00:00"),
+          },
+        }),
+      })
+    )
   })
 
   it("filters out events with null coordinates", async () => {
@@ -517,7 +557,7 @@ describe("getNeighbourEvents", () => {
       { ...makeEvent("nocoord", 49.2, -0.4), latitude: null, longitude: null },
     ])
 
-    const result = await getNeighbourEvents("current", caenLat, caenLng, "fr")
+    const result = await getNeighbourEvents("current", caenLat, caenLng, "fr", 2027)
 
     expect(result.map((n) => n.slug)).toEqual(["ok"])
   })
@@ -529,7 +569,7 @@ describe("getNeighbourEvents", () => {
       { ...makeEvent("burgundy", 46.485445, 4.13739) },
     ])
 
-    const result = await getNeighbourEvents("current", caenLat, caenLng, "fr")
+    const result = await getNeighbourEvents("current", caenLat, caenLng, "fr", 2027)
 
     expect(result.map((n) => n.slug)).toEqual(["ok"])
     expect(prismaMock.event.findMany).toHaveBeenCalledWith(

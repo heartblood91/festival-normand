@@ -8,8 +8,6 @@ import { getCurrentEdition } from "@/lib/queries/edition"
 import { normalizeEventIds } from "@/lib/travel-book/favorites"
 import type { Locale } from "@/lib/i18n/config"
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
 /** Public events of a travel book; unpublished or unknown ids drop out silently. */
 export const getTravelBookEvents = async (ids: unknown[], locale: Locale) => {
   const eventIds = normalizeEventIds(ids)
@@ -37,8 +35,3 @@ export const getTravelBookEvents = async (ids: unknown[], locale: Locale) => {
 }
 
 export type TravelBookEvent = Awaited<ReturnType<typeof getTravelBookEvents>>[number]
-
-export const getTravelBook = async (id: string) => {
-  if (!UUID_PATTERN.test(id)) return null
-  return prisma.travelBook.findUnique({ where: { id }, select: { id: true, eventIds: true } })
-}

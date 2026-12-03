@@ -1,42 +1,27 @@
 import type { ElementType, ReactNode } from "react"
 import { cn } from "@/lib/utils"
+import { HEADING_2 } from "@/lib/ui/classes"
 
-// ¶ editorial label — the signature paragraph marker used across all sections.
-// `as` lets a section label render as a real heading (h2) when it titles a
-// standalone section, without changing the visual style (Tailwind preflight
-// resets heading font-size/weight/margin to inherit).
+// Short label above a title. `as` renders it as a real heading when it titles a
+// standalone block, without changing the visual style.
 type MarkerProps = {
   children: ReactNode
-  index?: string
   className?: string
   as?: ElementType
 }
 
-const Marker = ({ children, index, className, as: Tag = "p" }: MarkerProps) => (
-  <Tag className={cn("text-primary font-mono text-xs tracking-[0.22em] uppercase", className)}>
-    <span aria-hidden="true">¶</span> {index ? <>{index} — </> : null}
+const Marker = ({ children, className, as: Tag = "p" }: MarkerProps) => (
+  <Tag className={cn("text-primary text-ev-label font-sans font-medium", className)}>
     {children}
   </Tag>
 )
 
-// Decorative centered rule: line · dot · line.
-const Rule = ({ className }: { className?: string }) => (
-  <div className={cn("my-10 flex items-center justify-center gap-4", className)} aria-hidden="true">
-    <span className="bg-primary/50 h-px w-14" />
-    <svg width="14" height="14" viewBox="0 0 14 14">
-      <circle cx="7" cy="7" r="2" fill="var(--primary)" />
-      <circle cx="7" cy="7" r="6" fill="none" stroke="var(--primary)" strokeOpacity="0.5" />
-    </svg>
-    <span className="bg-primary/50 h-px w-14" />
-  </div>
-)
-
-// Section header: marker + display title (+ optional lede) on the left,
-// optional CTA link on the right. Mobile-first: stacks, then row at md.
+// Section header: optional label, title and lede on the left, optional action on
+// the right. Stacks on mobile, row from md.
 type SectionHeadingProps = {
-  marker: ReactNode
-  markerIndex?: string
+  marker?: ReactNode
   title: ReactNode
+  id?: string
   lede?: ReactNode
   action?: ReactNode
   as?: "h1" | "h2"
@@ -45,8 +30,8 @@ type SectionHeadingProps = {
 
 const SectionHeading = ({
   marker,
-  markerIndex,
   title,
+  id,
   lede,
   action,
   as = "h2",
@@ -56,21 +41,17 @@ const SectionHeading = ({
   return (
     <div
       className={cn(
-        "border-primary/25 mb-10 flex flex-col gap-6 border-b pb-6 md:mb-12 md:flex-row md:items-end md:justify-between",
+        "mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-8",
         className
       )}
     >
       <div className="max-w-2xl">
-        <Marker index={markerIndex} className="mb-3.5">
-          {marker}
-        </Marker>
-        <Title className="text-foreground font-display text-4xl font-normal tracking-tight italic md:text-5xl">
+        {marker ? <Marker className="mb-2">{marker}</Marker> : null}
+        <Title id={id} className={HEADING_2}>
           {title}
         </Title>
         {lede ? (
-          <p className="text-ed-bone mt-3 font-serif text-lg font-light italic opacity-80">
-            {lede}
-          </p>
+          <p className="text-ed-bone text-ev-body mt-3 max-w-[65ch] text-pretty">{lede}</p>
         ) : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
@@ -78,4 +59,4 @@ const SectionHeading = ({
   )
 }
 
-export { Marker, Rule, SectionHeading }
+export { Marker, SectionHeading }

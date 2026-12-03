@@ -16,3 +16,15 @@ export const query = async <Row extends Record<string, unknown>>(
 }
 
 export const hasDatabase = () => !!process.env.DATABASE_URL
+
+/**
+ * The local editor account is always an Orne editor in the specs. Every spec sets the
+ * same value and none restores it: parallel specs could otherwise reset it mid-test.
+ */
+export const LOCAL_EDITOR_DEPARTMENT = "ORNE"
+
+export const scopeLocalEditor = (email: string) =>
+  query(`UPDATE auth_users SET departments = $2::"Department"[] WHERE email = $1`, [
+    email,
+    `{${LOCAL_EDITOR_DEPARTMENT}}`,
+  ])

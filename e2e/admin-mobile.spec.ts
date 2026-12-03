@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test"
-import { editorCredentials, loginAsEditor, MISSING_EDITOR } from "./helpers/admin"
+import { credentialsFor, editorCredentials, loginAsAdmin, loginAsEditor, MISSING_ADMIN, MISSING_EDITOR } from "./helpers/admin"
 
 const ADMIN_PAGES = [
   "/fr/admin",
@@ -15,11 +15,13 @@ const ADMIN_PAGES = [
   "/fr/admin/surveys/new",
   "/fr/admin/gallery",
   "/fr/admin/reviews",
+  "/fr/admin/qualite",
   "/fr/admin/stats",
   "/fr/admin/pages",
   "/fr/admin/settings",
-  "/fr/admin/edition",
-  "/fr/admin/inscription",
+  "/fr/admin/festival",
+  "/fr/admin/festival/inscriptions",
+  "/fr/admin/festival/reglages",
 ]
 
 /** Page-level and scroll-container overflow, in pixels. */
@@ -55,7 +57,7 @@ test.describe("Admin on a 390px phone", () => {
 
     await page.getByRole("button", { name: "Ouvrir le menu" }).click()
     const drawer = page.getByRole("dialog")
-    await expect(drawer.getByRole("link", { name: "Paramètres" })).toBeVisible()
+    await expect(drawer.getByRole("link", { name: "À traiter" })).toBeVisible()
     await drawer.getByRole("link", { name: "Actualités" }).click()
 
     await expect(page).toHaveURL(/\/fr\/admin\/news$/)
@@ -112,5 +114,29 @@ test.describe("Admin on a 390px phone", () => {
     await page.mouse.move(195, 400)
     await page.mouse.wheel(0, 2000)
     await expect(save).toBeInViewport()
+  })
+})
+
+test.describe("Admin on a touch phone", () => {
+  test.skip(!credentialsFor("admin"), MISSING_ADMIN)
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test.beforeEach(async ({ page }) => {
+    await loginAsAdmin(page)
+  })
+
+  test("every button is at least 44px tall", async ({ page }) => {
+    // RGAA touch targets: the "Inviter un utilisateur" button was ~30px.
+    test.setTimeout(120_000)
+    for (const path of [...ADMIN_PAGES, "/fr/admin/users"]) {
+      await page.goto(path)
+      await page.waitForLoadState("networkidle")
+      const small = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>("[data-slot=button]")]
+          .map((button) => ({ label: button.innerText.trim() || button.getAttribute("aria-label"), height: button.getBoundingClientRect().height }))
+          .filter(({ height }) => height > 0 && height < 44)
+      )
+      expect(small, path).toEqual([])
+    }
   })
 })

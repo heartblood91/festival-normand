@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { distanceKm, normalizeCommune, suggestCollectes } from "@/lib/fundraising/match"
+import { normalizeCommune, suggestCollectes } from "@/lib/fundraising/match"
 import type { FondationProject } from "@/lib/fundraising/fondation"
 
 const project = (overrides: Partial<FondationProject>): FondationProject => ({
@@ -28,17 +28,6 @@ describe("normalizeCommune", () => {
   it("ignores case, accents, hyphens and the Saint abbreviation", () => {
     expect(normalizeCommune("Saint-Pierre-sur-Dives")).toBe(normalizeCommune("ST PIERRE SUR DIVES"))
     expect(normalizeCommune("Évreux")).toBe("evreux")
-  })
-})
-
-describe("distanceKm", () => {
-  it("measures Caen to Bayeux at about 27 km", () => {
-    const km = distanceKm(
-      { latitude: 49.1829, longitude: -0.3707 },
-      { latitude: 49.2765, longitude: -0.7046 }
-    )
-    expect(km).toBeGreaterThan(25)
-    expect(km).toBeLessThan(28)
   })
 })
 

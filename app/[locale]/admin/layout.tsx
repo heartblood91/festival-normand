@@ -1,30 +1,21 @@
-import { headers } from "next/headers"
-import { auth } from "@/lib/auth"
-import { prisma } from "@/lib/prisma"
+import { getAuthenticatedUser } from "@/lib/rbac"
+import { getTodoCounts } from "@/lib/admin/todo"
 import { AdminShell } from "@/components/admin/layout/admin-shell"
 
 const AdminLayout = async ({ children }: { children: React.ReactNode }) => {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  })
+  const user = await getAuthenticatedUser()
 
   // No session → minimal wrapper (login page, or middleware will redirect)
-  if (!session) {
+  if (!user) {
     return <div className="bg-background flex min-h-dvh flex-col">{children}</div>
   }
 
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: { role: true },
-  })
+  const counts = await getTodoCounts(user)
 
   return (
     <AdminShell
-      user={{
-        name: session.user.name ?? "",
-        email: session.user.email,
-        role: user?.role ?? "EDITOR",
-      }}
+      user={{ name: user.name ?? "", email: user.email, role: user.role }}
+      counts={{ todo: counts.total, reviews: counts.reviews }}
     >
       {children}
     </AdminShell>

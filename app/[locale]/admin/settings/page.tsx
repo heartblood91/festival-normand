@@ -22,7 +22,7 @@ const SettingsPage = async () => {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-foreground font-serif text-3xl font-bold md:text-4xl">
+        <h1 className="font-serif text-2xl font-bold text-amber-500">
           Paramètres du compte
         </h1>
         <p className="text-muted-foreground mt-2">

@@ -66,4 +66,32 @@ test.describe("Admin authentication", () => {
     const emailInput = page.getByLabel("Adresse email")
     await expect(emailInput).toBeFocused()
   })
+
+  // The proxy only checks that a session cookie exists: the pages check the session itself
+  // and send a forged one to the login page, not to an error.
+  for (const path of [
+    "/fr/admin/preview/news/any-id",
+    "/fr/admin/preview/event/any-id",
+    "/fr/admin/preview/page/any-id",
+    "/fr/admin",
+    "/fr/admin/qualite",
+    "/fr/admin/reviews",
+    "/fr/admin/stats",
+    "/fr/admin/ia",
+    "/fr/admin/festival",
+    "/fr/admin/festival/inscriptions",
+    "/fr/admin/festival/reglages",
+    // Old bookmarks, redirected to the festival settings.
+    "/fr/admin/edition",
+    "/fr/admin/inscription",
+  ]) {
+    test(`a forged session cookie does not open ${path}`, async ({ page, baseURL }) => {
+      await page
+        .context()
+        .addCookies([{ name: "better-auth.session_token", value: "forged.value", url: baseURL! }])
+      await page.goto(path)
+
+      await expect(page).toHaveURL(/\/admin\/login/)
+    })
+  }
 })

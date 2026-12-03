@@ -1,10 +1,11 @@
 "use client"
 
-import { Facebook, Instagram } from "lucide-react"
+import { useState, type FormEvent } from "react"
+import { Facebook, Instagram, Search } from "lucide-react"
 import { useTranslations, useLocale } from "next-intl"
-import { Link } from "@/lib/i18n/routing"
+import { Link, useRouter } from "@/lib/i18n/routing"
 import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
+import { BUTTON_SECONDARY, FIELD, ICON_BUTTON } from "@/lib/ui/classes"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { NAV_ITEMS, CTA_HREF, SOCIAL_LINKS } from "@/lib/navigation"
 import { isNavActive } from "@/lib/utils/nav"
@@ -21,21 +22,55 @@ type MobileNavProps = {
 const MobileNav = ({ open, onOpenChange, pathname }: MobileNavProps) => {
   const t = useTranslations()
   const locale = useLocale()
+  const router = useRouter()
+  const [query, setQuery] = useState("")
+
+  const search = (event: FormEvent) => {
+    event.preventDefault()
+    const value = query.trim()
+    router.push(`/evenements${value ? `?search=${encodeURIComponent(value)}` : ""}`)
+    onOpenChange(false)
+  }
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="bg-background/95 w-full border-white/10 backdrop-blur-xl sm:max-w-sm"
+        closeLabel={t("a11y.closeMenu")}
+        className="bg-ed-bg-deep border-primary/25 overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-sm"
         id="mobile-nav"
       >
-        <SheetHeader className="border-b border-white/10 pb-4">
+        <SheetHeader className="border-primary/15 border-b pb-4">
           <SheetTitle className="text-foreground font-display flex items-center gap-2 text-lg">
             <LanternLogo className="size-5" /> {t("meta.festivalName")}
           </SheetTitle>
         </SheetHeader>
 
-        <nav className="flex flex-col gap-1 p-4" aria-label={t("a11y.mainNav")}>
+        <form
+          role="search"
+          aria-label={t("search.ariaLabel")}
+          onSubmit={search}
+          className="relative px-4 pt-4"
+        >
+          <Search
+            className="text-ed-mute pointer-events-none absolute top-1/2 left-7 mt-2 size-4 -translate-y-1/2"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t("editorial.searchPlaceholder")}
+            aria-label={t("search.ariaLabel")}
+            enterKeyHint="search"
+            className={cn(
+              FIELD,
+              "placeholder:text-ed-mute min-h-12 pl-10 [&::-webkit-search-cancel-button]:appearance-none"
+            )}
+          />
+        </form>
+
+        <nav className="flex flex-col px-4 pt-2" aria-label={t("a11y.mainNav")}>
           {NAV_ITEMS.map((item) => {
             const pathWithoutLocale = pathname.replace(`/${locale}`, "") || "/"
             const isActive = isNavActive(item.href, pathWithoutLocale)
@@ -45,8 +80,8 @@ const MobileNav = ({ open, onOpenChange, pathname }: MobileNavProps) => {
                 href={item.href}
                 onClick={() => onOpenChange(false)}
                 className={cn(
-                  "hover:text-primary focus-visible:ring-primary/50 rounded-lg px-4 py-3 text-base font-medium transition-colors hover:bg-white/5 focus-visible:ring-2 focus-visible:outline-none",
-                  isActive ? "text-primary bg-white/5" : "text-muted-foreground"
+                  "hover:text-primary border-primary/15 flex min-h-12 items-center border-b font-sans text-lg font-medium transition-colors",
+                  isActive ? "text-primary" : "text-foreground"
                 )}
                 aria-current={isActive ? "page" : undefined}
               >
@@ -56,36 +91,38 @@ const MobileNav = ({ open, onOpenChange, pathname }: MobileNavProps) => {
           })}
         </nav>
 
-        <div className="mt-auto flex flex-col gap-4 border-t border-white/10 p-4">
-          <div className="flex items-center gap-2">
+        <div className="mt-auto flex flex-col gap-4 p-4">
+          <div className="flex items-center gap-6">
             <ContrastToggle />
             <LocaleSwitcher />
           </div>
 
-          <Button asChild size="lg" className="w-full">
-            <Link href={CTA_HREF} onClick={() => onOpenChange(false)}>
-              {t("nav.register")}
-            </Link>
-          </Button>
+          <Link
+            href={CTA_HREF}
+            onClick={() => onOpenChange(false)}
+            className={cn(BUTTON_SECONDARY, "w-full")}
+          >
+            {t("nav.register")}
+          </Link>
 
-          <div className="flex items-center justify-center gap-2">
+          <div className="flex items-center justify-center gap-3">
             <a
               href={SOCIAL_LINKS.facebook}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-muted-foreground hover:text-primary focus-visible:ring-primary/50 inline-flex size-11 items-center justify-center rounded-lg transition-colors hover:bg-white/5 focus-visible:ring-2 focus-visible:outline-none"
+              className={ICON_BUTTON}
               aria-label={`Facebook ${t("a11y.newTab")}`}
             >
-              <Facebook className="size-5" />
+              <Facebook className="size-5" aria-hidden="true" />
             </a>
             <a
               href={SOCIAL_LINKS.instagram}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-muted-foreground hover:text-primary focus-visible:ring-primary/50 inline-flex size-11 items-center justify-center rounded-lg transition-colors hover:bg-white/5 focus-visible:ring-2 focus-visible:outline-none"
+              className={ICON_BUTTON}
               aria-label={`Instagram ${t("a11y.newTab")}`}
             >
-              <Instagram className="size-5" />
+              <Instagram className="size-5" aria-hidden="true" />
             </a>
           </div>
         </div>

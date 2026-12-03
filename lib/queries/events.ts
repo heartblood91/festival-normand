@@ -6,7 +6,11 @@ import { searchEventIds } from "@/lib/search"
 import { isInNormandyBounds, normandyBoundsWhere } from "@/lib/geo/normandy"
 import { getCurrentEdition } from "@/lib/queries/edition"
 import { parseNightCodes } from "@/lib/festival/edition"
-import { programmeEditionWhere, type ProgrammeEdition } from "@/lib/festival/programme-edition"
+import {
+  editionYearWhere,
+  programmeEditionWhere,
+  type ProgrammeEdition,
+} from "@/lib/festival/programme-edition"
 import { themePin } from "@/lib/themes/marker"
 import { activeThemeWhere } from "@/lib/themes/active"
 import type { Locale } from "@/lib/i18n/config"
@@ -24,6 +28,8 @@ export type EventFilters = {
   category?: Category
   department?: Department
   accessible?: boolean
+  /** Only sites with a Pass Patrimoine page; callers pass it only while the pass is enabled. */
+  passPatrimoine?: boolean
   /** Theme slug */
   theme?: string
   /** Current edition, earlier editions or both; no condition when omitted. */
@@ -63,6 +69,7 @@ export const EVENT_LIST_SELECT = {
   latitude: true,
   longitude: true,
   fundraisingUrl: true,
+  passPatrimoineUrl: true,
 } as const
 
 /** Events overlapping at least one of the given local calendar days. */
@@ -100,6 +107,7 @@ const buildFilterWhere = async (
   if (cat) where.category = cat as Category
   if (dept) where.department = dept as Department
   if (accessible) where.accessible = true
+  if (filters.passPatrimoine) where.passPatrimoineUrl = { not: null }
   if (theme) {
     where.themes = { some: { slug: theme, ...activeThemeWhere((await getCurrentEdition()).year) } }
   }
@@ -208,7 +216,8 @@ export const getNeighbourEvents = async (
   excludeSlug: string,
   lat: number,
   lng: number,
-  locale: Locale = "fr",
+  locale: Locale,
+  editionYear: number,
   limit?: number
 ) =>
   cachedQuery(
@@ -216,11 +225,13 @@ export const getNeighbourEvents = async (
       const candidates = await prisma.event.findMany({
         where: {
           ...(await publicEventWhere()),
+          ...editionYearWhere(editionYear),
           slug: { not: excludeSlug },
           ...normandyBoundsWhere,
           NOT: [{ latitude: null }, { longitude: null }],
         },
         select: {
+          id: true,
           slug: true,
           titleFr: true,
           titleEn: true,
@@ -248,6 +259,7 @@ export const getNeighbourEvents = async (
       const capped = typeof limit === "number" ? sorted.slice(0, limit) : sorted
 
       return capped.map((e) => ({
+        id: e.id,
         slug: e.slug,
         title: e.title,
         latitude: e.latitude as number,
@@ -259,7 +271,13 @@ export const getNeighbourEvents = async (
         distanceKm: Math.round(e.distance * 10) / 10,
       }))
     },
-    ["event-neighbours", excludeSlug, locale, limit === undefined ? "all" : String(limit)],
+    [
+      "event-neighbours",
+      excludeSlug,
+      locale,
+      String(editionYear),
+      limit === undefined ? "all" : String(limit),
+    ],
     { revalidate: 1800, tags: ["events"] }
   )()
 
@@ -274,7 +292,7 @@ export const getEventBySlug = async (slug: string, locale: Locale = "fr") => {
         include: {
           photos: {
             orderBy: { order: "asc" },
-            select: { url: true, credit: true, title: true, order: true },
+            select: { url: true, credit: true, title: true, order: true, altFr: true, altEn: true },
           },
           themes: {
             where: activeThemeWhere(year),
@@ -291,6 +309,10 @@ export const getEventBySlug = async (slug: string, locale: Locale = "fr") => {
       if (!event) return null
       return {
         ...localizeEntity(event, locale, ["title", "description", "pricing", "coverImageAlt"]),
+        photos: event.photos.map(({ altFr, altEn, ...photo }) => ({
+          ...photo,
+          alt: (locale === "en" && altEn) || altFr,
+        })),
         themes: event.themes.map((theme) => ({
           slug: theme.slug,
           name: localizeEntity(theme, locale, ["name"]).name,
@@ -302,7 +324,7 @@ export const getEventBySlug = async (slug: string, locale: Locale = "fr") => {
         updatedAt: event.updatedAt.toISOString(),
       }
     },
-    ["event-detail", slug, locale, String(year)],
+    ["event-detail", "v3", slug, locale, String(year)],
     { revalidate: 1800, tags: ["events", "themes"] }
   )()
 }
@@ -376,7 +398,7 @@ export const getFilterCounts = async (filters: EventFilters = {}) => {
       const deptValues = ["CALVADOS", "EURE", "MANCHE", "ORNE", "SEINE_MARITIME"]
       const catValues = ["ILLUMINATIONS", "EXPOSITIONS", "ANIMATIONS", "VISITES"]
 
-      const [deptCounts, catCounts] = await Promise.all([
+      const [deptCounts, catCounts, passCount] = await Promise.all([
         Promise.all(
           deptValues.map(async (d) =>
             prisma.event.count({
@@ -391,6 +413,12 @@ export const getFilterCounts = async (filters: EventFilters = {}) => {
             })
           )
         ),
+        prisma.event.count({
+          where: {
+            ...(await buildFilterWhere({ ...filters, passPatrimoine: false })),
+            passPatrimoineUrl: { not: null },
+          },
+        }),
       ])
 
       const departments: Record<string, number> = {}
@@ -402,7 +430,7 @@ export const getFilterCounts = async (filters: EventFilters = {}) => {
         categories[c] = catCounts[i]
       })
 
-      return { departments, categories }
+      return { departments, categories, passPatrimoine: passCount }
     },
     ["filter-counts", cacheKey, String(year)],
     { revalidate: 300, tags: ["events"] }

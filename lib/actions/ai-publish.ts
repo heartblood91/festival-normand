@@ -1,8 +1,16 @@
 "use server"
 
 import { requireRole } from "@/lib/rbac"
-import { chatCompletion, extractJson, isAiConfigured } from "@/lib/ai/openrouter"
-import { cleanAltProposal, resolveImageUrl } from "@/lib/admin/alt-text"
+import {
+  chatCompletion,
+  AI_UNAVAILABLE,
+  describeAiError,
+  extractJson,
+  getAiStatus,
+  type AiFeature,
+} from "@/lib/ai/client"
+import { isUsableImageUrl } from "@/lib/admin/alt-text"
+import { generateAltTexts } from "@/lib/ai/alt-text"
 
 export type SEOSuggestion = {
   type: "heading" | "meta" | "keyword" | "structure"
@@ -23,13 +31,17 @@ export type SpellingCorrection = {
 }
 
 /** Lets the admin say "AI unavailable" instead of silently showing no issues. */
-export const getAiAvailability = async (): Promise<{ available: boolean }> => {
-  await requireRole("EDITOR")
-  return { available: isAiConfigured() }
+export const getAiAvailability = async (): Promise<{
+  available: boolean
+  reason: string | null
+}> => {
+  const user = await requireRole("EDITOR")
+  const status = getAiStatus()
+  return { available: status.enabled, reason: user.role === "ADMIN" ? status.reason : null }
 }
 
-const callOpenRouter = (prompt: string): Promise<string> =>
-  chatCompletion([{ role: "user", content: prompt }])
+const askAi = (prompt: string, feature: AiFeature, userId: string): Promise<string> =>
+  chatCompletion([{ role: "user", content: prompt }], { feature, userId, json: true })
 
 export const checkSEO = async (
   title: string,
@@ -37,7 +49,7 @@ export const checkSEO = async (
   locale: string
 ): Promise<SEOSuggestion[]> => {
   try {
-    await requireRole("EDITOR")
+    const user = await requireRole("EDITOR")
     const prompt = `Analyze this ${locale === "fr" ? "French" : "English"} content for SEO issues. Check: heading hierarchy (should not have h1, should start at h2 minimum), meta description quality (50-160 characters), keyword usage, content structure (proper sections, clear hierarchy).
 
 Title: ${title}
@@ -53,7 +65,7 @@ Example format:
 
 Return empty array [] if no issues found.`
 
-    const response = await callOpenRouter(prompt)
+    const response = await askAi(prompt, "seo-check", user.id)
     const parsed = extractJson<unknown>(response)
     return Array.isArray(parsed) ? parsed : []
   } catch {
@@ -63,7 +75,7 @@ Return empty array [] if no issues found.`
 
 export const checkAccessibility = async (content: string): Promise<A11ySuggestion[]> => {
   try {
-    await requireRole("EDITOR")
+    const user = await requireRole("EDITOR")
     const prompt = `Analyze this HTML/markdown content for WCAG 2.1 accessibility issues. Check:
 1. Heading order (h1 should be first, then h2, h3 in sequence - no skipping levels)
 2. Images have alt text descriptions
@@ -83,7 +95,7 @@ Example format:
 
 Return empty array [] if no issues found.`
 
-    const response = await callOpenRouter(prompt)
+    const response = await askAi(prompt, "accessibility-check", user.id)
     const parsed = extractJson<unknown>(response)
     return Array.isArray(parsed) ? parsed : []
   } catch {
@@ -96,7 +108,7 @@ export const checkSpelling = async (
   locale: string
 ): Promise<SpellingCorrection[]> => {
   try {
-    await requireRole("EDITOR")
+    const user = await requireRole("EDITOR")
     const prompt = `Check this ${locale === "fr" ? "French" : "English"} text for spelling and grammar errors.
 
 Text: ${content}
@@ -111,7 +123,7 @@ Example format:
 
 Return empty array [] if no errors found.`
 
-    const response = await callOpenRouter(prompt)
+    const response = await askAi(prompt, "spelling-check", user.id)
     const parsed = extractJson<unknown>(response)
     return Array.isArray(parsed) ? parsed : []
   } catch {
@@ -125,7 +137,7 @@ export const translateMultipleFields = async (
   toLang: string
 ): Promise<Record<string, string>> => {
   try {
-    await requireRole("EDITOR")
+    const user = await requireRole("EDITOR")
     const entries = Object.entries(fields)
       .filter(([_, v]) => v?.trim())
       .map(([k, v]) => `${k}: ${v}`)
@@ -145,7 +157,7 @@ Example format:
 
 Return ONLY valid JSON, no other text.`
 
-    const response = await callOpenRouter(prompt)
+    const response = await askAi(prompt, "translation", user.id)
     const parsed = extractJson<unknown>(response)
     return parsed && typeof parsed === "object" && !Array.isArray(parsed)
       ? (parsed as Record<string, string>)
@@ -155,40 +167,22 @@ Return ONLY valid JSON, no other text.`
   }
 }
 
-export type AltTextProposal = { alt: string } | { error: string }
+export type AltTextProposal = { alt: string; altEn: string } | { error: string }
 
-/**
- * Proposes a French text alternative for an image; the editor reviews it
- * before it is used. The model fetches the image itself: only public web URLs
- * are sent, never local files.
- */
+/** Proposes French and English text alternatives for an image; the editor can still edit them. */
 export const proposeAltText = async (
   imageUrl: string,
   context: string
 ): Promise<AltTextProposal> => {
-  await requireRole("EDITOR")
-  if (!isAiConfigured()) return { error: "IA indisponible (clé OpenRouter non configurée)" }
-  const url = resolveImageUrl(imageUrl, process.env.NEXT_PUBLIC_SITE_URL ?? "")
-  if (!url) return { error: "Cette image n'est pas accessible publiquement." }
+  const user = await requireRole("EDITOR")
+  const status = getAiStatus()
+  if (!status.enabled) return { error: AI_UNAVAILABLE }
+  if (!isUsableImageUrl(imageUrl)) return { error: "Cette image n'est pas accessible." }
 
   try {
-    const answer = await chatCompletion([
-      {
-        role: "system",
-        content:
-          "Tu rédiges des textes alternatifs d'images pour un site public (RGAA). Réponds uniquement par le texte alternatif, en français, une phrase de moins de 150 caractères, sans commencer par « Image de » ou « Photo de ». Décris ce qui est utile pour comprendre la page : lieu, monument, ambiance lumineuse. Ne devine pas de nom de lieu qui n'est pas dans le contexte.",
-      },
-      {
-        role: "user",
-        content: [
-          { type: "text", text: `Contexte de la page : ${context.slice(0, 500)}` },
-          { type: "image_url", image_url: { url } },
-        ],
-      },
-    ])
-    const alt = cleanAltProposal(answer)
-    return alt ? { alt } : { error: "Aucune proposition n'a été générée." }
-  } catch {
-    return { error: "La proposition a échoué. Réessayez plus tard." }
+    const { alt } = await generateAltTexts(imageUrl, context, { userId: user.id })
+    return alt ? { alt: alt.fr, altEn: alt.en } : { error: "Aucune proposition n'a été générée." }
+  } catch (error) {
+    return { error: describeAiError(error) }
   }
 }

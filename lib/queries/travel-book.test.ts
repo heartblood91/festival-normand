@@ -4,7 +4,7 @@ import { prismaMock } from "@/lib/test-utils"
 vi.mock("next/cache", () => ({ unstable_cache: (fn: Function) => fn }))
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }))
 
-import { getTravelBook, getTravelBookEvents } from "@/lib/queries/travel-book"
+import { getTravelBookEvents } from "@/lib/queries/travel-book"
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -56,21 +56,5 @@ describe("getTravelBookEvents", () => {
   it("does not query the database for an empty selection", async () => {
     expect(await getTravelBookEvents([], "fr")).toEqual([])
     expect(prismaMock.event.findMany).not.toHaveBeenCalled()
-  })
-})
-
-describe("getTravelBook", () => {
-  it("looks up a valid UUID only", async () => {
-    prismaMock.travelBook.findUnique.mockResolvedValue({ id: "x", eventIds: ["e1"] })
-
-    expect(await getTravelBook("not-a-uuid")).toBeNull()
-    expect(prismaMock.travelBook.findUnique).not.toHaveBeenCalled()
-
-    const id = "3f0c2b1e-8d4a-4c6f-9b2e-1a2b3c4d5e6f"
-    expect(await getTravelBook(id)).toEqual({ id: "x", eventIds: ["e1"] })
-    expect(prismaMock.travelBook.findUnique).toHaveBeenCalledWith({
-      where: { id },
-      select: { id: true, eventIds: true },
-    })
   })
 })

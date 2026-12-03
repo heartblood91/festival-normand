@@ -28,18 +28,38 @@ test.describe("Home page", () => {
   test("displays the header city search", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto("/")
+    // From lg the field opens from a compact button in the header bar.
+    await page.locator("header").getByRole("button", { name: "Rechercher un événement" }).click()
     const searchInput = page.getByRole("searchbox", { name: /Rechercher un événement/i })
     await expect(searchInput).toBeVisible()
+    await expect(searchInput).toBeFocused()
   })
 
-  test("displays the editorial quote", async ({ page }) => {
+  test("introduces the festival above the Normandy map", async ({ page }) => {
     await page.goto("/")
     await expect(page.getByText(/comme métaphore, comme métier/)).toBeVisible()
   })
 
-  test("displays a link to all news", async ({ page }) => {
+  // Only recent news reaches the home (lib/news/freshness.ts): the section may be absent.
+  test("the news section, when present, links to all news", async ({ page }) => {
     await page.goto("/")
-    await expect(page.getByRole("link", { name: /Toutes les actualités/ })).toBeVisible()
+    const section = page.locator("section[aria-labelledby='actualites']")
+    if ((await section.count()) === 0) {
+      test.info().annotations.push({ type: "note", description: "no recent news" })
+      return
+    }
+    await expect(section.getByRole("link", { name: /Toutes les actualités/ })).toBeVisible()
+  })
+
+  test("the programme section lists the nights, and only nights with events are links", async ({
+    page,
+  }) => {
+    await page.goto("/")
+    const nights = page.locator("section[aria-labelledby='programme'] ul").first()
+    await expect(nights.locator("li")).not.toHaveCount(0)
+    for (const link of await nights.getByRole("link").all()) {
+      await expect(link).not.toContainText("programme à venir")
+    }
   })
 
   test("displays the Normandy map section", async ({ page }) => {
@@ -52,8 +72,8 @@ test.describe("Home page", () => {
     await expect(page.getByRole("heading", { name: /Partenaires & mécènes/ })).toBeVisible()
   })
 
-  // Event cards on the home depend on data + edition mode (editorial picks /
-  // programme teaser). When present they must link to event detail; absence is
+  // Event cards on the home depend on data + edition mode (featured events, then the
+  // programme). When present they must link to event detail; absence is
   // valid (e.g. bilan mode with no featured events).
   test("event cards, when present, link to event detail", async ({ page }) => {
     await page.goto("/")
