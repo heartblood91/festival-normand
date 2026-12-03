@@ -57,6 +57,20 @@ describe("mapDirectusEvent", () => {
     ])
   })
 
+  it("normalizes contacts the event form would refuse", () => {
+    const mapped = mapDirectusEvent({
+      ...record,
+      contacts: [{ mail: "a@mairie.fr; b@mairie.fr", web: "abbaye-montivilliers.fr" }],
+    })
+    expect(mapped).toMatchObject({
+      email: "a@mairie.fr",
+      website: "https://abbaye-montivilliers.fr",
+    })
+    expect(
+      mapDirectusEvent({ ...record, contacts: [{ mail: null, web: "contact@mairie.fr" }] })
+    ).toMatchObject({ email: "contact@mairie.fr", website: null })
+  })
+
   it("falls back to a synthetic id when the record has no Tourinsoft id", () => {
     expect(mapDirectusEvent({ ...record, syndic_object_id: null }).tourinsoftId).toBe(
       "directus-004d9001"

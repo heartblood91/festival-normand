@@ -10,6 +10,7 @@ import {
   getEditionMode,
   isDuringFestival,
   parseNightCodes,
+  tonightNight,
   validateEditionSettings,
 } from "./edition"
 
@@ -81,6 +82,10 @@ describe("labels", () => {
   it("builds the kicker for each mode", () => {
     expect(editionKicker(edition2027, "upcoming", "fr")).toBe("18ᵉ édition · 21 — 23 mai 2027")
     expect(editionKicker(edition2027, "bilan", "en")).toBe("2027 edition · Replay")
+    expect(editionKicker(edition2027, "upcoming", "en")).toMatch(/^18th edition · /)
+    expect(editionKicker({ ...edition2027, ordinal: 21 }, "upcoming", "en")).toMatch(/^21st /)
+    expect(editionKicker({ ...edition2027, ordinal: 22 }, "upcoming", "en")).toMatch(/^22nd /)
+    expect(editionKicker({ ...edition2027, ordinal: 23 }, "upcoming", "en")).toMatch(/^23rd /)
   })
 
   it("formats a night with its weekday", () => {
@@ -88,6 +93,8 @@ describe("labels", () => {
     expect(formatNight(friday, "fr", "short")).toBe("Ven 21")
     expect(formatNight(friday, "fr", "long")).toBe("Ven 21 mai")
     expect(formatNight(friday, "en", "long")).toBe("Fri May 21")
+    expect(formatNight(friday, "fr", "full")).toBe("Vendredi 21 mai")
+    expect(formatNight(friday, "en", "full")).toBe("Friday, May 21")
     expect(formatNight(friday, "fr", "weekday")).toBe("Vendredi")
     expect(formatNight(friday, "en", "monthYear")).toBe("May 2027")
   })
@@ -96,6 +103,18 @@ describe("labels", () => {
     const { gte, lt } = editionYearRange(edition2027)
     expect(gte).toEqual(new Date("2027-01-01T00:00:00"))
     expect(lt).toEqual(new Date("2028-01-01T00:00:00"))
+  })
+})
+
+describe("tonightNight", () => {
+  it("returns the night of the Paris calendar day", () => {
+    expect(tonightNight(edition2027, new Date("2027-05-22T20:00:00+02:00"))?.code).toBe("22")
+    expect(tonightNight(edition2027, new Date("2027-05-21T00:30:00+02:00"))?.code).toBe("21")
+  })
+
+  it("is null outside the nights", () => {
+    expect(tonightNight(edition2027, new Date("2027-05-20T23:30:00+02:00"))).toBeNull()
+    expect(tonightNight(edition2027, new Date("2027-05-24T08:00:00+02:00"))).toBeNull()
   })
 })
 

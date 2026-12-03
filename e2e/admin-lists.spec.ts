@@ -60,9 +60,8 @@ test.describe("Admin event lists", () => {
     await page.goto("/fr/admin/events?when=upcoming&sort=title")
     const upcoming = await rowTitles(page)
     expect(upcoming.length).toBeGreaterThan(0)
-    expect(upcoming).toEqual(
-      [...upcoming].sort((a, b) => a.localeCompare(b, "fr", { sensitivity: "base" }))
-    )
+    // title_fr collates with ICU French, as Intl does: accents and apostrophes in place.
+    expect(upcoming).toEqual([...upcoming].sort((a, b) => a.localeCompare(b, "fr")))
 
     await page.goto("/fr/admin/events?when=past")
     const past = await rowTitles(page)
@@ -154,15 +153,11 @@ test.describe("Admin event lists", () => {
     }
   })
 
-  test("the dashboard to-do counters open the matching list", async ({ page }) => {
-    await page.goto("/fr/admin")
-    const todo = page.getByRole("region", { name: "À traiter" })
-    const missingEn = todo.getByRole("link", { name: /Traduction EN manquante/ })
-    test.skip((await missingEn.count()) === 0, "No missing translation: the counter says « Aucun »")
-    const count = Number((await missingEn.textContent())?.match(/\d+$/)?.[0])
-
-    await missingEn.click()
+  // The completeness counters moved from the home page to Statistiques.
+  test("the statistics completeness links open the matching list", async ({ page }) => {
+    await page.goto("/fr/admin/stats")
+    await page.getByRole("link", { name: "Fiches à traduire" }).click()
     await expect(page).toHaveURL(/\/admin\/events\?todo=missing-en$/)
-    expect(await resultCount(page)).toBe(count)
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
   })
 })

@@ -109,11 +109,11 @@ test.describe("Admin publish workflow", () => {
     test.skip(!!process.env.OPENROUTER_API_KEY, "Checks the no-key state")
     await page.goto("/fr/admin/events/new")
     // Design audit #19: say why, in words, not only in a mouse tooltip.
-    await expect(page.getByText(/^IA non configurée/)).toBeVisible()
+    await expect(page.getByText(/^IA indisponible/)).toBeVisible()
     for (const name of ["Traduire", "SEO", "RGAA"]) {
       const button = page.getByRole("button", { name, exact: true })
       await expect(button).toBeDisabled()
-      await expect(button).toHaveAccessibleDescription(/clé OpenRouter absente/)
+      await expect(button).toHaveAccessibleDescription(/l'IA n'est pas disponible/)
     }
     await expect(page.getByText(/À venir/)).toHaveCount(0)
   })

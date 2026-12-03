@@ -51,6 +51,8 @@ import { isYoutubeUrl, normalizeLinkUrl } from "@/lib/admin/editor-urls"
 type TiptapEditorProps = {
   content: string
   onChange: (content: string) => void
+  /** Accessible name of the editing area (tiptap gives it role="textbox"). */
+  label?: string
 }
 
 const ToolbarButton = ({
@@ -377,7 +379,7 @@ const MenuBar = ({ editor }: { editor: Editor | null }) => {
   )
 }
 
-export const TiptapEditor = ({ content, onChange }: TiptapEditorProps) => {
+export const TiptapEditor = ({ content, onChange, label = "Contenu" }: TiptapEditorProps) => {
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
@@ -413,6 +415,8 @@ export const TiptapEditor = ({ content, onChange }: TiptapEditorProps) => {
     editorProps: {
       attributes: {
         class: "prose prose-invert prose-sm max-w-none p-4 min-h-[200px] focus:outline-none",
+        "aria-label": label,
+        "aria-multiline": "true",
       },
     },
   })

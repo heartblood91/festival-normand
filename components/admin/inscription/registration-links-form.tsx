@@ -10,15 +10,20 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { updateRegistrationLinks } from "@/lib/actions/registration-links"
-import type { RegistrationLinkItem } from "@/lib/queries/registration-links"
+import type { AdminRegistrationLink } from "@/lib/festival/registration"
 
 type RegistrationLinksFormProps = {
-  links: RegistrationLinkItem[]
+  links: AdminRegistrationLink[]
+  /** The current edition, whose links are edited. */
+  year: number
+  /** A local editor only sees their departments. */
+  local: boolean
 }
 
-export const RegistrationLinksForm = ({ links }: RegistrationLinksFormProps) => {
+export const RegistrationLinksForm = ({ links, year, local }: RegistrationLinksFormProps) => {
   const router = useRouter()
-  const t = useTranslations("departments")
+  const t = useTranslations("admin.festival")
+  const tDepartments = useTranslations("departments")
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -37,50 +42,39 @@ export const RegistrationLinksForm = ({ links }: RegistrationLinksFormProps) => 
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="font-serif text-2xl font-bold text-white">Liens d&apos;inscription</h1>
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Enregistrer
-        </Button>
-      </div>
-
+    <form onSubmit={handleSubmit}>
       <Card className="border-white/10 bg-white/5">
         <CardHeader>
-          <CardTitle className="text-white">
-            Formulaire d&apos;inscription par département
-          </CardTitle>
+          <CardTitle className="text-foreground">{t("registrationsTitle", { year })}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-muted-foreground text-sm">
-            URL du formulaire d&apos;inscription de chaque département. Laisser vide pour masquer le
-            département sur la page publique.
-          </p>
+          <p className="text-muted-foreground text-sm">{t("registrationsHint", { year })}</p>
+          {local ? (
+            <p className="text-muted-foreground text-sm">{t("registrationsScope")}</p>
+          ) : null}
           {links.map((link) => (
-            <div key={link.id}>
-              <Label htmlFor={link.id} className="text-muted-foreground">
-                {t(link.department)}
+            <div key={link.department}>
+              <Label htmlFor={link.department} className="text-foreground">
+                {tDepartments(link.department)}
               </Label>
               <Input
-                id={link.id}
-                name={link.id}
+                id={link.department}
+                name={link.department}
                 type="url"
                 defaultValue={link.url}
                 placeholder="https://..."
-                className="placeholder:text-muted-foreground mt-1 border-white/10 bg-white/5 text-white"
+                className="placeholder:text-muted-foreground mt-1 min-h-11 border-white/10 bg-white/5"
               />
             </div>
           ))}
+          <div className="flex justify-end">
+            <Button type="submit" disabled={isSubmitting} className="min-h-11">
+              {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />}
+              Enregistrer
+            </Button>
+          </div>
         </CardContent>
       </Card>
-
-      <div className="flex justify-end">
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Enregistrer
-        </Button>
-      </div>
     </form>
   )
 }

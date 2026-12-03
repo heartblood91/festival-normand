@@ -20,7 +20,7 @@ export const YouTubeEmbed = ({ videoId, title }: { videoId: string; title?: stri
   const name = title && !/^https?:\/\//.test(title) ? title : t("fallbackTitle")
 
   return (
-    <div className="border-primary/20 my-7 aspect-video w-full overflow-hidden border">
+    <div className="bg-ed-bg-deep my-7 aspect-video w-full overflow-hidden">
       {playing ? (
         <iframe
           src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1`}
@@ -35,15 +35,15 @@ export const YouTubeEmbed = ({ videoId, title }: { videoId: string; title?: stri
         <button
           type="button"
           onClick={() => setPlaying(true)}
-          className="group focus-visible:ring-primary/60 flex h-full w-full flex-col items-center justify-center gap-4 bg-[radial-gradient(ellipse_at_center,rgba(245,158,11,0.18),transparent_70%)] p-6 text-center focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+          className="group flex h-full w-full flex-col items-center justify-center gap-4 bg-[radial-gradient(ellipse_at_center,color-mix(in_oklab,var(--primary)_18%,transparent),transparent_70%)] p-6 text-center -outline-offset-2"
         >
-          <span className="bg-primary text-primary-foreground flex size-16 items-center justify-center rounded-full shadow-[0_0_40px_rgba(245,158,11,0.35)] transition-transform group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
+          <span className="bg-primary text-primary-foreground flex size-16 items-center justify-center rounded-full">
             <Play className="size-7 translate-x-0.5" aria-hidden="true" />
           </span>
-          <span className="text-foreground font-display text-lg italic">
+          <span className="text-foreground text-ev-data font-sans font-medium">
             {t("play", { title: name })}
           </span>{" "}
-          <span className="text-muted-foreground text-xs">{t("thirdParty")}</span>
+          <span className="text-ed-mute text-ev-label">{t("thirdParty")}</span>
         </button>
       )}
     </div>

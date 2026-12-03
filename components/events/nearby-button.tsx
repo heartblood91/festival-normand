@@ -5,42 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { MapPin, Loader2, AlertCircle, X } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { errorKeyForCode, requestPositionWithRetry, type GeoErrorKey } from "@/lib/geo/position"
 
 const ERROR_AUTODISMISS_MS = 10_000
-const FIRST_TIMEOUT_MS = 15_000
-const RETRY_TIMEOUT_MS = 25_000
-// Accept a position cached up to 5 minutes ago to dodge GPS warm-up failures
-const POSITION_MAX_AGE_MS = 5 * 60_000
-
-type GeoErrorKey = "geoNotSupported" | "geoDenied" | "geoUnavailable" | "geoTimeout" | "geoError"
-
-const errorKeyForCode = (code: number): GeoErrorKey => {
-  if (code === 1) return "geoDenied"
-  if (code === 2) return "geoUnavailable"
-  if (code === 3) return "geoTimeout"
-  return "geoError"
-}
-
-const requestPositionWithRetry = (): Promise<GeolocationPosition> =>
-  new Promise((resolve, reject) => {
-    const tryOnce = (timeout: number, isRetry: boolean) => {
-      navigator.geolocation.getCurrentPosition(
-        resolve,
-        (error) => {
-          // Retry once on transient failures (timeout / position unavailable)
-          // with a longer deadline. Permission denied is final.
-          if (!isRetry && (error.code === 2 || error.code === 3)) {
-            tryOnce(RETRY_TIMEOUT_MS, true)
-            return
-          }
-          reject(error)
-        },
-        { enableHighAccuracy: false, timeout, maximumAge: POSITION_MAX_AGE_MS }
-      )
-    }
-    tryOnce(FIRST_TIMEOUT_MS, false)
-  })
-
 const NearbyButton = () => {
   const t = useTranslations()
   const [isLoading, setIsLoading] = useState(false)
@@ -103,7 +70,7 @@ const NearbyButton = () => {
         onClick={handleClick}
         disabled={isLoading}
         className={cn(
-          "focus-visible:ring-primary/50 inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-full border px-3 py-2 text-sm font-medium whitespace-nowrap transition-all focus-visible:ring-2 focus-visible:outline-none",
+          "inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-full border px-3 py-2 text-sm font-medium whitespace-nowrap transition-all",
           isActive
             ? "border-primary bg-primary text-primary-foreground"
             : "text-muted-foreground hover:text-foreground border-white/10 bg-white/5 hover:bg-white/10",
@@ -131,7 +98,7 @@ const NearbyButton = () => {
               setErrorMessage(null)
               if (dismissTimer.current) clearTimeout(dismissTimer.current)
             }}
-            className="focus-visible:ring-primary/50 -m-1 rounded p-1 text-red-200 transition-colors hover:text-white focus-visible:ring-2 focus-visible:outline-none"
+            className="-m-1 rounded p-1 text-red-200 transition-colors hover:text-white"
             aria-label={t("filters.dismissError")}
           >
             <X className="size-4" />

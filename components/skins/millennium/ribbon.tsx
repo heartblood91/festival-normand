@@ -6,15 +6,16 @@ import type { SkinSlotProps } from "@/components/skins/types"
 const EXAMPLE_LOGO = "/themes/millennium-emblem.svg"
 
 /** Heraldic red band above the header; scrolls away with the page. */
-export const MillenniumRibbon = ({ locale, themeSlug, logo }: SkinSlotProps) => {
-  const copy = millenniumCopy(locale)
+export const MillenniumRibbon = ({ locale, themeSlug, logo, texts }: SkinSlotProps) => {
+  const copy = millenniumCopy(locale, texts)
   return (
     <aside
       aria-label={copy.title}
       className="border-b border-[#f59e0b]/60 bg-[#7f1d1d] text-[#f4ebd9] print:hidden"
     >
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 py-2 text-center md:justify-between md:px-6">
-        <p className="flex items-center gap-3 font-serif text-sm md:text-base">
+      {/* Below md the ribbon is a single link named after the celebration. */}
+      <div className="mx-auto flex max-w-7xl flex-nowrap items-center justify-between gap-4 px-4 md:px-6">
+        <p className="hidden min-w-0 items-center gap-3 font-serif text-base md:flex">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={logo || EXAMPLE_LOGO}
@@ -23,17 +24,18 @@ export const MillenniumRibbon = ({ locale, themeSlug, logo }: SkinSlotProps) => 
             height={32}
             className="size-8 shrink-0 object-contain"
           />
-          <span>
+          <span className="min-w-0 truncate">
             <span className="font-semibold">{copy.title}</span>
             <span aria-hidden="true"> · </span>
             <span className="whitespace-nowrap tabular-nums">{copy.dates}</span>
           </span>
         </p>
         <Link
-          href={`/evenements?theme=${encodeURIComponent(themeSlug)}`}
-          className="inline-flex min-h-11 items-center gap-2 text-sm font-medium underline decoration-[#f59e0b] underline-offset-4 hover:decoration-2 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4ebd9]"
+          href={`/thematique/${encodeURIComponent(themeSlug)}`}
+          className="inline-flex min-h-11 min-w-0 items-center gap-2 text-sm font-medium underline decoration-[#f59e0b] underline-offset-4 hover:decoration-2 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4ebd9]"
         >
-          {copy.cta}
+          <span className="truncate md:hidden">{copy.title}</span>
+          <span className="hidden md:inline">{copy.cta}</span>
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
       </div>

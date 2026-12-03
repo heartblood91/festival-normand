@@ -2,105 +2,79 @@
   "meta": {
     "siteName": "Pierres en Lumières",
     "siteDescription": "Discover the magic of Normandy's heritage by night. May 29, 30 & 31, 2026.",
-    "festivalName": "Pierres en Lumières"
+    "festivalName": "Pierres en Lumières",
+    "homeTitle": "Pierres en Lumières — Festival of Norman Heritage",
+    "homeDescription": "Discover the magic of Norman heritage by night. {dates}.",
+    "festivalDescription": "Discover Pierres en Lumières, the free festival that illuminates Norman heritage every year across Normandy's five departments.",
+    "legalDescription": "Legal notice of the Pierres en Lumières website — publisher information, hosting, intellectual property and personal data.",
+    "accessibilityDescription": "Accessibility statement for the Pierres en Lumières website in accordance with RGAA 4.1.",
+    "registrationTitle": "How to register?",
+    "registrationDescription": "Register your heritage site to participate in Pierres en Lumières {year}, the free Norman heritage festival."
   },
   "nav": {
     "home": "Home",
     "events": "Programme",
     "news": "News",
-    "festival": "The Festival",
+    "festival": "The festival",
     "contact": "Contact",
     "register": "Register an event",
     "legalNotice": "Legal notice",
     "accessibility": "Accessibility"
   },
   "editorial": {
-    "searchPlaceholder": "Search a town, a place…",
+    "searchPlaceholder": "Town, place or event",
     "discoverProgramme": "Explore the programme",
     "viewMap": "View the map",
-    "viewAll": "View all {count} events →",
-    "allNews": "All news →",
-    "allPartners": "All partners →",
+    "tonightProgramme": "See tonight's programme",
+    "viewAll": "View all {count} events",
+    "allNews": "All news",
+    "allPartners": "All partners",
     "readArticle": "Read the article",
-    "upcomingStatus": "D − <n>{days}</n> {days, plural, one {day} other {days}} · free entry",
+    "upcomingStatus": "<n>{days}</n> {days, plural, one {day} other {days}} to go",
     "liveStatus": "The festival is on · tonight across Normandy",
     "pastStatus": "{year} edition over · see you in {nextYear}",
-    "stats": {
-      "places": "lit-up places",
-      "departments": "departments",
-      "nights": "nights"
-    },
     "threeNights": {
-      "marker": "{count, plural, =1 {One night, it's now} =2 {Two nights, it's now} =3 {Three nights, it's now} =4 {Four nights, it's now} other {# nights, it's now}}",
       "title": "{count, plural, =1 {One evening, one mood.} =2 {Two evenings, two moods.} =3 {Three evenings, three moods.} =4 {Four evenings, four moods.} other {# evenings, # moods.}}",
-      "nightsLabel": "{count} events",
-      "see": "See →",
       "roles": {
         "opening": {
-          "sub": "The opening",
-          "desc": "Vigils, first illuminations, concerts in the abbeys."
+          "sub": "The opening"
         },
         "main": {
-          "sub": "The big night",
-          "desc": "Monumental mappings, torch-lit walks, light creations."
+          "sub": "The big night"
         },
         "closing": {
-          "sub": "The closing",
-          "desc": "Intimate recitals, silent walks, final lights."
+          "sub": "The closing"
         }
-      }
-    },
-    "quote": {
-      "marker": "The festival",
-      "text": "The nocturnal festival of Norman heritage. Born in the Orne in 2009, it now shines across all five departments: light, as a metaphor, as a craft, as an invitation.",
-      "attribution": "— Co-organised by the Departments of Normandy & the Fondation du Patrimoine"
+      },
+      "count": "{count, plural, =0 {programme coming soon} one {# event} other {# events}}"
     },
     "newsSection": {
-      "markerUpcoming": "News",
-      "markerPast": "Review & press",
       "titleUpcoming": "The latest from the festival.",
       "titlePast": "A look back at the edition."
     },
-    "highlights": {
-      "markerUpcoming": "Editor's picks",
-      "markerPast": "Highlights {year}",
-      "titleUpcoming": "The editorial selection.",
-      "titlePast": "Moments to remember.",
-      "ledeUpcoming": "A few moments chosen by the team — for those who don't know where to start.",
-      "ledePast": "The three evenings seen by the team — photos, recordings, feedback."
-    },
-    "programmeTeaser": {
-      "marker": "In the spotlight",
-      "title": "A glimpse of the programme."
-    },
     "mapSection": {
-      "marker": "Five departments",
       "title": "All of Normandy, lit up.",
-      "text": "{count, plural, =0 {Illuminations} other {# illuminations}} across Manche, Calvados, Seine-Maritime, Orne and Eure. Each point on the map is a place that opens, after dark.",
-      "places": "places",
-      "soon": "Programme coming soon",
-      "mapLabel": "Map of Normandy lit up"
+      "text": "The nocturnal festival of Norman heritage. Born in the Orne in 2009, it now shines across all five departments: light, as a metaphor, as a craft, as an invitation.",
+      "mapLabel": "Map of Normandy lit up",
+      "placesCount": "{count, plural, one {# place} other {# places}}",
+      "soonList": "Programme coming soon: {list}."
     },
     "partnersSection": {
-      "marker": "They support us",
       "title": "Partners & patrons.",
       "note": "Pierres en Lumières is co-organised by the five Norman departments and the Fondation du Patrimoine, with the support of private patrons."
     },
     "past": {
-      "marker": "Past edition",
       "title": "Relive the {year} edition.",
       "text": "The three nights are over. Browse the editorial selection of this edition's highlights.",
       "gallery": "{year} photo gallery",
       "replays": "Mapping replays"
     },
     "theme": {
-      "marker": "{year} common thread",
-      "viewAll": "See the events",
-      "soon": "Participating places will be announced soon.",
-      "browse": "Browse the programme"
+      "line": "{year} common thread: <link>{name}</link>"
     }
   },
   "a11y": {
+    "close": "Close",
     "skipToContent": "Skip to main content",
     "skipToFooter": "Skip to footer navigation",
     "backToHome": "Back to home",
@@ -115,17 +89,23 @@
     "nextPhoto": "Next photo",
     "photo": "Photo {current} of {total}",
     "photoGallery": "Photo gallery",
-    "carousel": "News carousel",
+    "carousel": "carousel",
     "slide": "Slide {current} of {total}",
     "pauseCarousel": "Pause auto-scroll",
     "playCarousel": "Resume auto-scroll",
-    "mapDescription": "Map of festival events in Normandy. Use the list view for accessible navigation.",
-    "mapSrOnly": "This interactive map is not fully accessible to screen readers. Use the grid view to browse events.",
-    "noGpsEvents": "No events with GPS coordinates found",
+    "mapDescription": "Map of the festival events in Normandy.",
+    "mapSrOnly": "The same events are available as a grid: \"Grid\" button, above the map.",
+    "mapUnavailable": "The map cannot be shown right now. Addresses are still given on each page.",
+    "mapConsent": "The map comes from Mapbox, a third-party service: showing it loads its tiles from Mapbox's servers. Addresses are still given on each page.",
+    "mapShow": "Show the map",
+    "noGpsEvents": "None of these events has a map position.",
     "breadcrumb": "Breadcrumb",
     "newTab": "(new tab)",
     "calloutInfo": "Note",
-    "calloutImportant": "Important"
+    "calloutImportant": "Important",
+    "pauseVideo": "Pause the video",
+    "playVideo": "Play the video",
+    "embeddedContent": "Embedded content"
   },
   "hero": {
     "badge": "Normandy Heritage Festival",
@@ -135,9 +115,8 @@
     "ctaSecondary": "Register a site"
   },
   "search": {
-    "placeholder": "Search for a city...",
     "submit": "Search",
-    "ariaLabel": "Search for an event by city"
+    "ariaLabel": "Search for an event"
   },
   "featured": {
     "title": "Featured events",
@@ -156,21 +135,16 @@
     "subtitle": "An event supported by Normandy heritage stakeholders"
   },
   "events": {
-    "title": "Events",
-    "subtitle": "Discover the {count} festival events across Normandy",
+    "title": "Programme",
+    "metaDescription": "Discover all the events of the Pierres en Lumières festival in Normandy. Illuminations, exhibitions, animations and night tours of Norman heritage.",
     "results": "Results",
     "noResults": "No events found",
     "noResultsHint": "Try adjusting your filters or search terms",
     "backToEvents": "Back to events",
     "breadcrumbHome": "Home",
     "breadcrumbEvents": "Events",
-    "description": "Description",
-    "location": "Location",
-    "locationAndAround": "Location and surroundings",
     "practicalInfo": "Practical information",
     "date": "Date",
-    "time": "Hours",
-    "venue": "Venue",
     "pricing": "Pricing",
     "organizer": "Organizer",
     "history": "History of the place",
@@ -179,28 +153,59 @@
     "nearbyFallback": "No events within 50 km of your location. Here are the closest events, around {distance} km away.",
     "nearbySameDay": "Same day, nearby",
     "nearbyClosest": "Closest sites",
-    "nearbySameDayHint": "Open the same day, within {radius} km. Numbers match the map.",
-    "nearbyClosestHint": "No other site is open the same day within {radius} km. Numbers match the map.",
+    "nearbySameDayHint": "Open the same day, within {radius} km.",
+    "nearbyClosestHint": "No other site is open the same day within {radius} km.",
+    "nearbyMapHint": "Numbers match the map.",
     "distanceKm": "{distance, number} km",
-    "mapYouAreHere": "You are here",
     "mapLabel": "Map: {title} and {count, plural, =0 {no neighbouring site} one {# numbered neighbouring site} other {# numbered neighbouring sites}}",
     "themes": "Themes",
     "editionNav": "Edition",
     "editionCurrent": "{year} edition",
     "editionPast": "Previous editions",
-    "pastSubtitle": "The {count} events of previous editions, for the record",
     "editionFallback": "The {year} programme is not published yet: here are the places of previous editions.",
     "archivedEdition": "{year} edition · archive",
-    "searchPast": "Search previous editions"
+    "searchPast": "Search previous editions",
+    "pricingPaid": "Paid",
+    "pricingUnknown": "Not specified",
+    "pricingFreeForAll": "Free for everyone",
+    "pricingFreeShort": "free",
+    "pricingPaidShort": "paid",
+    "pricingUnknownShort": "not specified",
+    "pricingAdults": "Adults: {value}",
+    "pricingChildren": "Children: {value}",
+    "when": "When",
+    "where": "Where",
+    "price": "Price",
+    "access": "Accessibility",
+    "accessUnknown": "Not specified",
+    "fromTime": "From {time}",
+    "aboutTitle": "What's on",
+    "photosTitle": "Photos",
+    "gettingThere": "Getting there",
+    "address": "Address",
+    "directions": "Directions",
+    "locate": "Locate me",
+    "locating": "Locating…",
+    "locateHint": "Your location is not stored.",
+    "distanceFromYou": "You are {distance, number} km away as the crow flies.",
+    "distanceUnderOneKm": "You are less than a kilometre away.",
+    "hideLocation": "Hide my location",
+    "mapVenue": "Event venue",
+    "mapVisitor": "Your location",
+    "goFurther": "Go further",
+    "historyHint": "Its history, builders and restorations: something to read before or after your visit.",
+    "viewEvent": "View event"
   },
   "filters": {
     "department": "Department",
     "category": "Category",
+    "allDepartments": "All departments",
+    "allCategories": "All categories",
+    "nights": "Festival nights",
+    "toggle": "{count, plural, =0 {Filters} other {Filters (#)}}",
     "pmr": "Wheelchair accessible",
-    "filterBy": "Filter by {filter}",
-    "removeFilter": "Remove {filter} filter",
     "clearAll": "Clear all",
-    "eventCount": "{count} events",
+    "eventCount": "{count, plural, one {# event} other {# events}}",
     "grid": "Grid",
     "map": "Map",
     "nearby": "Near me",
@@ -211,8 +216,8 @@
     "geoTimeout": "Locating took too long. Check your connection and try again.",
     "geoError": "Unable to locate you. Please try again in a moment.",
     "dismissError": "Dismiss error message",
-    "theme": "Theme",
-    "themes": "Themes"
+    "themes": "Themes",
+    "passPatrimoine": "Pass Patrimoine sites"
   },
   "categories": {
     "ILLUMINATIONS": "Light shows",
@@ -248,7 +253,8 @@
     },
     "newTab": "(opens in a new tab)",
     "comingSoon": "Form coming soon",
-    "departmentNumber": "Département {code}"
+    "departmentNumber": "Département {code}",
+    "closedNotice": "The {year} registration forms are not online yet. Any questions? <link>Write to us</link>."
   },
   "news": {
     "title": "News",
@@ -256,8 +262,8 @@
     "noResults": "No news at the moment",
     "noResultsHint": "Come back soon to discover the latest festival news.",
     "backToNews": "Back to news",
-    "breadcrumbHome": "Home",
-    "breadcrumbNews": "News"
+    "breadcrumbNews": "News",
+    "featured": "Featured"
   },
   "contact": {
     "title": "Contact us",
@@ -275,124 +281,82 @@
     "registerTitle": "Register your event",
     "registerDescription": "Want to participate in the festival? Register your site or monument.",
     "registerCta": "Register",
-    "unavailable": "The form cannot send messages right now. Your message is ready: write to the department directly from your mailbox."
+    "unavailable": "The form cannot send messages right now. Your message is ready: write to the department directly from your mailbox.",
+    "heading": "Let's light a stone <accent>together.</accent>",
+    "required": "required",
+    "requiredHint": "Fields marked with an asterisk are required.",
+    "detailsTitle": "Contact details",
+    "coordination": "Regional coordination",
+    "delegation": "Normandy delegation",
+    "press": "Press & media"
   },
   "footer": {
     "description": "Discover the magic of Normandy's heritage by night.",
     "navigation": "Navigation",
     "contact": "Contact",
     "contactQuestion": "Have a question about the festival?",
-    "contactCta": "Contact us →",
+    "contactCta": "Contact us",
     "manageCookies": "Manage cookies",
     "copyright": "© {year} Pierres en Lumières. All rights reserved.",
     "creditPrefix": "Site built by",
-    "creditRole": "volunteer lead developer — Normandy delegation"
+    "creditRole": "volunteer lead developer — Normandy delegation",
+    "organizers": "Normandy departments and Fondation du Patrimoine"
   },
   "cookies": {
     "bannerAriaLabel": "Visit analytics consent",
     "title": "Help us improve the site",
     "description": "We use PostHog to understand which pages are viewed, which buttons are used and how visitors navigate the site. These analytics help us improve the online festival and are not used for advertising.",
-    "note": "You can refuse or continue without accepting. The site will remain fully available.",
     "accept": "Allow analytics",
     "refuse": "Refuse",
-    "continueWithoutAccepting": "Continue without accepting",
-    "shortLabel": "Cookies",
-    "manageEnabled": "Manage cookies. Analytics enabled.",
-    "manageDisabled": "Manage cookies. Analytics disabled.",
     "modalTitle": "Manage your cookies",
     "modalDescription": "You can enable or disable PostHog visit analytics at any time. Collected measurements cover viewed pages, important clicks and navigation paths.",
     "statsTitle": "Visit analytics",
     "statsDescription": "Viewed pages, important clicks and navigation paths.",
-    "enableStats": "Enable visit analytics",
-    "disableStats": "Disable visit analytics",
     "save": "Save my choices",
     "refuseAll": "Refuse all",
     "close": "Close cookie preferences"
-  },
-  "accessibilityPage": {
-    "title": "Accessibility Statement",
-    "description": "Accessibility statement for the Pierres en Lumières website in accordance with RGAA 4.1.",
-    "intro": "Pierres en Lumières is committed to making its website accessible in accordance with Article 47 of the French Law No. 2005-102 of 11 February 2005.",
-    "conformityTitle": "Conformity Status",
-    "conformityText": "This website is <bold>non-conformant</bold> with the General Reference for Digital Accessibility Improvement (RGAA), version 4.1. No conformity audit has been conducted yet.",
-    "nonAccessibleTitle": "Non-accessible Content",
-    "nonAccessible1": "Some externally sourced images may lack optimal text alternatives.",
-    "nonAccessible2": "The interactive map (Mapbox) has limited accessibility for screen reader users.",
-    "measuresTitle": "Accessibility Measures Implemented",
-    "measure1": "Skip link to main content",
-    "measure2": "Complete keyboard navigation",
-    "measure3": "Consistent heading hierarchy",
-    "measure4": "Identified navigation zones (ARIA landmarks)",
-    "measure5": "Compliant contrast ratios (minimum 4.5:1)",
-    "measure6": "Text alternatives for images",
-    "measure7": "Forms with associated labels",
-    "measure8": "Breadcrumbs on detail pages",
-    "measure9": "Respect for prefers-reduced-motion setting",
-    "feedbackTitle": "Feedback and Contact",
-    "feedbackText": "If you are unable to access content or a service, you can contact the site administrator to be directed to an accessible alternative or to obtain the content in another format.",
-    "feedbackContact": "Contact us via our ",
-    "feedbackLink": "contact form",
-    "recourseTitle": "Legal Recourse",
-    "recourseText": "If you encounter an accessibility problem preventing you from accessing content or a site feature, and you are unable to obtain a response from us, you have the right to file a complaint with the Defender of Rights (Défenseur des droits).",
-    "lastUpdated": "Last updated: March 2026"
   },
   "admin": {
     "title": "Administration",
     "backToSite": "Back to site",
     "sidebar": {
-      "dashboard": "Dashboard",
       "events": "Events",
       "themes": "Themes",
       "news": "News",
       "partners": "Partners",
       "pages": "Pages",
       "users": "Users",
-      "settings": "Settings",
-      "registrationLinks": "Registrations",
-      "edition": "Edition",
-      "recovery": "Sites to recover",
+      "recovery": "Old site recovery",
       "surveys": "Surveys",
-      "gallery": "Photo gallery",
+      "gallery": "Edition photos",
       "reviews": "Visitor reviews",
-      "stats": "Statistics"
-    },
-    "dashboard": {
-      "title": "Dashboard",
-      "greeting": "Hello, {name}",
-      "totalEvents": "Events",
-      "totalNews": "News",
-      "totalPartners": "Partners",
-      "totalPages": "Pages",
-      "none": "None",
-      "drafts": "Drafts",
-      "draftsDescription": "Work in progress, never published",
-      "draftsTooltip": "Drafts are content you are currently creating that has never been published on the site.",
-      "depublished": "Unpublished",
-      "depublishedDescription": "Content removed from the site, previously published",
-      "published": "Published",
-      "recentActivity": "Recent activity",
-      "quickActions": "Quick actions",
-      "createEvent": "Create event",
-      "createNews": "Create news article",
-      "managePartners": "Manage partners",
-      "sync": {
-        "title": "Tourinsoft sync",
-        "never": "No sync recorded yet.",
-        "lastRun": "Last run: {date}",
-        "counts": "{created} created · {updated} updated · {skipped} unchanged · {failed} failed",
-        "trigger": "Trigger: {trigger}",
-        "status": {
-          "RUNNING": "Running",
-          "SUCCESS": "Succeeded",
-          "PARTIAL": "Partial",
-          "FAILED": "Failed"
-        }
-      },
+      "quality": "Listings to fix",
+      "aiUsage": "AI usage",
+      "stats": "Statistics",
+      "masthead": "Pierres en Lumières",
       "todo": "To do",
-      "todoDescription": "Published or draft events to complete before the festival.",
-      "todoMissingEn": "Missing EN translation",
-      "todoMissingAlt": "Image without alt text",
-      "todoMissingGps": "Missing GPS coordinates"
+      "groupContent": "Content",
+      "groupPublic": "Visitors",
+      "groupSteering": "Management",
+      "groupAdmin": "Administration",
+      "festival": "Festival settings",
+      "account": "My account",
+      "connectedAs": "Signed in as",
+      "userMenu": "Account menu",
+      "pending": "{count} pending"
+    },
+    "syncStatus": {
+      "title": "Tourinsoft sync",
+      "never": "No sync recorded yet.",
+      "lastRun": "Last run: {date}",
+      "counts": "{created} created · {updated} updated · {skipped} unchanged · {failed} failed",
+      "trigger": "Trigger: {trigger}",
+      "status": {
+        "RUNNING": "Running",
+        "SUCCESS": "Succeeded",
+        "PARTIAL": "Partial",
+        "FAILED": "Failed"
+      }
     },
     "common": {
       "save": "Save",
@@ -427,7 +391,7 @@
       "embargo": {
         "title": "Publication date per department",
         "description": "Before this date, upcoming events imported from Tourinsoft for the department stay hidden on the public site (they remain visible here). Manually created events and past editions are not affected. Leave empty to publish immediately.",
-        "save": "Save",
+        "save": "Save publication dates",
         "hiddenUntil": "Hidden until {date}",
         "visible": "Published"
       },
@@ -442,52 +406,74 @@
         "bilanHint": "Leave empty to switch on {date}, the day after the last night.",
         "save": "Save dates"
       }
+    },
+    "festival": {
+      "title": "Festival settings",
+      "tabs": "Settings sections",
+      "edition": "Edition",
+      "registrations": "Registrations",
+      "site": "Site settings",
+      "registrationsTitle": "{year} registration forms",
+      "registrationsHint": "One address per department for the {year} edition. Leave empty to hide the department on the public page.",
+      "registrationsScope": "You only see the departments assigned to you."
     }
   },
   "locale": {
     "fr": "Français",
-    "en": "English",
-    "switchTo": "Passer en français"
+    "en": "English"
   },
   "travelBook": {
-    "nav": "{count, plural, =0 {My travel book} one {My travel book, # place} other {My travel book, # places}}",
-    "navShort": "Travel book",
-    "addNamed": "Add “{title}” to the travel book",
-    "removeNamed": "Remove “{title}” from the travel book",
-    "add": "Add to travel book",
-    "added": "In my travel book",
-    "title": "My travel book",
-    "lede": "The places you picked. They stay in this browser, with no account and no personal data.",
-    "sharedTitle": "Shared travel book",
-    "sharedLede": "A selection of places shared by a visitor, read-only.",
-    "metaDescription": "Plan your Pierres en Lumières route: your places by date and town, on a map, ready to print or share.",
-    "count": "{count, plural, one {# place} other {# places}}",
-    "loading": "Loading the travel book…",
-    "empty": "Your travel book is empty.",
-    "emptyHint": "Add places with the bookmark button on events.",
+    "nav": "{count, plural, =0 {My itinerary} one {My itinerary, # stop} other {My itinerary, # stops}}",
+    "addNamed": "Add “{title}” to my itinerary",
+    "removeNamed": "Remove “{title}” from my itinerary",
+    "add": "Add to my itinerary",
+    "added": "In my itinerary",
+    "title": "My itinerary",
+    "lede": "The places you want to see, in date order. They stay in this browser, with no account and no personal data.",
+    "sharedTitle": "Shared itinerary",
+    "sharedLede": "Stops picked by another visitor, read-only.",
+    "metaDescription": "Plan your Pierres en Lumières itinerary: your stops day by day, on a map, ready to print or share.",
+    "count": "{count, plural, one {# stop} other {# stops}}",
+    "loading": "Loading the itinerary…",
+    "empty": "Your itinerary is empty.",
+    "emptyHint": "On an event page, choose “Add to my itinerary”. Your stops appear here, day by day and numbered on the map.",
     "browse": "Browse the programme",
-    "unavailable": "{count, plural, one {# place of your travel book is no longer online.} other {# places of your travel book are no longer online.}}",
-    "groupBy": "Group by",
-    "byDate": "Date",
-    "byPlace": "Town",
+    "unavailable": "{count, plural, one {# stop of your itinerary is no longer online.} other {# stops of your itinerary are no longer online.}}",
     "unknownDate": "Date to be confirmed",
-    "unknownPlace": "Town not specified",
-    "mapTitle": "Travel book map",
+    "mapTitle": "Itinerary map",
     "print": "Print",
-    "share": "Share the travel book",
-    "sharing": "Creating the link…",
-    "shareReady": "Link ready. It shows these places read-only.",
+    "share": "Share my itinerary",
+    "shareReady": "This link shows your stops. It contains no personal data.",
     "shareLabel": "Share link",
-    "shareError": "The link could not be created. Please try again.",
     "copy": "Copy the link",
     "copied": "Link copied.",
     "copyFailed": "Copy failed: select the link and copy it.",
     "email": "Send by email",
-    "emailSubject": "My Pierres en Lumières travel book",
-    "emailBody": "Here are the places I picked for Pierres en Lumières: {url}",
-    "importAll": "Add these places to my travel book",
-    "imported": "Places added to your travel book.",
-    "openMine": "Open my travel book"
+    "emailSubject": "My Pierres en Lumières itinerary",
+    "emailBody": "Here are the stops I picked for Pierres en Lumières: {url}",
+    "importAll": "Add these stops to my itinerary",
+    "openMine": "Open my itinerary",
+    "homeMarker": "Your itinerary",
+    "homeTitle": "Your next stops.",
+    "homeMore": "{count, plural, one {+ # more stop} other {+ # more stops}}",
+    "link": "See my itinerary",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "stop": "Stop {n}",
+    "stopPrefix": "Stop {n}:",
+    "shareCapped": "The link includes the first {max} stops.",
+    "shareNative": "Share…",
+    "importedAdded": "{count, plural, one {# stop added to your itinerary.} other {# stops added to your itinerary.}}",
+    "importedAlready": "All these stops are already in your itinerary.",
+    "importedFull": "{count, plural, one {# stop could not be added: your itinerary is full ({max} stops).} other {# stops could not be added: your itinerary is full ({max} stops).}}",
+    "statusAdded": "Added to your itinerary ({count, plural, one {# stop} other {# stops}}).",
+    "statusRemoved": "Removed from your itinerary.",
+    "full": "Your itinerary is full ({max} stops). Remove one to add another.",
+    "fullShort": "Itinerary full ({max} stops)",
+    "invalidLink": "This itinerary link is not valid.",
+    "sharedUnavailable": "{count, plural, one {# stop from this link is no longer online.} other {# stops from this link are no longer online.}}",
+    "dayFull": "You already have {max} stops on that day. Remove one to add this one.",
+    "dayFullShort": "Already {max} stops that day",
+    "importedDayFull": "{count, plural, one {# stop could not be added: its day already has {max} stops.} other {# stops could not be added: their day already has {max} stops.}}"
   },
   "fundraising": {
     "badge": "Fundraising",
@@ -525,7 +511,6 @@
     "requiredHint": "Questions marked with an asterisk are required. Your answers are anonymous.",
     "ratingLegend": "Rate from 1 (not satisfied at all) to 5 (very satisfied)",
     "ratingValue": "{value} out of 5",
-    "textPlaceholder": "Your answer",
     "send": "Send my answers",
     "sending": "Sending…",
     "sentTitle": "Thank you for your answers!",
@@ -539,6 +524,7 @@
     "errorLimited": "Too many answers sent from this connection. Please try again later.",
     "errorUnverified": "The anti-spam check did not complete. Reload the page and try again; if a content blocker is on, allow challenges.cloudflare.com.",
     "printTitle": "Survey",
+    "printMetaTitle": "{title} — printable version",
     "printQr": "You can also answer online by scanning this code",
     "printHint": "Tick one box per question, unless “several answers possible” is shown.",
     "printMultiple": "several answers possible",
@@ -546,7 +532,6 @@
     "printThanks": "Thank you! Please hand this survey in at the site's reception."
   },
   "gallery": {
-    "marker": "Looking back",
     "title": "Photo gallery",
     "intro": "The festival nights in pictures, edition after edition.",
     "yearsNav": "Editions",
@@ -558,17 +543,17 @@
     "position": "Photo {index} of {total}",
     "homeTitle": "The {year} edition in pictures",
     "homeLink": "See all photos",
-    "footerLink": "Photo gallery"
+    "footerLink": "Photo gallery",
+    "enlarge": "Enlarge"
   },
   "reviews": {
-    "marker": "Guestbook",
     "title": "Visitor reviews",
     "average": "Average rating: {value} out of 5",
     "count": "{count, plural, one {# review} other {# reviews}}",
     "empty": "No reviews yet. Have you visited this site? Share your experience.",
     "rating": "{value} out of 5",
     "formTitle": "Write a review",
-    "formIntro": "Your review will be published once the festival team has read it.",
+    "formIntro": "The festival team will read your review before deciding whether to publish it.",
     "required": "required",
     "ratingLabel": "Your rating, from 1 (disappointing) to 5 (excellent)",
     "commentLabel": "Your review",
@@ -578,22 +563,77 @@
     "send": "Send my review",
     "sending": "Sending…",
     "sentTitle": "Thank you for your review!",
-    "sentBody": "It will appear here once the team has read it.",
+    "sentBody": "The festival team will read it before deciding whether to publish it.",
     "errorSummary": "Some fields are missing or incorrect.",
     "errorLimited": "Too many reviews sent from this connection. Please try again later.",
     "errorUnverified": "The anti-spam check did not complete. Reload the page and try again; if a content blocker is on, allow challenges.cloudflare.com.",
-    "errorClosed": "Reviews open on the first day of the event.",
+    "errorClosed": "Reviews are not open for this event right now.",
     "errorServer": "Sending failed. Please try again in a moment.",
     "error": {
       "required": "This field is required.",
       "tooShort": "Write at least {min} characters.",
       "tooLong": "{max} characters maximum.",
       "invalid": "This value is not valid."
+    },
+    "upcoming": "Reviews will open on {date}, after your visit.",
+    "closed": "Reviews are closed for this event.",
+    "charterTitle": "Before you write",
+    "charterVisit": "Talk about your visit: the place, the event, the welcome.",
+    "charterCourtesy": "Stay courteous: no insults, mockery or attacks on a person or a group.",
+    "charterPolitics": "No politics or propaganda, no advertising, no links.",
+    "charterContact": "Do not share any contact details, yours or anyone else's.",
+    "charterDecision": "Every review is read by the festival team, which alone decides whether to publish it. Unpublished reviews do not receive a reply.",
+    "more": "{count, plural, one {See the other review} other {See the other # reviews}}",
+    "previewBadge": "Editor preview",
+    "previewState": "{state, select, upcoming {reviews upcoming} open {reviews open} other {reviews closed}}. Only signed-in team members see this preview.",
+    "previewNotice": "Preview: nothing was sent.",
+    "samplesTitle": "Sample reviews (preview, not stored)",
+    "sampleLabel": "Example",
+    "samples": {
+      "one": {
+        "author": "Claire",
+        "comment": "A lovely evening: the lit façades and the volunteers' explanations made us want to come back."
+      },
+      "two": {
+        "author": "Mark",
+        "comment": "A beautiful place, but bring a torch for the path from the car park."
+      },
+      "three": {
+        "author": "Anne and Paul",
+        "comment": "The children loved the storytelling tour. Thank you for the welcome!"
+      }
     }
   },
   "community": {
     "socialTitle": "Follow the site",
     "associationsTitle": "Partner associations",
     "socialLink": "{place} on {network}"
+  },
+  "themePage": {
+    "marker": "Theme",
+    "eventsMarker": "{count, plural, =1 {1 event} other {# events}}",
+    "eventsTitle": "Places to discover",
+    "viewAll": "See all {count} events in the programme",
+    "browse": "Browse the programme",
+    "empty": "No event in this theme has been published yet. The programme grows as venues register."
+  },
+  "passPatrimoine": {
+    "marker": "Pass Patrimoine",
+    "title": "Included in the Pass Patrimoine",
+    "lede": "This site is a partner of the Pass Patrimoine, the subscription created by the Fondation du patrimoine: free entry to more than 500 heritage sites across France, all year round.",
+    "note": "Entry conditions during the festival nights may differ: check them on the site's page.",
+    "cta": "See the site's page",
+    "newTab": "(new tab, pass-patrimoine.fr)",
+    "cardBadge": "Pass Patrimoine",
+    "cardBadgeLabel": "Site included in the Pass Patrimoine",
+    "bannerLabel": "Pass Patrimoine",
+    "bannerCta": "Discover the Pass",
+    "bannerClose": "Hide the Pass Patrimoine banner"
+  },
+  "pagination": {
+    "label": "Result pages",
+    "previous": "Previous page",
+    "next": "Next page",
+    "page": "Page {page}"
   }
 }

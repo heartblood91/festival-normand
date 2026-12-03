@@ -3,11 +3,12 @@ import type { Locale } from "@/lib/i18n/config"
 import { notFound } from "next/navigation"
 import { getPageBySlug } from "@/lib/queries/pages"
 import { getCurrentEdition } from "@/lib/queries/edition"
+import { getTranslations } from "next-intl/server"
 import { ClassicPage } from "@/components/editorial/classic-page"
 import { DepartmentRegistrationLinks } from "@/components/inscription/department-registration-links"
 import { RegistrationSteps } from "@/components/inscription/registration-steps"
-
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pierresenlumieres.fr"
+import { localeAlternates } from "@/lib/seo/alternates"
+import { ogImages } from "@/lib/seo/og-image"
 
 export const revalidate = 86400
 
@@ -21,11 +22,9 @@ export const generateMetadata = async ({
     getPageBySlug("inscription", locale),
     getCurrentEdition(),
   ])
-  const title = page?.title ?? (locale === "en" ? "How to register?" : "Comment vous inscrire ?")
-  const description =
-    locale === "en"
-      ? `Register your heritage site to participate in Pierres en Lumières ${year}, the free Norman heritage festival.`
-      : `Inscrivez votre site patrimonial pour participer à Pierres en Lumières ${year}, le festival gratuit du patrimoine normand.`
+  const t = await getTranslations({ locale })
+  const title = page?.title ?? t("meta.registrationTitle")
+  const description = t("meta.registrationDescription", { year })
 
   return {
     title,
@@ -33,13 +32,9 @@ export const generateMetadata = async ({
     openGraph: {
       title: `${title} — Pierres en Lumières`,
       description,
+      images: ogImages(),
     },
-    alternates: {
-      languages: {
-        fr: `${BASE_URL}/fr/inscription`,
-        en: `${BASE_URL}/en/inscription`,
-      },
-    },
+    alternates: localeAlternates(locale, `/inscription`),
   }
 }
 
@@ -59,7 +54,6 @@ const InscriptionPage = async ({ params }: InscriptionPageProps) => {
     <ClassicPage
       title={page.title}
       content={page.content}
-      marker={locale === "en" ? "Take part" : "Participer"}
       lead={
         <>
           <RegistrationSteps />

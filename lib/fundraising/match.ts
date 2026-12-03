@@ -1,10 +1,9 @@
 import type { FondationProject } from "@/lib/fundraising/fondation"
+import { distanceKm } from "@/lib/geo/distance"
 
 /** Provisional radius: a collect this close is likely the same site or its village. */
 export const DEFAULT_RADIUS_KM = 10
 export const DEFAULT_SUGGESTION_LIMIT = 3
-
-type Point = { latitude: number; longitude: number }
 
 export type MatchableEvent = {
   city: string
@@ -17,19 +16,6 @@ export type CollecteSuggestion = {
   project: FondationProject
   reason: "commune" | "distance"
   distanceKm: number | null
-}
-
-const EARTH_RADIUS_KM = 6371
-
-const toRadians = (degrees: number) => (degrees * Math.PI) / 180
-
-export const distanceKm = (a: Point, b: Point) => {
-  const dLat = toRadians(b.latitude - a.latitude)
-  const dLng = toRadians(b.longitude - a.longitude)
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRadians(a.latitude)) * Math.cos(toRadians(b.latitude)) * Math.sin(dLng / 2) ** 2
-  return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(h))
 }
 
 export const normalizeCommune = (city: string) =>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import "./globals.css"
+import { ogImages } from "@/lib/seo/og-image"
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pierresenlumieres.fr"
 
@@ -16,6 +17,7 @@ export const metadata: Metadata = {
     title: "Pierres en Lumières - Festival du Patrimoine Normand",
     description:
       "Découvrez la magie du patrimoine normand en nocturne. Illuminations, expositions, animations et visites du patrimoine normand.",
+    images: ogImages(),
   },
   twitter: {
     card: "summary_large_image",

@@ -214,8 +214,8 @@ export const PublishWizard = ({
             role="status"
             className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200"
           >
-            Vérifications IA indisponibles (clé OpenRouter non configurée) : aucune suggestion ni
-            traduction ne sera proposée. Vous pouvez tout de même publier.
+            Vérifications IA indisponibles sur ce serveur : aucune suggestion ni traduction ne sera
+            proposée. Vous pouvez tout de même publier.
           </p>
         )}
 

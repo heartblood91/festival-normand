@@ -15,14 +15,69 @@ test.describe("Global layout", () => {
     await expect(nav.getByText("Accueil")).toBeVisible()
     await expect(nav.getByText("Programme")).toBeVisible()
     await expect(nav.getByText("Actualités")).toBeVisible()
-    await expect(nav.getByText("Le Festival")).toBeVisible()
+    await expect(nav.getByText("Le festival")).toBeVisible()
     await expect(nav.getByText("Contact")).toBeVisible()
   })
 
-  test("header has social links", async ({ page }) => {
-    const header = page.locator("header")
-    await expect(header.getByLabel("Facebook")).toBeVisible()
-    await expect(header.getByLabel("Instagram")).toBeVisible()
+  test("the language link keeps the page's filters", async ({ page }) => {
+    await page.goto("/fr/evenements?dept=calvados")
+    const english = page.locator("[data-header-controls]").getByRole("link", { name: "English" })
+    await expect(english).toHaveAttribute("hreflang", "en")
+    await english.click()
+    await page.waitForURL(/\/en\/evenements\?dept=calvados$/)
+  })
+
+  test("one search field on the programme", async ({ page }) => {
+    await page.goto("/fr/evenements")
+    await expect(page.getByRole("search")).toHaveCount(1)
+    await page.goto("/fr/actualites")
+    await page.locator("header").getByRole("button", { name: "Rechercher un événement" }).click()
+    await expect(page.locator("header").getByRole("search")).toBeVisible()
+  })
+
+  test("from lg the header is a single 65px bar with compact controls", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 })
+    await page.goto("/fr/actualites")
+    const header = page.locator("[data-site-header]")
+    await expect(page.locator("[data-header-utility]")).toBeHidden()
+    expect((await header.boundingBox())!.height).toBeLessThanOrEqual(66)
+
+    const controls = page.locator("[data-header-controls]")
+    const contrast = controls.getByRole("button", { name: "Contraste" })
+    const toggle = controls.getByRole("button", { name: "Rechercher un événement" })
+    for (const control of [contrast, controls.getByRole("link", { name: "English" }), toggle]) {
+      const box = await control.boundingBox()
+      expect(box!.height).toBeGreaterThanOrEqual(44)
+    }
+    await expect(contrast).toHaveAttribute("aria-pressed", "false")
+
+    await toggle.focus()
+    await page.keyboard.press("Enter")
+    await expect(toggle).toHaveAttribute("aria-expanded", "true")
+    await expect(page.getByRole("searchbox", { name: "Rechercher un événement" })).toBeFocused()
+    await page.keyboard.press("Escape")
+    await expect(toggle).toHaveAttribute("aria-expanded", "false")
+    await expect(toggle).toBeFocused()
+
+    await toggle.click()
+    await page.getByRole("searchbox", { name: "Rechercher un événement" }).fill("église")
+    await page.keyboard.press("Enter")
+    await page.waitForURL(/\/fr\/evenements\?search=/)
+  })
+
+  test("the sticky header keeps 65px and never hides the focused element", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 })
+    await page.goto("/fr/festival")
+    await page.mouse.wheel(0, 600)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300)
+    const header = page.locator("[data-site-header]")
+    const box = await header.boundingBox()
+    expect(box!.y).toBe(0)
+    expect(box!.height).toBeLessThanOrEqual(66)
+    const offset = await page.evaluate(() =>
+      parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)
+    )
+    expect(offset).toBeGreaterThanOrEqual(box!.height)
   })
 
   test("header has CTA button", async ({ page }) => {
@@ -68,12 +123,34 @@ test.describe("Global layout", () => {
     await expect(skipNav).toBeVisible()
   })
 
+  test("skip links are painted on screen when tabbed to", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 })
+    await page.goto("/fr")
+    const isPainted = (name: string) =>
+      page.evaluate((label) => {
+        const el = document.activeElement as HTMLElement | null
+        if (!el || el.textContent?.trim() !== label) return false
+        const box = el.getBoundingClientRect()
+        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+        return box.height >= 24 && (hit === el || el.contains(hit))
+      }, name)
+
+    await page.keyboard.press("Tab")
+    expect(await isPainted("Aller au contenu principal")).toBe(true)
+    await page.keyboard.press("Tab")
+    expect(await isPainted("Aller à la navigation du pied de page")).toBe(true)
+
+    await page.keyboard.press("Shift+Tab")
+    await page.keyboard.press("Enter")
+    await expect(page.locator("#main-content")).toBeFocused()
+  })
+
   test("navigation links have correct locale-prefixed hrefs", async ({ page }) => {
     const nav = page.locator('nav[aria-label="Navigation principale"]')
     await expect(nav.getByText("Accueil")).toHaveAttribute("href", /^\/fr\/?$/)
     await expect(nav.getByText("Programme")).toHaveAttribute("href", /\/evenements$/)
     await expect(nav.getByText("Actualités")).toHaveAttribute("href", /\/actualites$/)
-    await expect(nav.getByText("Le Festival")).toHaveAttribute("href", /\/festival$/)
+    await expect(nav.getByText("Le festival")).toHaveAttribute("href", /\/festival$/)
     await expect(nav.getByText("Contact")).toHaveAttribute("href", /\/contact$/)
   })
 

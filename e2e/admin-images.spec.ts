@@ -94,6 +94,11 @@ test.describe("Admin images and links", () => {
       await uploadIn(coverCard)
 
       const alt = page.getByLabel("Texte alternatif (FR) *")
+      if (process.env.OPENROUTER_API_KEY) {
+        // The AI describes the new cover; the editor empties its text.
+        await expect(page.getByText("Généré par IA")).toBeVisible({ timeout: 30_000 })
+        await alt.fill("")
+      }
       await expect(alt).toHaveValue("")
       await page.getByRole("button", { name: "Mettre à jour" }).click()
 

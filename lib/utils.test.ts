@@ -14,6 +14,11 @@ describe("cn utility", () => {
     expect(cn("px-4", "px-2")).toBe("px-2")
   })
 
+  it("keeps the custom ev-* font sizes apart from text colours", () => {
+    expect(cn("text-ev-body", "text-ed-bone")).toBe("text-ev-body text-ed-bone")
+    expect(cn("text-ev-body", "text-lg")).toBe("text-lg")
+  })
+
   it("handles empty input", () => {
     expect(cn()).toBe("")
   })

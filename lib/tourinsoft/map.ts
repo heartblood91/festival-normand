@@ -1,10 +1,19 @@
 import { Category, Department } from "@prisma/client"
 import { normalizeNormandyCoordinates } from "@/lib/geo/normandy"
 import { slugify } from "@/lib/schemas/event"
+import { toTitleCase } from "@/lib/text/title-case"
+import {
+  audienceFromText,
+  isFreeLabel,
+  pricingFromTariffs,
+  type AudiencePricing,
+  type TariffAudience,
+} from "@/lib/events/pricing"
 import type {
   TourinsoftContact,
   TourinsoftOffer,
   TourinsoftPhoto,
+  TourinsoftTarif,
   TourinsoftThesaurusItem,
 } from "./types"
 
@@ -15,7 +24,7 @@ export type MappedPhoto = {
   order: number
 }
 
-export type MappedOffer = {
+export type MappedOffer = AudiencePricing & {
   tourinsoftId: string
   titleFr: string
   slug: string
@@ -93,17 +102,6 @@ const normalizeTime = (time: string | null | undefined): string | null => {
   return cleaned ? cleaned.slice(0, 5) : null
 }
 
-// "DOUVRES-LA-DELIVRANDE" → "Douvres-La-Delivrande" (best-effort; admin can fix).
-const toTitleCase = (value: string | null): string | null => {
-  if (!value) return null
-  return value
-    .toLowerCase()
-    .replace(
-      /(^|[\s'-])([a-zà-ÿ])/g,
-      (_, separator: string, char: string) => separator + char.toUpperCase()
-    )
-}
-
 const parseCoord = (value: string | null | undefined): number | null => {
   const cleaned = clean(value)
   if (!cleaned) return null
@@ -135,6 +133,33 @@ const composePricing = (tarifs: TourinsoftOffer["Tarifs"]): string | null => {
   return parts.length > 0 ? parts.join(", ") : null
 }
 
+const hasAgeLimit = (tarif: TourinsoftTarif) => {
+  const age = Number(clean(String(tarif.Agemaxipourreduction ?? "")) ?? Number.NaN)
+  return Number.isFinite(age) && age > 0
+}
+
+// TAREN is a child tariff and REDUI a reduced one. GRAT is free for everyone, unless
+// an age limit or its complement ("moins de 10 ans") restricts it to children.
+const tariffAudience = (tarif: TourinsoftTarif): TariffAudience => {
+  const code = tarif.Intituletarifs?.ThesCode
+  if (code === "TAREN") return "children"
+  if (code === "REDUI") return "reduced"
+  const text = audienceFromText(tarif.Intituletarifs?.ThesLibelle, tarif.Complementtarif)
+  if (code === "GRAT") return hasAgeLimit(tarif) || text === "children" ? "children" : "general"
+  return text
+}
+
+const mapPricing = (tarifs: TourinsoftOffer["Tarifs"]): AudiencePricing =>
+  pricingFromTariffs(
+    (tarifs ?? []).map((t) => ({
+      audience: tariffAudience(t),
+      label: clean(t.Intituletarifs?.ThesLibelle) ?? clean(t.Complementtarif),
+      free: t.Intituletarifs?.ThesCode === "GRAT" || isFreeLabel(t.Intituletarifs?.ThesLibelle),
+      min: t.MinimumEuro ?? null,
+      max: t.MaximumEuro ?? null,
+    }))
+  )
+
 const mapPhotos = (photoss: TourinsoftPhoto[] | null | undefined): MappedPhoto[] =>
   (photoss ?? [])
     .map((photo, index): MappedPhoto | null => {
@@ -162,7 +187,8 @@ export const mapOffer = (offer: TourinsoftOffer): MappedOffer => {
   const organisme = offer.Organismes?.[0]
   const horaire = offer.DateHorairess?.[0]
 
-  const city = toTitleCase(clean(lieu?.Lieuprincipal) ?? clean(organisme?.Commune)) ?? "Inconnu"
+  const rawCity = clean(lieu?.Lieuprincipal) ?? clean(organisme?.Commune)
+  const city = rawCity ? toTitleCase(rawCity) : "Inconnu"
   const postalCode = clean(lieu?.Codepostal) ?? clean(organisme?.Codepostal) ?? "00000"
   const location = clean(lieu?.Adresse1) ?? clean(organisme?.Adresse1) ?? city
 
@@ -192,6 +218,7 @@ export const mapOffer = (offer: TourinsoftOffer): MappedOffer => {
     timeStart: normalizeTime(horaire?.Heureouvert1),
     timeEnd: normalizeTime(horaire?.Heurefermeture1),
     pricingFr: composePricing(offer.Tarifs),
+    ...mapPricing(offer.Tarifs),
     organizer: clean(offer.RaisonSocial),
     email: firstContact(offer.ContactMails),
     phone: firstContact(offer.ContactTels) ?? firstContact(offer.ContactMobils),

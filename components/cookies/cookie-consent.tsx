@@ -3,10 +3,12 @@
 import type { KeyboardEvent } from "react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import posthog from "posthog-js"
+import { scrubAnalyticsEvent } from "@/lib/analytics/scrub-event"
+import { expiredPostHogCookies, isPostHogKey } from "@/lib/analytics/posthog-cookies"
+import { consentRecord, readConsent, safeStorage } from "@/lib/consent/storage"
 import {
   CookieBanner,
   CookiePreferencesModal,
-  CookieStatusPill,
   type CookieConsentValue,
 } from "@/components/cookies/cookie-consent-ui"
 
@@ -14,6 +16,8 @@ const storageKey = "pierres-en-lumieres-cookie-consent"
 const posthogToken =
   process.env.NEXT_PUBLIC_POSTHOG_KEY || process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN
 const posthogHost = process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://eu.i.posthog.com"
+
+const CONSENT_VALUES = ["accepted", "refused"] as const
 
 let isPostHogEnabled = false
 
@@ -42,24 +46,35 @@ const enablePostHog = () => {
     defaults: "2026-05-30",
     disable_session_recording: true,
     person_profiles: "identified_only",
+    before_send: scrubAnalyticsEvent,
   })
   isPostHogEnabled = true
+}
+
+// A refusal also forgets the visitor id PostHog may have stored before.
+const clearPostHogData = () => {
+  expiredPostHogCookies(document.cookie, window.location.hostname).forEach((cookie) => {
+    document.cookie = cookie
+  })
+  try {
+    Object.keys(window.localStorage).filter(isPostHogKey).forEach(safeStorage.remove)
+  } catch {
+    // Storage blocked: PostHog could not use it either.
+  }
 }
 
 const CookieConsent = () => {
   const [isReady, setIsReady] = useState(false)
   const [consent, setConsent] = useState<CookieConsentValue | null>(null)
   const [isManageOpen, setIsManageOpen] = useState(false)
-  const [isFooterCookieControlVisible, setIsFooterCookieControlVisible] = useState(false)
   const [statsEnabled, setStatsEnabled] = useState(false)
   const previousFocusRef = useRef<HTMLElement | null>(null)
   const modalRef = useRef<HTMLDivElement | null>(null)
   const closeButtonRef = useRef<HTMLButtonElement | null>(null)
 
   useEffect(() => {
-    const storedConsent = window.localStorage.getItem(storageKey)
-    const validatedConsent =
-      storedConsent === "accepted" || storedConsent === "refused" ? storedConsent : null
+    // An expired choice is asked again.
+    const validatedConsent = readConsent(safeStorage.get(storageKey), CONSENT_VALUES)
 
     setConsent(validatedConsent)
     setStatsEnabled(validatedConsent === "accepted")
@@ -72,13 +87,13 @@ const CookieConsent = () => {
       return
     }
 
-    if (consent === "refused" && isPostHogEnabled) {
-      posthog.opt_out_capturing()
-    }
+    if (consent !== "refused") return
+    if (isPostHogEnabled) posthog.opt_out_capturing()
+    clearPostHogData()
   }, [consent])
 
   const persistConsent = (value: CookieConsentValue) => {
-    window.localStorage.setItem(storageKey, value)
+    safeStorage.set(storageKey, consentRecord(value))
     setConsent(value)
     setStatsEnabled(value === "accepted")
     setIsManageOpen(false)
@@ -108,22 +123,6 @@ const CookieConsent = () => {
     document.addEventListener("click", openPreferences)
     return () => document.removeEventListener("click", openPreferences)
   }, [openManage])
-
-  useEffect(() => {
-    const footerCookieControl = document.querySelector("[data-cookie-preferences]")
-
-    if (!footerCookieControl || !("IntersectionObserver" in window)) {
-      return
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => setIsFooterCookieControlVisible(Boolean(entry?.isIntersecting)),
-      { threshold: 0.1 }
-    )
-
-    observer.observe(footerCookieControl)
-    return () => observer.disconnect()
-  }, [])
 
   const closeManage = () => {
     setIsManageOpen(false)
@@ -183,10 +182,6 @@ const CookieConsent = () => {
     <>
       {!consent && !isManageOpen ? (
         <CookieBanner onAccept={acceptStatistics} onRefuse={refuseStatistics} />
-      ) : null}
-
-      {consent && !isFooterCookieControlVisible ? (
-        <CookieStatusPill consent={consent} onManage={openManage} />
       ) : null}
 
       {isManageOpen ? (

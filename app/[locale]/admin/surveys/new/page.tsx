@@ -1,4 +1,4 @@
-import { requireRole } from "@/lib/rbac"
+import { requireAdminPage, requireRole } from "@/lib/rbac"
 import { SurveyForm } from "@/components/admin/surveys/survey-form"
 
 export const metadata = {
@@ -7,6 +7,7 @@ export const metadata = {
 }
 
 const NewSurveyRoute = async () => {
+  await requireAdminPage()
   await requireRole("EDITOR")
 
   return (

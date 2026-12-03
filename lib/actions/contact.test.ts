@@ -1,9 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
-const { mockSend, mockVerify } = vi.hoisted(() => ({
+const { mockSend, mockVerify, headerValues } = vi.hoisted(() => ({
   mockSend: vi.fn().mockResolvedValue({ id: "test-id" }),
   mockVerify: vi.fn(),
+  headerValues: new Map<string, string>(),
 }))
+
+vi.mock("next/headers", () => ({ headers: async () => headerValues }))
 
 vi.mock("@/lib/turnstile", () => ({ verifyTurnstile: mockVerify }))
 
@@ -36,9 +39,13 @@ const validFormData = {
   honeypot: "",
 }
 
+let visitor = 0
+
 describe("sendContactEmail", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    visitor += 1
+    headerValues.set("x-forwarded-for", `198.51.100.${visitor}`)
     vi.stubEnv("RESEND_API_KEY", "re_test_key")
     mockSend.mockResolvedValue({ id: "test-id" })
     mockVerify.mockResolvedValue(true)
@@ -149,5 +156,18 @@ describe("sendContactEmail", () => {
     expect(result.fallback?.href).toBe(
       `mailto:patrimoine@calvados.fr?subject=${encodeURIComponent("[Contact] Message de Jean Dupont")}&body=${encodeURIComponent(validFormData.message)}`
     )
+  })
+
+  it("limits a visitor who changes the sender address on every message", async () => {
+    const send = (index: number) =>
+      sendContactEmail(
+        initialState,
+        createFormData({ ...validFormData, email: `rotating-${index}@example.fr` })
+      )
+    for (let index = 0; index < 5; index++) expect((await send(index)).success).toBe(true)
+    const blocked = await send(5)
+    expect(blocked.success).toBe(false)
+    expect(blocked.message).toContain("patienter")
+    expect(mockSend).toHaveBeenCalledTimes(5)
   })
 })

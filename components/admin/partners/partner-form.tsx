@@ -200,16 +200,6 @@ export const PartnerForm = ({ partner }: PartnerFormProps) => {
           </div>
         </CardContent>
       </Card>
-
-      <div className="flex justify-end gap-3">
-        <Button asChild variant="ghost">
-          <Link href="/admin/partners">Annuler</Link>
-        </Button>
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {partner ? "Mettre à jour" : "Créer le partenaire"}
-        </Button>
-      </div>
     </form>
   )
 }

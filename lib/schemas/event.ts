@@ -1,6 +1,9 @@
 import { z } from "zod"
+import { webUrlSchema } from "@/lib/schemas/web-url"
 import { altTextField, checkImageAlts } from "@/lib/schemas/image-alt"
 import { isFundraisingImageUrl, isFundraisingUrl } from "@/lib/fundraising/fondation"
+import { normalizePassPatrimoineUrl } from "@/lib/pass-patrimoine/url"
+import { PRICING_TYPES } from "@/lib/events/pricing"
 
 export const eventSchema = z
   .object({
@@ -37,10 +40,15 @@ export const eventSchema = z
     timeEnd: z.string().optional().or(z.literal("")),
     pricingFr: z.string().optional().or(z.literal("")),
     pricingEn: z.string().optional().or(z.literal("")),
+    // Absent when the form has no pricing type field: the stored value is kept.
+    pricingType: z.enum(PRICING_TYPES, { message: "Type de tarif invalide" }).optional(),
+    childrenPricingType: z
+      .enum(PRICING_TYPES, { message: "Type de tarif enfants invalide" })
+      .optional(),
     organizer: z.string().optional().or(z.literal("")),
     email: z.string().email("Email invalide").optional().or(z.literal("")),
     phone: z.string().optional().or(z.literal("")),
-    website: z.string().url("URL invalide").optional().or(z.literal("")),
+    website: webUrlSchema.optional().or(z.literal("")),
     historyUrl: z
       .string()
       .trim()
@@ -89,6 +97,15 @@ export const eventSchema = z
         "L'image doit venir de fondation-patrimoine.org ou de la médiathèque du site"
       )
       .optional(),
+    passPatrimoineUrl: z
+      .string()
+      .trim()
+      .refine(
+        (value) => !value || normalizePassPatrimoineUrl(value) !== null,
+        "Le lien doit être une fiche https://www.pass-patrimoine.fr/fr/lieux-et-visites/…"
+      )
+      .transform((value) => (value ? normalizePassPatrimoineUrl(value) : ""))
+      .optional(),
   })
   .refine(
     // ISO yyyy-mm-dd strings compare in date order. Times are not compared:
@@ -125,6 +142,12 @@ export const CATEGORY_OPTIONS = [
   { value: "ANIMATIONS", label: "Animations" },
   { value: "VISITES", label: "Visites" },
 ] as const
+
+export const PRICING_TYPE_OPTIONS = [
+  { value: "FREE", label: "Gratuit" },
+  { value: "PAID", label: "Payant" },
+  { value: "UNKNOWN", label: "Non communiqué" },
+] as const satisfies readonly { value: (typeof PRICING_TYPES)[number]; label: string }[]
 
 export const slugify = (text: string): string => {
   return text

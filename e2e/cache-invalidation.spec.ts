@@ -32,16 +32,24 @@ test.describe("Admin changes reach every cached public page", () => {
   test("a renamed event shows on the page of a neighbour that suggests it", async ({ page }) => {
     // Find an event page whose nearby suggestions list another event.
     const sitemap = await (await page.request.get("/sitemap.xml")).text()
-    const pages = [...sitemap.matchAll(/\/fr\/evenement\/([^<]+)<\/loc>/g)].map(([, slug]) => slug)
+    // Events created by other specs come and go while this one runs: seeded ones only.
+    const seeded = (slug: string) => !slug.includes("e2e")
+    const pages = [...sitemap.matchAll(/\/fr\/evenement\/([^<]+)<\/loc>/g)]
+      .map(([, slug]) => slug)
+      .filter(seeded)
     let host: string | undefined
     let neighbour: string | undefined
     for (const slug of pages.slice(0, 20)) {
       await page.goto(`/fr/evenement/${slug}`)
-      const link = nearbyTitles(page).first()
-      if ((await link.count()) === 0) continue
+      const hrefs = await nearbyTitles(page).evaluateAll((links) =>
+        links.map((link) => link.getAttribute("href") ?? "")
+      )
+      const found = hrefs
+        .map((href) => decodeURIComponent(href.split("/evenement/")[1] ?? ""))
+        .find((candidate) => candidate && seeded(candidate))
+      if (!found) continue
       host = slug
-      const href = (await link.getAttribute("href")) ?? ""
-      neighbour = decodeURIComponent(href.split("/evenement/")[1] ?? "")
+      neighbour = found
       break
     }
     test.skip(!host || !neighbour, "No published event has a nearby suggestion")

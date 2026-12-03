@@ -1,11 +1,14 @@
 import AxeBuilder from "@axe-core/playwright"
 import { test, expect, type Page } from "@playwright/test"
 import { editorCredentials, loginAsEditor, MISSING_EDITOR } from "./helpers/admin"
+import { MOCK_ALT } from "./helpers/mock-answers.mjs"
 
 // A year no real edition uses, so the test never mixes with editorial photos.
 const YEAR = "2001"
 const ALT = "Façade e2e illuminée de bleu"
 const LOCAL_IMAGE = "/images/hero-poster.jpg"
+// With e2e/helpers/mock-openrouter.mjs behind the app, new photos are described at once.
+const AI_ON = Boolean(process.env.OPENROUTER_API_KEY)
 const PNG_1PX = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64"
@@ -65,12 +68,22 @@ test.describe("Photo gallery", () => {
         await expect(page.getByText(/1 photo ajoutée/)).toBeVisible()
 
         const card = yearSection(page).getByRole("form", { name: `Photo 1 de ${YEAR}` })
-        await expect(yearSection(page).getByText("Texte alternatif manquant")).toBeVisible()
-
         const visitor = await browser.newContext({ baseURL: test.info().project.use.baseURL })
         const visit = await visitor.newPage()
-        // A draft photo keeps the year hidden.
-        expect((await visit.request.get(`/fr/retour-en-images/${YEAR}`)).status()).toBe(404)
+        if (AI_ON) {
+          // The AI writes the text alternative right after the upload.
+          await expect(async () => {
+            await page.reload()
+            await expect(yearSection(page).getByText("Généré par IA")).toBeVisible({
+              timeout: 2_000,
+            })
+          }).toPass({ timeout: 30_000 })
+          await expect(card.getByLabel("Texte alternatif *")).toHaveValue(MOCK_ALT.fr)
+        } else {
+          await expect(yearSection(page).getByText("Texte alternatif manquant")).toBeVisible()
+          // A draft photo keeps the year hidden.
+          expect((await visit.request.get(`/fr/retour-en-images/${YEAR}`)).status()).toBe(404)
+        }
 
         await card.getByLabel("Texte alternatif *").fill(ALT)
         await card.getByLabel("Crédit photo").fill("E2E Studio")

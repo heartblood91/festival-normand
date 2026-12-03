@@ -23,7 +23,7 @@ const publicPages: [string, string][] = [
   ["programme", "/fr/evenements"],
   ["evenement", `/fr/evenement/${eventSlug}`],
   ["inscription", "/fr/inscription"],
-  ["carnet", "/fr/carnet"],
+  ["parcours", "/fr/parcours"],
   ["actualites", "/fr/actualites"],
   ["actualite", `/fr/actualite/${newsSlug}`],
   ["festival", "/fr/festival"],
@@ -40,7 +40,7 @@ const adminPages: [string, string][] = [
   ["admin-event-form", "/fr/admin/events/new"],
   ["admin-news", "/fr/admin/news"],
   ["admin-themes", "/fr/admin/themes"],
-  ["admin-edition", "/fr/admin/edition"],
+  ["admin-edition", "/fr/admin/festival"],
   ["admin-partners", "/fr/admin/partners"],
   ["admin-settings", "/fr/admin/settings"],
 ]

@@ -2,9 +2,10 @@ import type { Metadata } from "next"
 import type { Locale } from "@/lib/i18n/config"
 import { notFound } from "next/navigation"
 import { getPageBySlug } from "@/lib/queries/pages"
+import { getTranslations } from "next-intl/server"
 import { ClassicPage } from "@/components/editorial/classic-page"
-
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pierresenlumieres.fr"
+import { localeAlternates } from "@/lib/seo/alternates"
+import { ogImages } from "@/lib/seo/og-image"
 
 export const revalidate = 86400
 
@@ -15,11 +16,9 @@ export const generateMetadata = async ({
 }): Promise<Metadata> => {
   const { locale } = (await params) as { locale: Locale }
   const page = await getPageBySlug("mentions-legales", locale)
-  const title = page?.title ?? (locale === "en" ? "Legal notice" : "Mentions légales")
-  const description =
-    locale === "en"
-      ? "Legal notice of the Pierres en Lumières website — publisher information, hosting, intellectual property and personal data."
-      : "Mentions légales du site Pierres en Lumières — informations éditeur, hébergement, propriété intellectuelle et données personnelles."
+  const t = await getTranslations({ locale })
+  const title = page?.title ?? t("nav.legalNotice")
+  const description = t("meta.legalDescription")
 
   return {
     title,
@@ -27,13 +26,9 @@ export const generateMetadata = async ({
     openGraph: {
       title: `${title} — Pierres en Lumières`,
       description,
+      images: ogImages(),
     },
-    alternates: {
-      languages: {
-        fr: `${BASE_URL}/fr/mentions-legales`,
-        en: `${BASE_URL}/en/mentions-legales`,
-      },
-    },
+    alternates: localeAlternates(locale, `/mentions-legales`),
   }
 }
 
@@ -49,13 +44,7 @@ const MentionsLegalesPage = async ({ params }: MentionsLegalesPageProps) => {
     notFound()
   }
 
-  return (
-    <ClassicPage
-      title={page.title}
-      content={page.content}
-      marker={locale === "en" ? "Information page" : "Page d'information"}
-    />
-  )
+  return <ClassicPage title={page.title} content={page.content} />
 }
 
 export default MentionsLegalesPage

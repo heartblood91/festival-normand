@@ -14,6 +14,13 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme="dark"
       className="toaster group"
+      // Listed one above the other instead of piled up, and lifted above the admin's
+      // fixed bottom bars (bulk actions, mobile save bar).
+      expand
+      gap={8}
+      visibleToasts={4}
+      offset={{ bottom: 96, right: 24 }}
+      mobileOffset={{ bottom: 88 }}
       icons={{
         success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,

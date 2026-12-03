@@ -13,7 +13,7 @@ const PUBLIC_PAGES = [
   "/fr/evenement/illumination-abbaye-aux-hommes",
   "/fr/actualites",
   "/fr/actualite/accessibilite-festival-pour-tous",
-  "/fr/carnet",
+  "/fr/parcours",
   "/fr/contact",
   "/fr/inscription",
   "/fr/festival",
@@ -30,7 +30,7 @@ const ADMIN_PAGES = [
 ]
 
 test.describe("keyboard: visitor flows", () => {
-  test("filter the programme, open an event and keep it in the carnet", async ({ page }) => {
+  test("filter the programme, open an event and keep it in the parcours", async ({ page }) => {
     test.setTimeout(90_000)
     await gotoForKeyboard(page, "/fr/evenements?edition=all")
     const night = page.getByRole("button", { name: /^Sam 22/ })
@@ -40,27 +40,33 @@ test.describe("keyboard: visitor flows", () => {
     await expect(night).toHaveAttribute("aria-pressed", "true")
 
     const card = page.locator('main a[href*="/evenement/"]').first()
+    // A database without events that night: lift the filter, again from the keyboard.
+    if ((await card.count()) === 0) {
+      await tabTo(page, night)
+      await page.keyboard.press("Enter")
+      await expect(night).toHaveAttribute("aria-pressed", "false")
+    }
     await tabTo(page, card)
     await page.keyboard.press("Enter")
     await expect(page).toHaveURL(/\/fr\/evenement\//)
     await page.waitForLoadState("networkidle")
 
-    const keep = page.getByRole("button", { name: /^(Ajouter au carnet|Dans mon carnet)$/ })
+    const keep = page.getByRole("button", { name: /^(Ajouter à mon parcours|Dans mon parcours)$/ })
     await tabTo(page, keep)
     await page.keyboard.press("Enter")
     await expect(keep).toHaveAttribute("aria-pressed", "true")
 
-    const carnet = page.getByRole("banner").getByRole("link", { name: /^Mon carnet de voyage/ })
-    await expect(carnet).toHaveAccessibleName("Mon carnet de voyage, 1 lieu")
-    await tabTo(page, carnet, { reverse: true })
+    const parcours = page.getByRole("banner").getByRole("link", { name: /^Mon parcours/ })
+    await expect(parcours).toHaveAccessibleName("Mon parcours, 1 étape")
+    await tabTo(page, parcours, { reverse: true })
     await page.keyboard.press("Enter")
-    await expect(page).toHaveURL(/\/fr\/carnet$/)
+    await expect(page).toHaveURL(/\/fr\/parcours$/)
     await page.waitForLoadState("networkidle")
 
-    await tabTo(page, page.getByRole("button", { name: "Partager le carnet" }))
+    await tabTo(page, page.getByRole("button", { name: "Partager mon parcours" }))
     await page.keyboard.press("Enter")
     await expect(page.getByRole("textbox", { name: "Lien de partage" })).toHaveValue(
-      /\/fr\/carnet\/[0-9a-f-]{36}$/
+      /\/fr\/parcours\?etapes=[A-Za-z0-9_-]+$/
     )
     await tabTo(page, page.getByRole("link", { name: "Envoyer par e-mail" }))
   })

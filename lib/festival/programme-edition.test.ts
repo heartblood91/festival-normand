@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import {
   archivedEditionYear,
   defaultProgrammeEdition,
+  editionYearWhere,
   parseProgrammeEdition,
   programmeEditionWhere,
 } from "./programme-edition"
@@ -31,6 +32,12 @@ describe("programme edition", () => {
     expect(programmeEditionWhere("current", 2027)).toEqual({ dateStart: { gte: start } })
     expect(programmeEditionWhere("past", 2027)).toEqual({ dateStart: { lt: start } })
     expect(programmeEditionWhere("all", 2027)).toBeNull()
+  })
+
+  it("bounds a single edition year", () => {
+    expect(editionYearWhere(2026)).toEqual({
+      dateStart: { gte: new Date("2026-01-01T00:00:00"), lt: new Date("2027-01-01T00:00:00") },
+    })
   })
 
   it("names the edition of an archived event only", () => {

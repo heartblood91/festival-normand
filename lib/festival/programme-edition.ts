@@ -30,6 +30,11 @@ export const programmeEditionWhere = (
   return null
 }
 
+/** Events of a single edition: from 1 January of its year to 1 January of the next. */
+export const editionYearWhere = (year: number): Prisma.EventWhereInput => ({
+  dateStart: { gte: editionStart(year), lt: editionStart(year + 1) },
+})
+
 /** Year of the earlier edition an event belongs to, or null when it is current. */
 export const archivedEditionYear = (dateStart: string | Date, year: number): number | null => {
   const start = new Date(dateStart)

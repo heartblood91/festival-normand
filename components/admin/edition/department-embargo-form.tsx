@@ -41,7 +41,7 @@ export const DepartmentEmbargoForm = ({ settings }: { settings: DepartmentSettin
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit}>
       <Card className="border-white/10 bg-white/5">
         <CardHeader>
           <CardTitle className="text-foreground">{t("embargo.title")}</CardTitle>
@@ -79,15 +79,14 @@ export const DepartmentEmbargoForm = ({ settings }: { settings: DepartmentSettin
               )
             })}
           </div>
+          <div className="flex justify-end">
+            <Button type="submit" disabled={isSubmitting} className="min-h-11">
+              {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />}
+              {t("embargo.save")}
+            </Button>
+          </div>
         </CardContent>
       </Card>
-
-      <div className="flex justify-end">
-        <Button type="submit" disabled={isSubmitting} className="min-h-11">
-          {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />}
-          {t("embargo.save")}
-        </Button>
-      </div>
     </form>
   )
 }

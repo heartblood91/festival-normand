@@ -20,15 +20,15 @@ export type MatchSource = {
   dateStart?: Date | null
 }
 
-export type MatchVia = "title+commune" | "slug" | "geo+title" | "geo"
+export type MatchVia = "title+commune" | "slug" | "geo+title" | "geo+date"
 export type Match = { candidateId: string; via: MatchVia }
 
 type Point = { latitude: number; longitude: number }
 
 const SAME_SITE_METERS = 250
 const SAME_SPOT_METERS = 50
-// Same edition: festival weekends are a year apart, the UTC/Paris shift is hours.
-const SAME_EDITION_MS = 7 * 24 * 60 * 60 * 1000
+// Below this share of title words, two events at one place are different events.
+const SIMILAR_TITLE = 0.5
 
 // Words every PEL title shares; they say nothing about which site it is.
 const STOP_WORDS = new Set(
@@ -37,19 +37,72 @@ const STOP_WORDS = new Set(
   )
 )
 
-const titleTokens = (title: string) =>
+// What kind of event a title announces: a concert and a guided tour of the same
+// chapel are two events, whatever the rest of their titles share.
+const KIND_WORDS: Record<string, string> = {
+  concert: "concert",
+  concerts: "concert",
+  recital: "concert",
+  chorale: "concert",
+  choeur: "concert",
+  musique: "concert",
+  musical: "concert",
+  musicale: "concert",
+  visite: "visite",
+  visites: "visite",
+  guidee: "visite",
+  guidees: "visite",
+  balade: "visite",
+  promenade: "visite",
+  exposition: "exposition",
+  expositions: "exposition",
+  expo: "exposition",
+  spectacle: "spectacle",
+  theatre: "spectacle",
+  conte: "spectacle",
+  contes: "spectacle",
+  danse: "spectacle",
+  projection: "spectacle",
+  conference: "conference",
+  causerie: "conference",
+  atelier: "atelier",
+  ateliers: "atelier",
+  illumination: "illumination",
+  illuminations: "illumination",
+  embrasement: "illumination",
+}
+
+const words = (text: string) => slugify(text).split("-")
+
+const titleTokens = (title: string, ignore: ReadonlySet<string> = new Set()) =>
   new Set(
-    slugify(title)
-      .split("-")
-      .filter((token) => token.length > 2 && !STOP_WORDS.has(token) && !/^\d+$/.test(token))
+    words(title).filter(
+      (token) =>
+        token.length > 2 && !STOP_WORDS.has(token) && !ignore.has(token) && !/^\d+$/.test(token)
+    )
   )
 
-export const titleSimilarity = (a: string, b: string): number => {
-  const left = titleTokens(a)
-  const right = titleTokens(b)
+/** Shared words over all words; `ignore` drops words that only name the place. */
+export const titleSimilarity = (
+  a: string,
+  b: string,
+  ignore: ReadonlySet<string> = new Set()
+): number => {
+  const left = titleTokens(a, ignore)
+  const right = titleTokens(b, ignore)
   const shared = [...left].filter((token) => right.has(token)).length
   const union = new Set([...left, ...right]).size
   return union === 0 ? 0 : shared / union
+}
+
+const kinds = (title: string) =>
+  new Set(words(title).flatMap((token) => (KIND_WORDS[token] ? [KIND_WORDS[token]] : [])))
+
+/** Both titles say what they are, and they say different things. */
+export const differentKinds = (a: string, b: string): boolean => {
+  const left = kinds(a)
+  const right = kinds(b)
+  return left.size > 0 && right.size > 0 && ![...left].some((kind) => right.has(kind))
 }
 
 export const distanceMeters = (a: Point, b: Point): number => {
@@ -68,27 +121,63 @@ const hasPoint = <T extends { latitude: number | null; longitude: number | null 
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
-const sameEdition = (source: MatchSource, candidate: MatchCandidate) =>
-  !source.dateStart ||
-  !candidate.dateStart ||
-  Math.abs(source.dateStart.getTime() - candidate.dateStart.getTime()) <= SAME_EDITION_MS
+const parisDay = (date: Date) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(date)
+
+const titleYears = (title: string) => title.match(/\b20\d{2}\b/g) ?? []
+
+/**
+ * Never pair two editions: the dates must fall in the same year, and a title
+ * naming a year ("… 2025 …") belongs to that edition only.
+ */
+const sameEdition = (source: MatchSource, candidate: MatchCandidate) => {
+  const sourceYear = source.dateStart ? parisDay(source.dateStart).slice(0, 4) : null
+  const candidateYear = candidate.dateStart ? parisDay(candidate.dateStart).slice(0, 4) : null
+  if (sourceYear && candidateYear && sourceYear !== candidateYear) return false
+  const year = sourceYear ?? candidateYear
+  if (!year) return true
+  return [...titleYears(source.title), ...titleYears(candidate.title)].every(
+    (named) => named === year
+  )
+}
+
+const sameDay = (source: MatchSource, candidate: MatchCandidate) =>
+  Boolean(source.dateStart && candidate.dateStart) &&
+  parisDay(source.dateStart as Date) === parisDay(candidate.dateStart as Date)
+
+const communes = (source: MatchSource) => new Set(source.cities.map(slugify))
+
+/** Same place: close points when both have one, otherwise the same commune. */
+const samePlace = (source: MatchSource, candidate: MatchCandidate, radius: number) => {
+  if (hasPoint(source) && hasPoint(candidate)) return distanceMeters(source, candidate) <= radius
+  return communes(source).has(slugify(candidate.city ?? ""))
+}
+
+/** Place could not be compared: one side has neither a point nor a commune. */
+const placeUnknown = (source: MatchSource, candidate: MatchCandidate) =>
+  !(hasPoint(source) && hasPoint(candidate)) &&
+  (source.cities.length === 0 || !candidate.city?.trim())
 
 const exactMatch = (source: MatchSource, candidates: MatchCandidate[]): Match | null => {
   const title = slugify(source.title)
-  const cities = new Set(source.cities.map(slugify))
+  const cities = communes(source)
   const sameTitle = candidates.filter((c) => slugify(c.title) === title)
   const inCommune = sameTitle.find((c) => cities.has(slugify(c.city ?? "")))
   if (inCommune) return { candidateId: inCommune.id, via: "title+commune" }
+  // Imports suffix duplicate slugs with `-N`; a known other place rules it out.
   const suffixed = new RegExp(`^${escapeRegExp(title)}-\\d+$`)
-  const bySlug =
-    candidates.find((c) => c.slug === title) ?? candidates.find((c) => suffixed.test(c.slug))
+  const bySlug = candidates.find(
+    (c) =>
+      (c.slug === title || suffixed.test(c.slug)) &&
+      (placeUnknown(source, c) || samePlace(source, c, SAME_SITE_METERS))
+  )
   return bySlug ? { candidateId: bySlug.id, via: "slug" } : null
 }
 
 // Passes, strictest first: exact title + commune, title slug (imports suffix
-// duplicates with `-N`), same site with a shared title word, then the only
-// event at the same spot. Only events of the same edition are considered, and
-// geo passes never reuse a candidate.
+// duplicates with `-N`), then the same place with either a similar title or the
+// same day. Only events of the same edition are considered, two titles that
+// announce different kinds of event never pair, and no candidate is used twice.
 export const matchSources = (
   sources: MatchSource[],
   candidates: MatchCandidate[]
@@ -99,19 +188,31 @@ export const matchSources = (
 
   const nearby = (index: number, radius: number) => {
     const source = sources[index]
-    if (!hasPoint(source)) return []
-    return eligible[index]
-      .filter(hasPoint)
-      .filter((c) => !used.has(c.id))
-      .map((c) => ({ candidate: c, meters: distanceMeters(source, c) }))
-      .filter(({ meters }) => meters <= radius)
+    return eligible[index].filter(
+      (c) =>
+        !used.has(c.id) &&
+        samePlace(source, c, radius) &&
+        !differentKinds(source.title, c.title)
+    )
   }
 
   const withTitle = exact.map((match, index) => {
     if (match) return match
+    const source = sources[index]
+    // Words naming the commune are shared by every event held there.
+    const place = new Set(source.cities.flatMap(words))
     const best = nearby(index, SAME_SITE_METERS)
-      .map((hit) => ({ ...hit, score: titleSimilarity(sources[index].title, hit.candidate.title) }))
-      .filter(({ score }) => score > 0)
+      .map((candidate) => ({
+        candidate,
+        score: titleSimilarity(
+          source.title,
+          candidate.title,
+          new Set([...place, ...words(candidate.city ?? "")])
+        ),
+        meters:
+          hasPoint(source) && hasPoint(candidate) ? distanceMeters(source, candidate) : Infinity,
+      }))
+      .filter(({ score }) => score >= SIMILAR_TITLE)
       .sort((a, b) => b.score - a.score || a.meters - b.meters)[0]
     if (!best) return null
     used.add(best.candidate.id)
@@ -120,9 +221,13 @@ export const matchSources = (
 
   return withTitle.map((match, index) => {
     if (match) return match
-    const spot = nearby(index, SAME_SPOT_METERS)
+    const source = sources[index]
+    if (!hasPoint(source)) return null
+    const spot = nearby(index, SAME_SPOT_METERS).filter(
+      (candidate) => hasPoint(candidate) && sameDay(source, candidate)
+    )
     if (spot.length !== 1) return null
-    used.add(spot[0].candidate.id)
-    return { candidateId: spot[0].candidate.id, via: "geo" as const }
+    used.add(spot[0].id)
+    return { candidateId: spot[0].id, via: "geo+date" as const }
   })
 }

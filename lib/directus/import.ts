@@ -14,6 +14,16 @@ export type DirectusImportOptions = {
   translate: boolean
   dryRun: boolean
   limit: number
+  /** Ids an editor chose to import although they look like an existing event. */
+  force?: ReadonlySet<string>
+}
+
+export type PlannedImport = {
+  tourinsoftId: string
+  title: string
+  city: string
+  department: Department
+  dateStart: string
 }
 
 export type DirectusImportReport = {
@@ -22,14 +32,21 @@ export type DirectusImportReport = {
   knownBySite: Partial<Record<MatchVia, number>>
   created: number
   failed: number
-  planned: {
-    tourinsoftId: string
-    title: string
-    city: string
-    department: Department
-    dateStart: string
-  }[]
+  planned: PlannedImport[]
+  /** Sites taken for an event already here (no shared id), with that event. */
+  duplicates: (PlannedImport & {
+    via: MatchVia
+    match: { id: string; title: string; city: string; dateStart: string; published: boolean }
+  })[]
 }
+
+const plannedItem = (offer: MappedOffer): PlannedImport => ({
+  tourinsoftId: offer.tourinsoftId,
+  title: offer.titleFr,
+  city: offer.city,
+  department: offer.department,
+  dateStart: offer.dateStart.toISOString(),
+})
 
 // Dedupe on the target first by Tourinsoft id (both sites import the same
 // feed), then by site (title, commune, place) for events created by hand.
@@ -44,6 +61,7 @@ export const importDirectusEvents = async (
     created: 0,
     failed: 0,
     planned: [],
+    duplicates: [],
   }
 
   const existing = await prisma.event.findMany({
@@ -56,6 +74,7 @@ export const importDirectusEvents = async (
       latitude: true,
       longitude: true,
       dateStart: true,
+      published: true,
     },
   })
   const knownIds = new Set(existing.map((event) => event.tourinsoftId).filter(Boolean))
@@ -84,21 +103,29 @@ export const importDirectusEvents = async (
     existing.map((event) => ({ ...event, title: event.titleFr }))
   )
 
+  const byId = new Map(existing.map((event) => [event.id, event]))
+
   for (const [index, { offer }] of fresh.entries()) {
     const match = matches[index]
-    if (match) {
+    const known = match ? byId.get(match.candidateId) : undefined
+    if (match && known && !options.force?.has(offer.tourinsoftId)) {
       report.knownBySite[match.via] = (report.knownBySite[match.via] ?? 0) + 1
+      report.duplicates.push({
+        ...plannedItem(offer),
+        via: match.via,
+        match: {
+          id: known.id,
+          title: known.titleFr,
+          city: known.city,
+          dateStart: known.dateStart.toISOString(),
+          published: known.published,
+        },
+      })
       continue
     }
     if (report.created + report.planned.length >= options.limit) continue
     if (options.dryRun) {
-      report.planned.push({
-        tourinsoftId: offer.tourinsoftId,
-        title: offer.titleFr,
-        city: offer.city,
-        department: offer.department,
-        dateStart: offer.dateStart.toISOString(),
-      })
+      report.planned.push(plannedItem(offer))
       continue
     }
     try {

@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server"
-import { requireRole } from "@/lib/rbac"
+import { requireAdminPage, requireRole } from "@/lib/rbac"
 import { Link } from "@/lib/i18n/routing"
 import { prisma } from "@/lib/prisma"
 import { getSiteStats } from "@/lib/admin/stats"
@@ -10,7 +10,9 @@ import {
   getAudienceStats,
   isPostHogStatsConfigured,
 } from "@/lib/analytics/posthog-stats"
+import { getLastTourinsoftRun } from "@/lib/tourinsoft/sync"
 import { BarList, DailyColumns, StatTile } from "@/components/admin/stats/stat-charts"
+import { SyncStatusCard } from "@/components/admin/sync-status-card"
 
 export const metadata = {
   title: "Statistiques - Administration",
@@ -32,6 +34,9 @@ const todoLink =
 
 const EVENT_PATH = /^\/(fr|en)\/evenement\/([\w-]+)\/?$/
 
+const NEVER_PUBLISHED = { published: false, publishedAt: null, unpublishedAt: null }
+const UNPUBLISHED = { published: false, unpublishedAt: { not: null } }
+
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <section className="rounded-xl border border-white/10 bg-white/5 p-4 md:p-6">
     <h2 className="mb-4 font-serif text-lg font-bold text-white">{title}</h2>
@@ -40,9 +45,26 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
 )
 
 const AdminStatsRoute = async () => {
-  await requireRole("EDITOR")
+  await requireAdminPage()
+  const user = await requireRole("EDITOR")
   const t = await getTranslations()
-  const [site, audience] = await Promise.all([getSiteStats(), getAudienceStats()])
+  const [site, audience, lastSyncRun, volumes] = await Promise.all([
+    getSiteStats(),
+    getAudienceStats(),
+    getLastTourinsoftRun(),
+    // Content volumes, formerly on the dashboard (audit: counters belong here).
+    Promise.all([
+      prisma.event.count({ where: { published: true } }),
+      prisma.event.count({ where: NEVER_PUBLISHED }),
+      prisma.event.count({ where: UNPUBLISHED }),
+      prisma.news.count({ where: { published: true } }),
+      prisma.news.count({ where: NEVER_PUBLISHED }),
+      prisma.news.count({ where: UNPUBLISHED }),
+      prisma.partner.count(),
+      prisma.page.count(),
+    ]),
+  ])
+  const [events, eventDrafts, eventsOff, news, newsDrafts, newsOff, partners, pages] = volumes
   const configured = isPostHogStatsConfigured()
 
   // Event pages read better with their title than with their slug.
@@ -198,10 +220,33 @@ const AdminStatsRoute = async () => {
           <p className="text-muted-foreground text-sm" role="status">
             {configured
               ? "PostHog ne répond pas pour le moment. Réessayez plus tard."
-              : "Mesure d'audience non configurée : ajoutez POSTHOG_PERSONAL_API_KEY (clé personnelle en lecture) et POSTHOG_PROJECT_ID dans les variables d'environnement du serveur."}
+              : user.role === "ADMIN"
+                ? "Mesure d'audience non configurée : ajoutez POSTHOG_PERSONAL_API_KEY (clé personnelle en lecture) et POSTHOG_PROJECT_ID dans les variables d'environnement du serveur."
+                : "La mesure d'audience n'est pas encore activée. Un administrateur peut la configurer."}
           </p>
         )}
       </Section>
+
+      <Section title="Contenus">
+        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="stats-volumes">
+          <StatTile
+            label="Événements publiés"
+            value={numberFormat.format(events)}
+            detail={`${numberFormat.format(eventDrafts)} brouillon${eventDrafts > 1 ? "s" : ""}, ${numberFormat.format(eventsOff)} dépublié${eventsOff > 1 ? "s" : ""}`}
+          />
+          <StatTile
+            label="Actualités publiées"
+            value={numberFormat.format(news)}
+            detail={`${numberFormat.format(newsDrafts)} brouillon${newsDrafts > 1 ? "s" : ""}, ${numberFormat.format(newsOff)} dépubliée${newsOff > 1 ? "s" : ""}`}
+          />
+          <StatTile label="Partenaires" value={numberFormat.format(partners)} />
+          <StatTile label="Pages" value={numberFormat.format(pages)} />
+        </dl>
+      </Section>
+
+      <div id="synchro" className="scroll-mt-24">
+        <SyncStatusCard lastRun={lastSyncRun} />
+      </div>
 
       {site.surveys.length > 0 ? (
         <Section title="Questionnaires">

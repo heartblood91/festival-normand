@@ -18,7 +18,7 @@ const publicPages: [string, string][] = [
   ["home", "/fr"],
   ["programme", "/fr/evenements"],
   ["evenement", "/fr/evenement/illumination-abbaye-aux-hommes"],
-  ["carnet", "/fr/carnet"],
+  ["parcours", "/fr/parcours"],
   ["inscription", "/fr/inscription"],
   ["contact", "/fr/contact"],
   ["accessibilite", "/fr/accessibilite"],

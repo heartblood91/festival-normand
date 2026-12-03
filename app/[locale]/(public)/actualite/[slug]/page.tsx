@@ -2,14 +2,20 @@ import type { Metadata } from "next"
 import type { Locale } from "@/lib/i18n/config"
 import { notFound } from "next/navigation"
 import Image from "next/image"
+import { ArrowLeft } from "lucide-react"
 import { Link } from "@/lib/i18n/routing"
 import { getTranslations, setRequestLocale } from "next-intl/server"
 import { getNewsBySlug } from "@/lib/queries/news"
 import { MarkdownContent } from "@/components/news/markdown-content"
-import { Marker } from "@/components/editorial/primitives"
-import { formatFullDate } from "@/lib/utils/format-date"
-
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pierresenlumieres.fr"
+import { Breadcrumb } from "@/components/editorial/breadcrumb"
+import { PageHeader } from "@/components/editorial/page-header"
+import { cn } from "@/lib/utils"
+import { BUTTON_QUIET, CONTAINER } from "@/lib/ui/classes"
+import { formatNewsDate } from "@/lib/utils/format-date"
+import { localeAlternates } from "@/lib/seo/alternates"
+import { ogImages } from "@/lib/seo/og-image"
+import { descriptionToPlainText } from "@/lib/events/description"
+import { markdownToHtml, stripLeadingTitle } from "@/lib/utils/markdown"
 
 export const revalidate = 1800
 // Fail the build instead of serving 500s if a dynamic API (headers, cookies)
@@ -31,25 +37,28 @@ export const generateMetadata = async ({ params }: NewsDetailPageProps): Promise
   const article = await getNewsBySlug(slug, locale)
 
   if (!article) {
-    return { title: "Article introuvable" }
+    return { title: locale === "en" ? "Article not found" : "Article introuvable" }
   }
+
+  // Without an excerpt, the opening of the text, without its Markdown marks.
+  const description =
+    article.excerpt ||
+    descriptionToPlainText(markdownToHtml(stripLeadingTitle(article.content, article.title))).slice(
+      0,
+      160
+    )
 
   return {
     title: article.title,
-    description: article.excerpt ?? article.content.slice(0, 160),
+    description,
     openGraph: {
       title: article.title,
-      description: article.excerpt ?? article.content.slice(0, 160),
-      images: article.coverImage ? [{ url: article.coverImage }] : [],
+      description,
+      images: ogImages(article.coverImage),
       type: "article",
       publishedTime: article.publishedAt ?? undefined,
     },
-    alternates: {
-      languages: {
-        fr: `${BASE_URL}/fr/actualite/${slug}`,
-        en: `${BASE_URL}/en/actualite/${slug}`,
-      },
-    },
+    alternates: localeAlternates(locale, `/actualite/${slug}`),
   }
 }
 
@@ -65,70 +74,43 @@ const NewsDetailPage = async ({ params }: NewsDetailPageProps) => {
 
   return (
     <article>
-      {/* Breadcrumb */}
-      <nav
-        aria-label={t("a11y.breadcrumb")}
-        className="border-primary/15 bg-background border-b px-4 py-4 md:px-6"
-      >
-        <ol className="text-ed-mute mx-auto flex max-w-3xl flex-wrap items-center gap-2.5 font-mono text-xs tracking-[0.16em] uppercase">
-          <li>
-            <Link
-              href="/"
-              className="hover:text-primary inline-flex items-center transition-colors"
-            >
-              {t("news.breadcrumbHome")}
-            </Link>
-          </li>
-          <li aria-hidden="true" className="text-primary/50">
-            ›
-          </li>
-          <li>
-            <Link
-              href="/actualites"
-              className="hover:text-primary inline-flex items-center transition-colors"
-            >
-              {t("news.breadcrumbNews")}
-            </Link>
-          </li>
-          <li aria-hidden="true" className="text-primary/50">
-            ›
-          </li>
-          <li aria-current="page" className="text-primary truncate">
-            {article.title}
-          </li>
-        </ol>
-      </nav>
+      <Breadcrumb
+        items={[{ href: "/actualites", label: t("news.breadcrumbNews") }, { label: article.title }]}
+      />
 
-      <div className="mx-auto max-w-3xl px-4 py-12 md:px-6 md:py-16">
-        <header className="mb-10">
-          <Marker className="mb-5">{t("news.title")}</Marker>
-          <h1 className="text-foreground font-display text-[clamp(2.25rem,6vw,4.5rem)] leading-[1.0] font-normal tracking-[-0.025em] italic">
-            {article.title}
-          </h1>
-          {article.publishedAt ? (
-            <time
-              dateTime={article.publishedAt}
-              className="text-ed-mute mt-6 block font-mono text-xs tracking-[0.18em] uppercase"
-            >
-              {formatFullDate(article.publishedAt, locale)}
+      <PageHeader
+        title={article.title}
+        meta={
+          article.publishedAt ? (
+            <time dateTime={article.publishedAt}>
+              {formatNewsDate(article.publishedAt, locale)}
             </time>
+          ) : null
+        }
+      />
+
+      <div className={cn(CONTAINER, "pb-16")}>
+        <div className="max-w-[65ch]">
+          {article.coverImage ? (
+            <div className="relative mb-10 aspect-[16/9] w-full overflow-hidden">
+              <Image
+                src={article.coverImage}
+                alt={article.coverImageAlt || ""}
+                fill
+                sizes="(max-width: 768px) 100vw, 65ch"
+                className="object-cover"
+                priority
+              />
+            </div>
           ) : null}
-        </header>
 
-        {article.coverImage ? (
-          <div className="border-primary/20 relative mb-10 aspect-[16/9] w-full overflow-hidden border">
-            <Image
-              src={article.coverImage}
-              alt={article.coverImageAlt || article.title}
-              fill
-              sizes="(max-width: 1024px) 100vw, 768px"
-              className="object-cover"
-              priority
-            />
-          </div>
-        ) : null}
+          <MarkdownContent content={article.content} />
 
-        <MarkdownContent content={article.content} />
+          <Link href="/actualites" className={cn(BUTTON_QUIET, "mt-12")}>
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            {t("news.backToNews")}
+          </Link>
+        </div>
       </div>
     </article>
   )

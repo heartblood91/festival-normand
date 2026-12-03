@@ -36,7 +36,7 @@ export const TwoFactorSection = ({ initialEnabled }: Props) => {
     setLoading(true)
     const { data, error } = await authClient.twoFactor.enable({ password: state.password })
     setLoading(false)
-    if (error || !data) {
+    if (error || !data || data.method !== "totp") {
       toast.error(error?.message || "Mot de passe invalide")
       return
     }

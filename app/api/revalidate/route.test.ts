@@ -42,4 +42,18 @@ describe("POST /api/revalidate", () => {
 
     expect(revalidatePath).toHaveBeenCalledWith("/[locale]/(public)/evenement/[slug]", "page")
   })
+
+  it("rejects every token while REVALIDATE_TOKEN is unset", async () => {
+    vi.stubEnv("REVALIDATE_TOKEN", "")
+    const response = await POST(request({ paths: ["/fr"] }, ""))
+
+    expect(response.status).toBe(401)
+  })
+
+  it("refuses a malformed body instead of crashing", async () => {
+    const response = await POST(request({ tags: "events" }))
+
+    expect(response.status).toBe(400)
+    expect(revalidateTag).not.toHaveBeenCalled()
+  })
 })

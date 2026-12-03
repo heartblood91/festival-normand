@@ -1,57 +1,62 @@
 import { getLocale, getTranslations } from "next-intl/server"
 import { ArrowUpRight } from "lucide-react"
 import type { Locale } from "@/lib/i18n/config"
+import { Link } from "@/lib/i18n/routing"
 import { getRegistrationLinks } from "@/lib/queries/registration-links"
+import { getCurrentEdition } from "@/lib/queries/edition"
 import { departmentByEnum, departmentName } from "@/lib/festival/departments"
 import { departmentRegistrations } from "@/lib/festival/registration"
+import { HEADING_2 } from "@/lib/ui/classes"
+import { Notice } from "@/components/editorial/notice"
+
+const ROW_CLASS = "flex min-h-14 items-center justify-between gap-4 py-3"
 
 // Registration is editorial: each Norman department points to its own form
 // (Tourinsoft questionnaire-web, or the department's own site for Calvados).
-// URLs are managed in the admin; all five departments always get a card.
+// URLs are managed in the admin; all five departments are always listed.
 export const DepartmentRegistrationLinks = async () => {
   const t = await getTranslations("registration")
   const locale = (await getLocale()) as Locale
-  const departments = departmentRegistrations(await getRegistrationLinks())
+  const [links, edition] = await Promise.all([getRegistrationLinks(), getCurrentEdition()])
+  const departments = departmentRegistrations(links)
+  const allClosed = departments.every(({ url }) => !url)
 
   return (
-    <section className="mb-14 scroll-mt-28" aria-labelledby="registration-links-heading">
-      <h2
-        id="registration-links-heading"
-        className="text-foreground font-display scroll-mt-28 text-3xl font-normal tracking-tight italic md:text-4xl"
-      >
+    <section className="mb-14" aria-labelledby="registration-links-heading">
+      <h2 id="registration-links-heading" className={HEADING_2}>
         {t("byDepartmentTitle")}
       </h2>
-      <p className="text-ed-mute mt-2 font-sans text-sm">{t("byDepartmentIntro")}</p>
+      <p className="text-ed-bone text-ev-meta mt-2">{t("byDepartmentIntro")}</p>
 
-      <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {allClosed ? (
+        <Notice role="status" className="mt-6">
+          {t.rich("closedNotice", {
+            year: edition.year,
+            link: (chunks) => (
+              <Link href="/contact" className="text-primary underline underline-offset-4">
+                {chunks}
+              </Link>
+            ),
+          })}
+        </Notice>
+      ) : null}
+
+      <ul className="divide-primary/15 border-primary/15 mt-6 divide-y border-y">
         {departments.map(({ department, code, url }) => {
           const meta = departmentByEnum(department)
-          const name = meta ? departmentName(meta, locale) : department
-          const body = (
-            <>
+          const name = (
+            <span className="flex items-baseline gap-4">
               <span
-                className="text-primary font-display text-4xl leading-none font-normal italic"
+                className="text-primary text-ev-data w-6 font-semibold tabular-nums"
                 aria-hidden="true"
               >
                 {code}
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="text-foreground block font-serif text-xl leading-tight">
-                  {name}
-                  <span className="sr-only"> — {t("departmentNumber", { code })}</span>
-                </span>
-                <span
-                  className={
-                    url
-                      ? "text-primary mt-1 inline-flex items-center gap-1 font-sans text-xs font-semibold tracking-[0.14em] uppercase"
-                      : "text-ed-mute mt-1 block font-sans text-xs tracking-[0.14em] uppercase"
-                  }
-                >
-                  {url ? t("cta") : t("comingSoon")}
-                  {url ? <ArrowUpRight className="size-3.5" aria-hidden="true" /> : null}
-                </span>
+              <span className="text-ev-data font-medium">
+                {meta ? departmentName(meta, locale) : department}
+                <span className="sr-only"> — {t("departmentNumber", { code })}</span>
               </span>
-            </>
+            </span>
           )
 
           return (
@@ -61,14 +66,19 @@ export const DepartmentRegistrationLinks = async () => {
                   href={url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group border-primary/30 bg-ed-bg-deep hover:border-primary hover:bg-primary/5 focus-visible:ring-primary/50 flex min-h-20 items-center gap-4 border p-4 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                  className={`group text-foreground hover:text-primary transition-colors ${ROW_CLASS}`}
                 >
-                  {body}
-                  <span className="sr-only">{t("newTab")}</span>
+                  {name}
+                  <span className="text-primary text-ev-meta inline-flex items-center gap-1 font-medium">
+                    {t("cta")}
+                    <ArrowUpRight className="size-4" aria-hidden="true" />
+                    <span className="sr-only">{t("newTab")}</span>
+                  </span>
                 </a>
               ) : (
-                <div className="border-primary/15 flex min-h-20 items-center gap-4 border border-dashed p-4 opacity-80">
-                  {body}
+                <div className={`text-foreground ${ROW_CLASS}`}>
+                  {name}
+                  <span className="text-ed-mute text-ev-meta">{t("comingSoon")}</span>
                 </div>
               )}
             </li>

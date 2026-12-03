@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { webUrlSchema } from "@/lib/schemas/web-url"
 
 export const partnerSchema = z.object({
   nameFr: z
@@ -7,7 +8,7 @@ export const partnerSchema = z.object({
     .max(100, "Le nom ne peut pas dépasser 100 caractères"),
   nameEn: z.string().optional().or(z.literal("")),
   logo: z.string().optional().or(z.literal("")),
-  website: z.string().url("URL invalide").optional().or(z.literal("")),
+  website: webUrlSchema.optional().or(z.literal("")),
   order: z.coerce.number().int().min(0).default(0),
 })
 

@@ -6,10 +6,12 @@ const { mockPrisma, mockRequireRole, mockFetchPublicPage } = vi.hoisted(() => ({
       findUnique: vi.fn(),
       findMany: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
       count: vi.fn(),
     },
     eventAssociation: {
       findFirst: vi.fn(),
+      count: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
       delete: vi.fn(),
@@ -41,7 +43,7 @@ const SITE_HTML = `<a href="https://www.facebook.com/chateau.exemple/">Facebook<
 
 beforeEach(() => {
   vi.clearAllMocks()
-  mockRequireRole.mockResolvedValue({ id: "u1", role: "EDITOR" })
+  mockRequireRole.mockResolvedValue({ id: "u1", role: "EDITOR", departments: [] })
   mockPrisma.event.findUnique.mockResolvedValue({ slug: "chateau", website: "https://chateau.fr" })
   mockPrisma.eventAssociation.findFirst.mockResolvedValue({ order: 2 })
   mockPrisma.eventAssociation.update.mockResolvedValue({ eventId: "e1" })
@@ -170,5 +172,44 @@ describe("community actions", () => {
       select: { eventId: true },
     })
     expect((await deleteAssociation("a1")).success).toBe(true)
+  })
+})
+
+describe("local editors", () => {
+  beforeEach(() => {
+    mockRequireRole.mockResolvedValue({
+      id: "u2",
+      name: "Lou",
+      role: "EDITOR",
+      departments: ["ORNE"],
+    })
+  })
+
+  it("cannot change another department's social links or associations", async () => {
+    mockPrisma.event.count.mockResolvedValue(1)
+    mockPrisma.eventAssociation.count.mockResolvedValue(1)
+    expect((await saveSocialLinks("e-eure", [])).success).toBe(false)
+    expect((await addAssociation("e-eure", { name: "Amis", url: "", logo: "" })).success).toBe(
+      false
+    )
+    expect((await updateAssociation("a-eure", { name: "Amis", url: "", logo: "" })).success).toBe(
+      false
+    )
+    expect((await deleteAssociation("a-eure")).success).toBe(false)
+    expect(mockPrisma.event.update).not.toHaveBeenCalled()
+    expect(mockPrisma.eventAssociation.create).not.toHaveBeenCalled()
+    expect(mockPrisma.eventAssociation.update).not.toHaveBeenCalled()
+    expect(mockPrisma.eventAssociation.delete).not.toHaveBeenCalled()
+  })
+
+  it("only searches the sites of their departments in bulk", async () => {
+    mockPrisma.event.findMany.mockResolvedValue([])
+    mockPrisma.event.count.mockResolvedValue(0)
+    await findMissingSocialLinks()
+    expect(mockPrisma.event.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ department: { in: ["ORNE"] } }),
+      })
+    )
   })
 })

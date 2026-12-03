@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright"
 import { test, expect, type Page } from "@playwright/test"
 import { editorCredentials, loginAsEditor, MISSING_EDITOR } from "./helpers/admin"
+import { visitorHeaders } from "./helpers/visitor"
 
 const SURVEY = { title: "Votre avis e2e", slug: "votre-avis-e2e" }
 
@@ -71,6 +72,7 @@ test.describe("Surveys", () => {
         // The visitor has no admin session.
         const visitorContext = await browser.newContext({
           baseURL: test.info().project.use.baseURL,
+          extraHTTPHeaders: visitorHeaders(),
         })
         const visitor = await visitorContext.newPage()
         await visitor.goto(`/fr/questionnaire/${SURVEY.slug}`)

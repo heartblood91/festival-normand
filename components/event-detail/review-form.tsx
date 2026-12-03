@@ -13,25 +13,28 @@ import {
 } from "@/lib/schemas/review"
 import { TURNSTILE_ACTIVE, TurnstileWidget } from "@/components/forms/turnstile-widget"
 import { cn } from "@/lib/utils"
+import { BUTTON_PRIMARY, FIELD, HEADING_3 } from "@/lib/ui/classes"
 
 type ReviewFormProps = {
   slug: string
   locale: string
+  /** Editor preview: the form works but never reaches the server. */
+  preview?: boolean
 }
 
-const labelClass = "text-foreground mb-2 block font-sans text-sm font-semibold"
-const inputClass =
-  "border-primary/30 bg-ed-bg-soft text-foreground placeholder:text-ed-mute focus-visible:border-primary focus-visible:ring-primary/30 w-full border px-4 py-3 font-serif text-base focus-visible:ring-2 focus-visible:outline-none"
+const labelClass = "text-foreground mb-2 block font-sans text-ev-meta font-semibold"
+const hintClass = "text-ed-mute mt-1.5 font-sans text-ev-label"
 const choiceClass =
-  "border-primary/30 bg-ed-bg-soft has-[:checked]:border-primary has-[:checked]:bg-primary/15 has-[:focus-visible]:ring-primary/50 flex min-h-11 min-w-14 cursor-pointer items-center justify-center border px-4 py-2.5 font-serif text-lg transition-colors has-[:focus-visible]:ring-2"
+  "border-primary/60 bg-ed-bg-soft text-foreground has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:outline-primary flex min-h-11 min-w-12 cursor-pointer items-center justify-center border px-4 font-mono text-ev-data transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
 
-export const ReviewForm = ({ slug, locale }: ReviewFormProps) => {
+export const ReviewForm = ({ slug, locale, preview = false }: ReviewFormProps) => {
   const t = useTranslations("reviews")
   const [state, setState] = useState<ReviewSubmitResult>({ status: "idle" })
   const [isPending, startTransition] = useTransition()
   const [verified, setVerified] = useState(!TURNSTILE_ACTIVE)
   const feedbackRef = useRef<HTMLDivElement>(null)
   const thanksRef = useRef<HTMLParagraphElement>(null)
+  const [previewSent, setPreviewSent] = useState(false)
 
   useEffect(() => {
     if (state.status === "sent") thanksRef.current?.focus()
@@ -41,6 +44,10 @@ export const ReviewForm = ({ slug, locale }: ReviewFormProps) => {
   // Submitting by hand keeps the text in place when the server asks for a fix.
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    if (preview) {
+      setPreviewSent(true)
+      return
+    }
     const formData = new FormData(e.currentTarget)
     startTransition(async () => {
       setState(await submitEventReview(slug, locale, { status: "idle" }, formData))
@@ -49,15 +56,11 @@ export const ReviewForm = ({ slug, locale }: ReviewFormProps) => {
 
   if (state.status === "sent") {
     return (
-      <div className="border-primary/40 bg-primary/5 mt-10 border p-6">
-        <p
-          ref={thanksRef}
-          tabIndex={-1}
-          className="text-foreground font-display text-2xl italic outline-none"
-        >
+      <div className="mt-10">
+        <p ref={thanksRef} tabIndex={-1} className={HEADING_3}>
           {t("sentTitle")}
         </p>
-        <p className="text-ed-bone mt-2 font-serif text-base">{t("sentBody")}</p>
+        <p className="text-ed-bone text-ev-body mt-2">{t("sentBody")}</p>
       </div>
     )
   }
@@ -79,7 +82,7 @@ export const ReviewForm = ({ slug, locale }: ReviewFormProps) => {
   const errorId = (field: ReviewField) => `review-${field}-error`
   const errorNode = (field: ReviewField) =>
     errors[field] ? (
-      <p id={errorId(field)} className="mt-2 font-sans text-sm text-red-400">
+      <p id={errorId(field)} className="text-ev-meta mt-2 font-sans text-red-300">
         {t(`error.${errors[field]}`, {
           min: REVIEW_COMMENT_MIN,
           max: field === "authorName" ? REVIEW_NAME_MAX : REVIEW_COMMENT_MAX,
@@ -94,7 +97,8 @@ export const ReviewForm = ({ slug, locale }: ReviewFormProps) => {
       onSubmit={handleSubmit}
       noValidate
       aria-labelledby="review-form-title"
-      className="border-primary/25 bg-ed-bg-deep mt-10 space-y-6 border p-5 md:p-6"
+      aria-describedby="review-charter"
+      className="mt-10 space-y-6"
     >
       <div className="absolute -left-[9999px]" aria-hidden="true">
         <label htmlFor="review-website">Ne pas remplir</label>
@@ -102,10 +106,10 @@ export const ReviewForm = ({ slug, locale }: ReviewFormProps) => {
       </div>
 
       <div>
-        <h3 id="review-form-title" className="text-foreground font-display text-2xl italic">
+        <h3 id="review-form-title" className={HEADING_3}>
           {t("formTitle")}
         </h3>
-        <p className="text-ed-bone mt-2 font-serif text-base">{t("formIntro")}</p>
+        <p className="text-ed-bone text-ev-meta mt-2">{t("formIntro")}</p>
       </div>
 
       {feedback && (
@@ -113,7 +117,7 @@ export const ReviewForm = ({ slug, locale }: ReviewFormProps) => {
           ref={feedbackRef}
           tabIndex={-1}
           role="alert"
-          className="border border-red-400/60 bg-red-500/10 p-4 font-serif text-base text-red-200 outline-none"
+          className="text-ev-meta border-l-2 border-red-400 bg-red-500/10 px-4 py-3 text-red-200"
         >
           {feedback}
         </div>
@@ -157,9 +161,9 @@ export const ReviewForm = ({ slug, locale }: ReviewFormProps) => {
           maxLength={REVIEW_COMMENT_MAX}
           aria-invalid={errors.comment ? true : undefined}
           aria-describedby={describedBy("comment", "review-comment-hint")}
-          className={cn(inputClass, "resize-y")}
+          className={cn(FIELD, "resize-y")}
         />
-        <p id="review-comment-hint" className="text-ed-mute mt-1 font-sans text-xs">
+        <p id="review-comment-hint" className={hintClass}>
           {t("commentHint", { min: REVIEW_COMMENT_MIN, max: REVIEW_COMMENT_MAX })}
         </p>
         {errorNode("comment")}
@@ -181,34 +185,41 @@ export const ReviewForm = ({ slug, locale }: ReviewFormProps) => {
           autoComplete="given-name"
           aria-invalid={errors.authorName ? true : undefined}
           aria-describedby={describedBy("authorName", "review-name-hint")}
-          className={cn(inputClass, "md:max-w-sm")}
+          className={cn(FIELD, "md:max-w-sm")}
         />
-        <p id="review-name-hint" className="text-ed-mute mt-1 font-sans text-xs">
+        <p id="review-name-hint" className={hintClass}>
           {t("nameHint")}
         </p>
         {errorNode("authorName")}
       </div>
 
-      <TurnstileWidget
-        locale={locale}
-        resetKey={state.status === "invalid" ? null : state}
-        onVerifiedChange={setVerified}
-      />
+      {preview ? null : (
+        <TurnstileWidget
+          locale={locale}
+          resetKey={state.status === "invalid" ? null : state}
+          onVerifiedChange={setVerified}
+        />
+      )}
 
       <button
         type="submit"
-        disabled={isPending || !verified}
-        className="bg-primary text-primary-foreground hover:bg-ed-amber-deep focus-visible:ring-ring inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 px-6 py-4 font-sans text-xs font-semibold tracking-[0.16em] uppercase transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50 md:w-auto"
+        disabled={isPending || (!preview && !verified)}
+        className={cn(BUTTON_PRIMARY, "w-full cursor-pointer md:w-auto")}
       >
         {isPending ? (
           t("sending")
         ) : (
           <>
-            <Send className="size-4" aria-hidden="true" />
+            <Send className="size-5" aria-hidden="true" />
             {t("send")}
           </>
         )}
       </button>
+      {preview ? (
+        <p role="status" className="text-primary text-ev-meta">
+          {previewSent ? t("previewNotice") : null}
+        </p>
+      ) : null}
     </form>
   )
 }
