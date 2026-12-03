@@ -109,4 +109,27 @@ describe("auth client address", () => {
   it("drops an address header sent by the client", async () => {
     expect(await seenIp({ [CLIENT_IP_HEADER]: "6.6.6.6" })).toBe("")
   })
+
+  it("forwards a request built by another Request class, as Next's is on Node 24", async () => {
+    const original = new Request("http://localhost/api/auth/sign-in/email", {
+      method: "POST",
+      headers: { "x-forwarded-for": "203.0.113.7" },
+      body: '{"email":"a@b.fr"}',
+    })
+    // Same interface, but `new Request(foreign)` cannot read its private state.
+    const foreign = new Proxy(original, {
+      get: (target, key) => {
+        const value = Reflect.get(target, key, target)
+        return typeof value === "function" ? value.bind(target) : value
+      },
+    })
+    const handler = vi.fn(
+      async (request: Request) =>
+        new Response(`${request.method} ${request.headers.get(CLIENT_IP_HEADER)} ${await request.text()}`)
+    )
+
+    const response = await withClientIp(handler)(foreign)
+
+    expect(await response.text()).toBe('POST 203.0.113.7 {"email":"a@b.fr"}')
+  })
 })
