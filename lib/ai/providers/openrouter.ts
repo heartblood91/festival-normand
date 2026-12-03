@@ -2,7 +2,11 @@ import { AiError, type AiProvider, type ProviderRequest } from "./types"
 
 // Billed per call; the default provider as soon as OPENROUTER_API_KEY is set.
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
-const DEFAULT_MODEL = "google/gemini-3.1-flash-lite"
+const DEFAULT_MODEL = "openai/gpt-6-luna"
+// OpenRouter holds the worst-case price of each call against the credit until it
+// ends: without a cap, a few parallel calls can exhaust a small balance (402).
+// The longest answer (a corrected or translated description) stays well below.
+const MAX_OUTPUT_TOKENS = 4096
 const REQUEST_TIMEOUT_MS = 45_000
 
 export const isOpenRouterConfigured = () => Boolean(process.env.OPENROUTER_API_KEY?.trim())
@@ -24,7 +28,14 @@ type CompletionResponse = {
   }
 }
 
-const complete = async ({ system, user, images, temperature, signal }: ProviderRequest) => {
+const complete = async ({
+  system,
+  user,
+  images,
+  reasoning,
+  temperature,
+  signal,
+}: ProviderRequest) => {
   const apiKey = process.env.OPENROUTER_API_KEY?.trim()
   if (!apiKey) throw new AiError("disabled", "OPENROUTER_API_KEY not configured")
   const model = openRouterModel()
@@ -48,7 +59,14 @@ const complete = async ({ system, user, images, temperature, signal }: ProviderR
     response = await fetch(chatCompletionsUrl(), {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model, messages, temperature, usage: { include: true } }),
+      body: JSON.stringify({
+        model,
+        messages,
+        temperature,
+        max_tokens: MAX_OUTPUT_TOKENS,
+        reasoning: { effort: reasoning },
+        usage: { include: true },
+      }),
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     })
   } catch {

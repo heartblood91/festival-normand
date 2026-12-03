@@ -31,7 +31,7 @@ describe("openrouter provider", () => {
     fetchMock.mockResolvedValue(
       new Response(
         JSON.stringify({
-          model: "google/gemini-3.1-flash-lite",
+          model: "openai/gpt-6-luna",
           choices: [{ message: { content: " ok " } }],
           usage: { prompt_tokens: 120, completion_tokens: 30, cost: 0.00042 },
         }),
@@ -41,11 +41,13 @@ describe("openrouter provider", () => {
     const result = await openRouterProvider().complete(request)
     expect(fetchMock.mock.calls[0][0]).toBe("http://127.0.0.1:4010/api/v1/chat/completions")
     const body = JSON.parse(fetchMock.mock.calls[0][1].body)
-    expect(body.model).toBe("google/gemini-3.1-flash-lite")
+    expect(body.model).toBe("openai/gpt-6-luna")
+    expect(body.max_tokens).toBe(4096)
+    expect(body.reasoning).toEqual({ effort: "low" })
     expect(body.messages[1].content[1].image_url.url).toMatch(/^data:image\/jpeg;base64,/)
     expect(result).toEqual({
       text: "ok",
-      model: "google/gemini-3.1-flash-lite",
+      model: "openai/gpt-6-luna",
       usage: { inputTokens: 120, outputTokens: 30, cachedTokens: 0, costUsd: 0.00042 },
     })
   })

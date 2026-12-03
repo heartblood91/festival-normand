@@ -18,6 +18,7 @@ type ModelPrice = {
 
 export const MODEL_PRICES: ModelPrice[] = [
   { label: "GPT-6.1 Terra", match: /gpt-6\.1-terra/i, input: 1, cachedInput: 0.05, output: 5 },
+  { label: "GPT-6 Luna", match: /gpt-6-luna/i, input: 0.1, cachedInput: 0.01, output: 0.5 },
   // Haiku 5.5 rates for prompts under 100K tokens, which is every call of this app.
   { label: "Claude Haiku 5.5", match: /haiku/i, input: 0.1, cachedInput: 0.01, output: 0.5 },
   { label: "Claude Sonnet 5.5", match: /sonnet/i, input: 2, cachedInput: 0.2, output: 10 },
