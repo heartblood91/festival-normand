@@ -200,6 +200,10 @@ test.describe("Mobile navigation", () => {
     await expect(sheetContent).toBeVisible()
     await expect(sheetContent.getByRole("link", { name: "Accueil" })).toBeVisible()
     await expect(sheetContent.getByRole("link", { name: "Programme" })).toBeVisible()
+    // The visitor's parcours is reachable from the menu too, not only through the header icon.
+    await expect(
+      sheetContent.getByRole("link", { name: "Mon parcours", exact: true })
+    ).toBeVisible()
   })
 
   test("mobile menu closes on link click", async ({ page }) => {
