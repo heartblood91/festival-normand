@@ -158,6 +158,8 @@ const EventsMap = ({
       const coords: [number, number] = [event.longitude, event.latitude]
       map.easeTo({ center: coords, zoom: Math.max(map.getZoom(), SHOW_EVENT_ZOOM) })
       showPopup(coords, popupProps(event), opener)
+      // The popup's focus scrolls just enough, leaving its title under the sticky header.
+      mapContainer.current?.scrollIntoView({ block: "center" })
     }
 
     const frameEvents = (animate: boolean) => {
