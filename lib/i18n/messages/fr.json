@@ -525,7 +525,14 @@
     "unknownDateShort": "Sans date",
     "mapStart": "Point de départ : {place}",
     "mapDayStops": "Étapes du {day}, numérotées comme dans la liste",
-    "mapUndatedStops": "Étapes sans date, numérotées comme dans la liste"
+    "mapUndatedStops": "Étapes sans date, numérotées comme dans la liste",
+    "notPersisted": "Votre navigateur ne permet pas de garder le parcours : il sera perdu si vous fermez ou rechargez la page. Partagez-le ou imprimez-le pour le conserver.",
+    "statusRemovedMissing": "{count, plural, one {L'étape indisponible a été retirée.} other {Les # étapes indisponibles ont été retirées.}}",
+    "removeMissing": "{count, plural, one {Retirer l'étape indisponible} other {Retirer les # étapes indisponibles}}",
+    "statusMoved": "« {title} » est maintenant prévu le {day}.",
+    "loadError": "Impossible de charger votre parcours pour le moment ({count, plural, one {# étape enregistrée} other {# étapes enregistrées}}, rien n'est perdu). Vérifiez votre connexion puis réessayez.",
+    "retry": "Réessayer",
+    "visitDay": "Jour de visite"
   },
   "fundraising": {
     "badge": "Collecte",

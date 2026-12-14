@@ -4,8 +4,9 @@ import { useLocale, useTranslations } from "next-intl"
 import { ExternalLink, X } from "lucide-react"
 import { Link } from "@/lib/i18n/routing"
 import { cn } from "@/lib/utils"
-import { BUTTON_QUIET, ICON_BUTTON } from "@/lib/ui/classes"
+import { BUTTON_QUIET, FIELD, ICON_BUTTON } from "@/lib/ui/classes"
 import { formatEventDate, formatEventDateRange, formatTime } from "@/lib/utils/format-date"
+import { dayLabel } from "@/lib/travel-book/favorites"
 import type { DayPlan, TravelEstimate } from "@/lib/travel-book/itinerary"
 import type { TravelBookEvent } from "@/lib/queries/travel-book"
 
@@ -15,6 +16,9 @@ type TravelBookListProps = {
   startName: string | null
   /** Only the visitor's own parcours can remove stops. */
   onRemove?: (event: TravelBookEvent) => void
+  /** Visit day of a stop, for events open several nights; with onMoveToDay, a day picker. */
+  dayOf?: (event: TravelBookEvent) => string | null
+  onMoveToDay?: (event: TravelBookEvent, day: string) => void
 }
 
 type Translate = ReturnType<typeof useTranslations<"travelBook">>
@@ -81,7 +85,13 @@ const Leg = ({
   )
 }
 
-export const TravelBookList = ({ days, startName, onRemove }: TravelBookListProps) => {
+export const TravelBookList = ({
+  days,
+  startName,
+  onRemove,
+  dayOf,
+  onMoveToDay,
+}: TravelBookListProps) => {
   const t = useTranslations("travelBook")
   const locale = useLocale()
   const estimated = days.some((day) => day.total !== null)
@@ -181,6 +191,31 @@ export const TravelBookList = ({ days, startName, onRemove }: TravelBookListProp
                         <p className="text-ed-bone text-ev-meta mt-1">
                           {[event.location, event.city].filter(Boolean).join(" · ")}
                         </p>
+                        {onMoveToDay && dayOf && event.visitDays.length > 1 ? (
+                          <div className="mt-2 flex flex-col gap-1 print:hidden">
+                            <label
+                              htmlFor={`visit-day-${event.id}`}
+                              className="text-ed-bone text-ev-label font-sans font-medium"
+                            >
+                              {t("visitDay")}
+                            </label>
+                            <select
+                              id={`visit-day-${event.id}`}
+                              value={dayOf(event) ?? event.visitDays[0]}
+                              onChange={(change) => onMoveToDay(event, change.target.value)}
+                              className={cn(
+                                FIELD,
+                                "min-h-11 w-auto max-w-full first-letter:uppercase"
+                              )}
+                            >
+                              {event.visitDays.map((day) => (
+                                <option key={day} value={day}>
+                                  {dayLabel(day, locale)}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        ) : null}
                       </div>
                       {onRemove ? (
                         <button

@@ -35,9 +35,11 @@ export const EventActions = ({
   const [status, setStatus] = useState("")
   const saved = ids.includes(eventId)
 
-  const announce = (outcome: StopOutcome, count: number) => {
-    if (outcome === "added") setStatus(t("travelBook.statusAdded", { count }))
-    if (outcome === "removed") setStatus(t("travelBook.statusRemoved"))
+  const announce = (outcome: StopOutcome, count: number, persisted: boolean) => {
+    // Said every time the browser refuses to keep the change, never a silent false "added".
+    const note = persisted ? "" : ` ${t("travelBook.notPersisted")}`
+    if (outcome === "added") setStatus(`${t("travelBook.statusAdded", { count })}${note}`)
+    if (outcome === "removed") setStatus(`${t("travelBook.statusRemoved")}${note}`)
     if (outcome === "full") setStatus(t("travelBook.full", { max: MAX_STOPS }))
     if (outcome === "dayFull") setStatus(t("travelBook.dayFull", { max: MAX_STOPS_PER_DAY }))
   }

@@ -525,7 +525,14 @@
     "unknownDateShort": "No date",
     "mapStart": "Starting point: {place}",
     "mapDayStops": "Stops on {day}, numbered as in the list",
-    "mapUndatedStops": "Stops without a date, numbered as in the list"
+    "mapUndatedStops": "Stops without a date, numbered as in the list",
+    "notPersisted": "Your browser does not let us keep the itinerary: it will be lost if you close or reload the page. Share or print it to keep it.",
+    "statusRemovedMissing": "{count, plural, one {The unavailable stop was removed.} other {The # unavailable stops were removed.}}",
+    "removeMissing": "{count, plural, one {Remove the unavailable stop} other {Remove the # unavailable stops}}",
+    "statusMoved": "“{title}” is now planned for {day}.",
+    "loadError": "Your itinerary cannot be loaded right now ({count, plural, one {# saved stop} other {# saved stops}}, nothing is lost). Check your connection and try again.",
+    "retry": "Try again",
+    "visitDay": "Day of visit"
   },
   "fundraising": {
     "badge": "Fundraising",

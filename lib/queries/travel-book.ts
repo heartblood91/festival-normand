@@ -6,7 +6,7 @@ import { themePin } from "@/lib/themes/marker"
 import { activeThemeWhere } from "@/lib/themes/active"
 import { getCurrentEdition } from "@/lib/queries/edition"
 import { programmeEditionWhere } from "@/lib/festival/programme-edition"
-import { normalizeEventIds } from "@/lib/travel-book/favorites"
+import { normalizeEventIds, visitDays } from "@/lib/travel-book/favorites"
 import type { Locale } from "@/lib/i18n/config"
 
 /**
@@ -16,7 +16,8 @@ export const getTravelBookEvents = async (ids: unknown[], locale: Locale) => {
   const eventIds = normalizeEventIds(ids)
   if (eventIds.length === 0) return []
 
-  const { year } = await getCurrentEdition()
+  const { year, nights } = await getCurrentEdition()
+  const nightDays = nights.map((night) => night.date)
   const events = await prisma.event.findMany({
     where: {
       ...(await publicEventWhere()),
@@ -37,6 +38,8 @@ export const getTravelBookEvents = async (ids: unknown[], locale: Locale) => {
     ...localizeEntity(event, locale, ["title", "coverImageAlt"]),
     dateStart: event.dateStart?.toISOString() ?? null,
     dateEnd: event.dateEnd?.toISOString() ?? null,
+    /** Festival nights the visitor can pick for this stop; several for a multi-day event. */
+    visitDays: visitDays(event.dateStart, event.dateEnd, nightDays),
     pin: themePin(themes),
   }))
 }
