@@ -149,8 +149,7 @@ const EventsPage = async ({ params, searchParams }: EventsPageProps) => {
   // Night chips belong to the current edition only.
   const nights = (programmeEdition === "past" ? [] : edition.nights).map((night) => ({
     value: night.code,
-    short: formatNight(night, locale, "short"),
-    long: formatNight(night, locale, "long"),
+    label: formatNight(night, locale, "long"),
   }))
 
   const archive = programmeEdition === "past"

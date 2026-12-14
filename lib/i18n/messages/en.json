@@ -114,7 +114,8 @@
   },
   "search": {
     "submit": "Search",
-    "ariaLabel": "Search for an event"
+    "ariaLabel": "Search for an event",
+    "clear": "Clear search"
   },
   "featured": {
     "title": "Featured events",
@@ -207,7 +208,7 @@
     "nights": "Festival nights",
     "toggle": "{count, plural, =0 {Filters} other {Filters (#)}}",
     "pmr": "Wheelchair accessible",
-    "clearAll": "Clear all",
+    "clear": "{scope, select, filters {Clear filters} other {Clear search and filters}}",
     "eventCount": "{count, plural, one {# event} other {# events}}",
     "grid": "Grid",
     "map": "Map",

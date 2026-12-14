@@ -114,7 +114,8 @@
   },
   "search": {
     "submit": "Rechercher",
-    "ariaLabel": "Rechercher un événement"
+    "ariaLabel": "Rechercher un événement",
+    "clear": "Effacer la recherche"
   },
   "featured": {
     "title": "Événements à la une",
@@ -207,7 +208,7 @@
     "nights": "Soirs du festival",
     "toggle": "{count, plural, =0 {Filtres} other {Filtres (#)}}",
     "pmr": "Accessible PMR",
-    "clearAll": "Tout effacer",
+    "clear": "{scope, select, filters {Effacer les filtres} other {Effacer la recherche et les filtres}}",
     "eventCount": "{count, plural, one {# événement} other {# événements}}",
     "grid": "Grille",
     "map": "Carte",
