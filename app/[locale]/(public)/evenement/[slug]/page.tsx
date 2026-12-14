@@ -16,7 +16,7 @@ import { EventGallery } from "@/components/event-detail/event-gallery"
 import { GettingThere } from "@/components/event-detail/getting-there"
 import { GoFurther } from "@/components/event-detail/go-further"
 import type { LightboxPhoto } from "@/components/media/lightbox"
-import { DEFAULT_EVENT_IMAGE } from "@/lib/events/default-image"
+import { eventPhotoSources } from "@/lib/events/photo-sources"
 import { isInNormandyBounds } from "@/lib/geo/normandy"
 import { directionsUrl } from "@/lib/geo/directions"
 import { eventPassPage } from "@/lib/pass-patrimoine/url"
@@ -69,7 +69,9 @@ export const generateMetadata = async ({ params }: EventDetailPageProps): Promis
     openGraph: {
       title: event.title,
       description,
-      images: ogImages(event.photos[0]?.url ?? event.coverImage),
+      images: ogImages(
+        event.photos.length > 0 ? eventPhotoSources(event)[0].url : event.coverImage
+      ),
       type: "article",
     },
     alternates: localeAlternates(locale, `/evenement/${slug}`),
@@ -105,22 +107,7 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
   const passPage = eventPassPage(event.passPatrimoineUrl, passSettings.passEnabled)
   const directionsHref = directionsUrl(event)
 
-  // Prefer the relational photos (with credit); fall back to coverImage/images
-  // for legacy/seed events that predate the Tourinsoft import.
-  const sources: {
-    url: string
-    credit?: string | null
-    title?: string | null
-    alt?: string | null
-  }[] =
-    event.photos.length > 0
-      ? event.photos.map((photo) => ({
-          url: photo.url,
-          credit: photo.credit,
-          title: photo.title,
-          alt: photo.alt,
-        }))
-      : [{ url: event.coverImage ?? DEFAULT_EVENT_IMAGE }, ...event.images.map((url) => ({ url }))]
+  const sources = eventPhotoSources(event)
   const photos: LightboxPhoto[] = sources.map((photo, index) => ({
     key: `${index}:${photo.url}`,
     url: photo.url,
