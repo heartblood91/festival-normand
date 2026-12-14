@@ -34,6 +34,20 @@ describe("accessibilityDeclaration", () => {
     expect(accessibilityDeclaration("en").content).toContain("](/en/contact)")
   })
 
+  // Audit A07: the statement describes the tests that were actually run, nothing more.
+  it("states the real scope of the tests", () => {
+    const fr = accessibilityDeclaration("fr").content
+    const en = accessibilityDeclaration("en").content
+    expect(fr).not.toContain("Lecture par un lecteur d'écran")
+    expect(fr).toContain("Aucun essai n'a encore été mené avec un lecteur d'écran")
+    expect(en).toContain("No test has been carried out with a screen reader yet")
+    expect(fr).toContain("24 × 24 pixels avec une souris (critère WCAG 2.5.8)")
+    expect(en).toContain("24 × 24 pixels with a mouse (WCAG 2.5.8)")
+    expect(fr).not.toContain("Aucune non-conformité n'est connue")
+    expect(fr).toContain("(critère RGAA 1.3)")
+    expect(en).toContain("(RGAA criterion 1.3)")
+  })
+
   it("does not claim a compliance level that no audit has measured", () => {
     expect(accessibilityDeclaration("fr").content).toContain("**non conforme**")
     expect(accessibilityDeclaration("en").content).toContain("**non-compliant**")

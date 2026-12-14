@@ -33,18 +33,23 @@ Le site Pierres en Lumières est **non conforme** avec le référentiel généra
 
 ## Résultats des tests
 
+Tests menés en décembre 2026.
+
 - **Tests automatisés** (axe-core, critères WCAG 2.1 niveaux A et AA, qui correspondent au RGAA) : aucune anomalie grave ou critique sur les 15 pages publiques, en français et en anglais, sur ordinateur (1440 pixels) et sur mobile (390 pixels), ni sur les écrans principaux de l'administration.
 - **Navigation au clavier seul** : filtrer le programme, ouvrir un événement, l'ajouter à son parcours et partager le parcours, rejoindre le formulaire d'inscription, écrire au festival, publier un contenu dans l'administration.
-- **Lecture par un lecteur d'écran** (arbre d'accessibilité) : un seul titre principal par page, des titres sans saut de niveau, des zones de navigation nommées, un lien d'évitement en premier, la langue de chaque page déclarée.
-- **Présentation** : zones cliquables d'au moins 44 × 44 pixels, contrastes des couleurs vérifiés, animations arrêtées quand le système demande de réduire les animations.
-- **Images** : chaque photo d'événement, d'actualité et du retour en images a un texte alternatif qui décrit l'image. Il est proposé par une intelligence artificielle à partir de la photo et de la fiche, et l'équipe éditoriale peut le corriger.
+- **Structure transmise aux technologies d'assistance**, vérifiée automatiquement dans l'arbre d'accessibilité du navigateur : un seul titre principal par page, des titres sans saut de niveau, des zones de navigation nommées, un lien d'évitement en premier, la langue de chaque page et des passages restés en français déclarée. Aucun essai n'a encore été mené avec un lecteur d'écran (NVDA, JAWS, VoiceOver ou TalkBack) : la restitution vocale reste à vérifier.
+- **Présentation** : zones cliquables d'au moins 44 × 44 pixels sur écran tactile et d'au moins 24 × 24 pixels avec une souris (critère WCAG 2.5.8), contrastes des couleurs vérifiés, animations arrêtées quand le système demande de réduire les animations.
+- **Images** : les textes alternatifs des photos sont proposés par une intelligence artificielle à partir de la photo et de la fiche, puis l'équipe éditoriale peut les corriger. Les photos qui n'en ont pas encore sont signalées plus bas.
 - **Préférences d'affichage** : le bouton « Accessibilité », en haut de chaque page, agrandit le texte (125 % ou 150 %) avec une mise en page adaptée, active un contraste élevé ou une version facile à lire et à comprendre (FALC). Le choix est conservé sur l'appareil, et le réglage du système (texte agrandi, contraste) est repris d'office.
 
 ## Contenus non accessibles
 
 ### Non-conformités
 
-Aucune non-conformité n'est connue à ce jour : les défauts relevés par les tests ci-dessus ont été corrigés. Seul un audit RGAA complet pourra le confirmer.
+- Des photos d'événements importées des offices de tourisme n'ont pas encore de texte alternatif qui les décrit : leur alternative reprend le titre de l'événement ou de la photo (critère RGAA 1.3). Elles sont décrites au fur et à mesure.
+- La vidéo de présentation de la page Inscription n'a pas encore de transcription textuelle (critère RGAA 4.1).
+
+Les autres défauts relevés par les tests ci-dessus ont été corrigés. Seul un audit RGAA complet pourra établir la liste complète des non-conformités.
 
 ### Dérogations pour charge disproportionnée
 
@@ -60,7 +65,7 @@ Aucune.
 Cette déclaration a été établie le ${formatDate("fr")}.
 
 - **Technologies utilisées** : HTML5, CSS, JavaScript, WAI-ARIA.
-- **Environnement de test** : navigateur Chromium sous Linux, avec son arbre d'accessibilité.
+- **Environnement de test** : navigateur Chromium sous Linux, sur ordinateur (1440 pixels) et sur mobile tactile simulé (390 pixels), avec son arbre d'accessibilité. Pas encore de lecteur d'écran.
 - **Outils** : axe-core, Playwright.
 - **Pages vérifiées** : accueil, programme (liste et carte), fiche d'un événement, inscription, parcours, actualités, article, le festival, thématique, retour en images, questionnaire, contact, mentions légales, déclaration d'accessibilité, page introuvable, administration.
 
@@ -89,18 +94,23 @@ The Pierres en Lumières website is **non-compliant** with the French accessibil
 
 ## Test results
 
+Tests carried out in December 2026.
+
 - **Automated tests** (axe-core, WCAG 2.1 level A and AA criteria, which the RGAA maps onto): no serious or critical issue on the 15 public pages, in French and English, on desktop (1440 pixels) and mobile (390 pixels), nor on the main administration screens.
 - **Keyboard only**: filter the programme, open an event, add it to the itinerary and share the itinerary, reach the registration form, write to the festival, publish content in the administration.
-- **Screen reader reading** (accessibility tree): a single main heading per page, headings without skipped levels, named navigation regions, a skip link first, the language of each page declared.
-- **Presentation**: clickable areas of at least 44 × 44 pixels, colour contrast checked, animations stopped when the system asks for reduced motion.
-- **Images**: every event, news and photo gallery picture has a text alternative that describes it. It is suggested by an artificial intelligence from the picture and the event page, and the editorial team can correct it.
+- **Structure passed to assistive technologies**, checked automatically in the browser's accessibility tree: a single main heading per page, headings without skipped levels, named navigation regions, a skip link first, the language of each page and of the passages left in French declared. No test has been carried out with a screen reader yet (NVDA, JAWS, VoiceOver or TalkBack): the spoken output remains to be checked.
+- **Presentation**: clickable areas of at least 44 × 44 pixels on touch screens and at least 24 × 24 pixels with a mouse (WCAG 2.5.8), colour contrast checked, animations stopped when the system asks for reduced motion.
+- **Images**: the text alternatives of the pictures are suggested by an artificial intelligence from the picture and the event page, then the editorial team can correct them. The pictures that do not have one yet are listed below.
 - **Display preferences**: the "Accessibility" button, at the top of every page, enlarges the text (125% or 150%) with an adapted layout, and turns on high contrast or an easy-to-read version (in French). The choice is kept on the device, and the system setting (larger text, contrast) is applied by default.
 
 ## Non-accessible content
 
 ### Non-compliance
 
-No non-compliance is known to date: the issues found by the tests above have been fixed. Only a full RGAA audit can confirm it.
+- Some event pictures imported from the tourist offices do not have a text alternative describing them yet: their alternative repeats the title of the event or of the picture (RGAA criterion 1.3). They are being described.
+- The presentation video on the Registration page does not have a text transcript yet (RGAA criterion 4.1).
+
+The other issues found by the tests above have been fixed. Only a full RGAA audit can establish the complete list of non-compliances.
 
 ### Disproportionate burden
 
@@ -116,7 +126,7 @@ None.
 This statement was prepared on ${formatDate("en")}.
 
 - **Technologies**: HTML5, CSS, JavaScript, WAI-ARIA.
-- **Test environment**: Chromium browser on Linux, with its accessibility tree.
+- **Test environment**: Chromium browser on Linux, on desktop (1440 pixels) and simulated touch mobile (390 pixels), with its accessibility tree. No screen reader yet.
 - **Tools**: axe-core, Playwright.
 - **Pages checked**: home, programme (list and map), event page, registration, itinerary, news, article, the festival, theme, photo gallery, survey, contact, legal notice, accessibility statement, page not found, administration.
 
