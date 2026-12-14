@@ -4,6 +4,189 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Text size ("Accessibilité" panel, lib/a11y): the page text grows by 125 or 150 % of the
+   browser's own size, and every breakpoint grows with it, so a larger text gets the layout of a
+   narrower screen (fewer columns) instead of overflowing. Media queries in rem follow the
+   browser size, not the page's: hence one copy of each breakpoint per text size. :where() keeps
+   the specificity of the default variants. */
+html[data-text-size="125"] {
+  font-size: 125%;
+}
+html[data-text-size="150"] {
+  font-size: 150%;
+}
+
+@custom-variant sm {
+  @media (width >= 40rem) {
+    &:where(:root:not([data-text-size]), :root:not([data-text-size]) *) {
+      @slot;
+    }
+  }
+  @media (width >= 50rem) {
+    &:where([data-text-size="125"], [data-text-size="125"] *) {
+      @slot;
+    }
+  }
+  @media (width >= 60rem) {
+    &:where([data-text-size="150"], [data-text-size="150"] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant max-sm {
+  @media (width < 40rem) {
+    &:where(:root:not([data-text-size]), :root:not([data-text-size]) *) {
+      @slot;
+    }
+  }
+  @media (width < 50rem) {
+    &:where([data-text-size="125"], [data-text-size="125"] *) {
+      @slot;
+    }
+  }
+  @media (width < 60rem) {
+    &:where([data-text-size="150"], [data-text-size="150"] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant md {
+  @media (width >= 48rem) {
+    &:where(:root:not([data-text-size]), :root:not([data-text-size]) *) {
+      @slot;
+    }
+  }
+  @media (width >= 60rem) {
+    &:where([data-text-size="125"], [data-text-size="125"] *) {
+      @slot;
+    }
+  }
+  @media (width >= 72rem) {
+    &:where([data-text-size="150"], [data-text-size="150"] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant max-md {
+  @media (width < 48rem) {
+    &:where(:root:not([data-text-size]), :root:not([data-text-size]) *) {
+      @slot;
+    }
+  }
+  @media (width < 60rem) {
+    &:where([data-text-size="125"], [data-text-size="125"] *) {
+      @slot;
+    }
+  }
+  @media (width < 72rem) {
+    &:where([data-text-size="150"], [data-text-size="150"] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant lg {
+  @media (width >= 64rem) {
+    &:where(:root:not([data-text-size]), :root:not([data-text-size]) *) {
+      @slot;
+    }
+  }
+  @media (width >= 80rem) {
+    &:where([data-text-size="125"], [data-text-size="125"] *) {
+      @slot;
+    }
+  }
+  @media (width >= 96rem) {
+    &:where([data-text-size="150"], [data-text-size="150"] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant max-lg {
+  @media (width < 64rem) {
+    &:where(:root:not([data-text-size]), :root:not([data-text-size]) *) {
+      @slot;
+    }
+  }
+  @media (width < 80rem) {
+    &:where([data-text-size="125"], [data-text-size="125"] *) {
+      @slot;
+    }
+  }
+  @media (width < 96rem) {
+    &:where([data-text-size="150"], [data-text-size="150"] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant xl {
+  @media (width >= 80rem) {
+    &:where(:root:not([data-text-size]), :root:not([data-text-size]) *) {
+      @slot;
+    }
+  }
+  @media (width >= 100rem) {
+    &:where([data-text-size="125"], [data-text-size="125"] *) {
+      @slot;
+    }
+  }
+  @media (width >= 120rem) {
+    &:where([data-text-size="150"], [data-text-size="150"] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant max-xl {
+  @media (width < 80rem) {
+    &:where(:root:not([data-text-size]), :root:not([data-text-size]) *) {
+      @slot;
+    }
+  }
+  @media (width < 100rem) {
+    &:where([data-text-size="125"], [data-text-size="125"] *) {
+      @slot;
+    }
+  }
+  @media (width < 120rem) {
+    &:where([data-text-size="150"], [data-text-size="150"] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant 2xl {
+  @media (width >= 96rem) {
+    &:where(:root:not([data-text-size]), :root:not([data-text-size]) *) {
+      @slot;
+    }
+  }
+  @media (width >= 120rem) {
+    &:where([data-text-size="125"], [data-text-size="125"] *) {
+      @slot;
+    }
+  }
+  @media (width >= 144rem) {
+    &:where([data-text-size="150"], [data-text-size="150"] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant max-2xl {
+  @media (width < 96rem) {
+    &:where(:root:not([data-text-size]), :root:not([data-text-size]) *) {
+      @slot;
+    }
+  }
+  @media (width < 120rem) {
+    &:where([data-text-size="125"], [data-text-size="125"] *) {
+      @slot;
+    }
+  }
+  @media (width < 144rem) {
+    &:where([data-text-size="150"], [data-text-size="150"] *) {
+      @slot;
+    }
+  }
+}
+
 :root {
   --background: #0f172a;
   --foreground: #e2e8f0;
@@ -249,14 +432,13 @@ html:not(.high-contrast) [data-archive] {
   }
 }
 
-/* Sticky header (components/layout/header.tsx): only the main bar stays on screen. From md to lg
-   the utility strip (44px) scrolls away, unless focus is inside it; from lg it is merged into the
-   main bar. */
+/* Sticky header (components/layout/header.tsx): only the main bar stays on screen. The utility
+   strip (2.75rem: accessibility, language, search) scrolls away, unless focus is inside it. */
 :root {
   --header-offset: calc(3.75rem + 1px);
 }
-@media (min-width: 48rem) {
-  :root {
+:root {
+  @variant md {
     --header-offset: calc(4rem + 1px);
   }
 }
@@ -264,15 +446,10 @@ html {
   scroll-padding-top: calc(var(--header-offset) + 1rem);
 }
 [data-site-header] {
-  top: 0;
+  top: -2.75rem;
 }
-@media (min-width: 48rem) and (max-width: 63.999rem) {
-  [data-site-header] {
-    top: -2.75rem;
-  }
-  [data-site-header]:has([data-header-utility]:focus-within) {
-    top: 0;
-  }
+[data-site-header]:has([data-header-utility]:focus-within) {
+  top: 0;
 }
 
 /* Map markers: a transparent hit area around the visible dot */

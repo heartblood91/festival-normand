@@ -660,5 +660,38 @@
     "tooShort": "Saisissez au moins {count} caractères.",
     "found": "{count, plural, =0 {Aucun lieu trouvé. Vérifiez l'orthographe ou essayez un code postal.} one {# lieu trouvé : choisissez-le ci-dessous.} other {# lieux trouvés : choisissez le vôtre ci-dessous.}}",
     "results": "Lieux trouvés"
+  },
+  "a11yPanel": {
+    "button": "Accessibilité",
+    "title": "Accessibilité",
+    "intro": "Adaptez l'affichage du site à vos besoins. Chaque choix s'applique tout de suite et reste enregistré sur cet appareil.",
+    "textSize": {
+      "legend": "Taille du texte",
+      "hint": "Le texte grandit et la mise en page s'adapte : moins de colonnes, rien n'est coupé.",
+      "option": "{size} %",
+      "normal": "Taille habituelle",
+      "large": "Grand",
+      "larger": "Très grand",
+      "detected": "Votre appareil utilise un texte agrandi : nous avons choisi {size} % pour vous.",
+      "browser": "Votre navigateur affiche déjà le texte à environ {percent} % ; ces tailles s'y ajoutent."
+    },
+    "contrast": {
+      "legend": "Couleurs",
+      "default": "Couleurs d'origine",
+      "defaultDescription": "Fond bleu nuit et accents dorés : l'ambiance du festival.",
+      "high": "Contraste élevé",
+      "highDescription": "Fond noir, texte blanc, sans transparence : le texte se détache mieux.",
+      "detected": "Votre appareil demande plus de contraste : le contraste élevé est activé."
+    },
+    "reading": {
+      "legend": "Lecture",
+      "default": "Texte original",
+      "defaultDescription": "Les descriptions des événements telles que les organisateurs les ont écrites.",
+      "falc": "Facile à lire et à comprendre (FALC)",
+      "falcDescription": "Des phrases courtes et des mots simples pour décrire les événements. Quand un événement n'a pas encore cette version, le texte original s'affiche."
+    },
+    "close": "Fermer",
+    "reset": "Rétablir l'affichage d'origine",
+    "statement": "Déclaration d'accessibilité du site"
   }
 }

@@ -10,7 +10,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { NAV_ITEMS, CTA_HREF, SOCIAL_LINKS } from "@/lib/navigation"
 import { isNavActive } from "@/lib/utils/nav"
 import { LanternLogo } from "@/components/editorial/lantern-logo"
-import { ContrastToggle } from "@/components/layout/contrast-toggle"
+import { AccessibilityButton } from "@/components/a11y/accessibility-panel"
 import { LocaleSwitcher } from "@/components/layout/locale-switcher"
 
 type MobileNavProps = {
@@ -93,8 +93,8 @@ const MobileNav = ({ open, onOpenChange, pathname }: MobileNavProps) => {
 
         <div className="mt-auto flex flex-col gap-4 p-4">
           <div className="flex items-center gap-6">
-            <ContrastToggle />
-            <LocaleSwitcher />
+            <AccessibilityButton onBeforeOpen={() => onOpenChange(false)} />
+            <LocaleSwitcher compact />
           </div>
 
           <Link

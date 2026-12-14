@@ -14,10 +14,10 @@ export const popupHtml = (rawTitle: string, rawBody: string, href?: string) => {
   const body = escapeHtml(rawBody)
   const link = href
     ? `<a href="${href}" style="display:block;margin-top:6px;color:${amber};font-weight:600;text-decoration:none;">${body} →</a>`
-    : `<p style="margin:0;color:${bone};font-size:13px;">${body}</p>`
+    : `<p style="margin:0;color:${bone};font-size:0.8125rem;">${body}</p>`
   // Self-contained dark background to match the rest of the site;
   // globals.css forces .maplibregl-popup-content to bg-transparent.
-  return `<div style="background:${panel};border:1px solid ${panelBorder};padding:10px 12px;min-width:180px;font-family:Inter,sans-serif;color:${cream};"><p style="margin:0 0 4px;font-size:14px;font-weight:700;line-height:1.3;">${title}</p>${link}</div>`
+  return `<div style="background:${panel};border:1px solid ${panelBorder};padding:10px 12px;min-width:180px;font-family:Inter,sans-serif;color:${cream};"><p style="margin:0 0 4px;font-size:0.875rem;font-weight:700;line-height:1.3;">${title}</p>${link}</div>`
 }
 
 export const buildMarker = (

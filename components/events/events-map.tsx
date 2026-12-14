@@ -241,9 +241,9 @@ const EventsMap = ({
           .setLngLat(coords)
           .setHTML(
             `<div style="background:${panel};border:1px solid ${panelBorder};padding:14px 16px 8px;font-family:var(--font-sans),Inter,sans-serif;">
-              <h3 style="font-size:15px;font-weight:600;line-height:1.35;margin:0 24px 6px 0;color:${cream};">${escapeHtml(props.title)}</h3>
-              <p style="font-size:13px;line-height:1.5;margin:0;color:${bone};">${meta.map(escapeHtml).join(" · ")}</p>
-              <a href="/${locale}/evenement/${escapeHtml(props.slug)}" style="display:inline-flex;align-items:center;min-height:44px;font-size:15px;font-weight:600;color:${amber};text-underline-offset:4px;">${escapeHtml(t("events.viewEvent"))}</a>
+              <h3 style="font-size:0.9375rem;font-weight:600;line-height:1.35;margin:0 24px 6px 0;color:${cream};">${escapeHtml(props.title)}</h3>
+              <p style="font-size:0.8125rem;line-height:1.5;margin:0;color:${bone};">${meta.map(escapeHtml).join(" · ")}</p>
+              <a href="/${locale}/evenement/${escapeHtml(props.slug)}" style="display:inline-flex;align-items:center;min-height:44px;font-size:0.9375rem;font-weight:600;color:${amber};text-underline-offset:4px;">${escapeHtml(t("events.viewEvent"))}</a>
             </div>`
           )
           .addTo(map)

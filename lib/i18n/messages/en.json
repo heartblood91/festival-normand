@@ -660,5 +660,38 @@
     "tooShort": "Type at least {count} characters.",
     "found": "{count, plural, =0 {No place found. Check the spelling or try a postcode.} one {# place found: pick it below.} other {# places found: pick yours below.}}",
     "results": "Places found"
+  },
+  "a11yPanel": {
+    "button": "Accessibility",
+    "title": "Accessibility",
+    "intro": "Adapt the site's display to your needs. Each choice applies at once and is kept on this device.",
+    "textSize": {
+      "legend": "Text size",
+      "hint": "Text grows and the layout adapts: fewer columns, nothing is cut off.",
+      "option": "{size}%",
+      "normal": "Usual size",
+      "large": "Large",
+      "larger": "Very large",
+      "detected": "Your device uses larger text: we picked {size}% for you.",
+      "browser": "Your browser already shows text at about {percent}%; these sizes add to it."
+    },
+    "contrast": {
+      "legend": "Colours",
+      "default": "Original colours",
+      "defaultDescription": "Night blue background and gold accents: the festival mood.",
+      "high": "High contrast",
+      "highDescription": "Black background, white text, no transparency: text stands out better.",
+      "detected": "Your device asks for more contrast: high contrast is on."
+    },
+    "reading": {
+      "legend": "Reading",
+      "default": "Original text",
+      "defaultDescription": "Event descriptions as the organisers wrote them.",
+      "falc": "Easy to read (FALC, in French)",
+      "falcDescription": "Short sentences and simple words describe the events, in French only. When an event has no such version yet, the original text shows."
+    },
+    "close": "Close",
+    "reset": "Restore the original display",
+    "statement": "Accessibility statement"
   }
 }

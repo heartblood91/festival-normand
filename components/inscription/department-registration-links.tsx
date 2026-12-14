@@ -30,14 +30,16 @@ export const DepartmentRegistrationLinks = async () => {
 
       {allClosed ? (
         <Notice role="status" className="mt-6">
-          {t.rich("closedNotice", {
-            year: edition.year,
-            link: (chunks) => (
-              <Link href="/contact" className="text-primary underline underline-offset-4">
-                {chunks}
-              </Link>
-            ),
-          })}
+          <p>
+            {t.rich("closedNotice", {
+              year: edition.year,
+              link: (chunks) => (
+                <Link href="/contact" className="text-primary underline underline-offset-4">
+                  {chunks}
+                </Link>
+              ),
+            })}
+          </p>
         </Notice>
       ) : null}
 

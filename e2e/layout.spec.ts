@@ -21,7 +21,7 @@ test.describe("Global layout", () => {
 
   test("the language link keeps the page's filters", async ({ page }) => {
     await page.goto("/fr/evenements?dept=calvados")
-    const english = page.locator("[data-header-controls]").getByRole("link", { name: "English" })
+    const english = page.locator("[data-header-utility]").getByRole("link", { name: "English" })
     await expect(english).toHaveAttribute("hreflang", "en")
     await english.click()
     await page.waitForURL(/\/en\/evenements\?dept=calvados$/)
@@ -31,38 +31,45 @@ test.describe("Global layout", () => {
     await page.goto("/fr/evenements")
     await expect(page.getByRole("search")).toHaveCount(1)
     await page.goto("/fr/actualites")
-    await page.locator("header").getByRole("button", { name: "Rechercher un événement" }).click()
     await expect(page.locator("header").getByRole("search")).toBeVisible()
   })
 
-  test("from lg the header is a single 65px bar with compact controls", async ({ page }) => {
+  test("the utility strip holds accessibility, language and search", async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 })
     await page.goto("/fr/actualites")
-    const header = page.locator("[data-site-header]")
-    await expect(page.locator("[data-header-utility]")).toBeHidden()
-    expect((await header.boundingBox())!.height).toBeLessThanOrEqual(66)
-
-    const controls = page.locator("[data-header-controls]")
-    const contrast = controls.getByRole("button", { name: "Contraste" })
-    const toggle = controls.getByRole("button", { name: "Rechercher un événement" })
-    for (const control of [contrast, controls.getByRole("link", { name: "English" }), toggle]) {
-      const box = await control.boundingBox()
-      expect(box!.height).toBeGreaterThanOrEqual(44)
+    const strip = page.locator("[data-header-utility]")
+    const accessibility = strip.getByRole("button", { name: "Accessibilité" })
+    const english = strip.getByRole("link", { name: "English" })
+    for (const control of [accessibility, english]) {
+      await expect(control).toBeVisible()
+      expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44)
     }
-    await expect(contrast).toHaveAttribute("aria-pressed", "false")
+    await expect(accessibility).toHaveAttribute("aria-haspopup", "dialog")
 
-    await toggle.focus()
-    await page.keyboard.press("Enter")
-    await expect(toggle).toHaveAttribute("aria-expanded", "true")
-    await expect(page.getByRole("searchbox", { name: "Rechercher un événement" })).toBeFocused()
-    await page.keyboard.press("Escape")
-    await expect(toggle).toHaveAttribute("aria-expanded", "false")
-    await expect(toggle).toBeFocused()
-
-    await toggle.click()
-    await page.getByRole("searchbox", { name: "Rechercher un événement" }).fill("église")
+    await strip.getByRole("searchbox", { name: "Rechercher un événement" }).fill("église")
     await page.keyboard.press("Enter")
     await page.waitForURL(/\/fr\/evenements\?search=/)
+  })
+
+  test("phones keep the accessibility and language labels in view", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto("/fr/actualites")
+    const strip = page.locator("[data-header-utility]")
+    await expect(strip.getByRole("button", { name: "Accessibilité" })).toBeVisible()
+    await expect(strip.getByRole("link", { name: "English" })).toBeVisible()
+    // The menu has its own search field: the strip leaves it out.
+    await expect(strip.getByRole("search")).toBeHidden()
+    await expect(
+      page.locator("[data-header-bar]").getByRole("link", { name: /^Mon parcours/ })
+    ).toBeVisible()
+  })
+
+  test("the parcours link is labelled from tablets", async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 1180 })
+    await page.goto("/fr/actualites")
+    const link = page.locator("[data-header-bar]").getByRole("link", { name: /^Mon parcours/ })
+    await expect(link).toContainText("Mon parcours")
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   })
 
   test("the sticky header keeps 65px and never hides the focused element", async ({ page }) => {
@@ -71,13 +78,22 @@ test.describe("Global layout", () => {
     await page.mouse.wheel(0, 600)
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300)
     const header = page.locator("[data-site-header]")
-    const box = await header.boundingBox()
-    expect(box!.y).toBe(0)
-    expect(box!.height).toBeLessThanOrEqual(66)
+    // The utility strip slides above the viewport: only the main bar stays.
+    await expect.poll(async () => (await header.boundingBox())!.y).toBeLessThan(0)
+    const box = (await header.boundingBox())!
+    const visible = box.y + box.height
+    expect(visible).toBeLessThanOrEqual(66)
     const offset = await page.evaluate(() =>
       parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)
     )
-    expect(offset).toBeGreaterThanOrEqual(box!.height)
+    expect(offset).toBeGreaterThanOrEqual(visible)
+
+    // Tabbing back into the strip brings it into view.
+    await page
+      .locator("[data-header-utility]")
+      .getByRole("button", { name: "Accessibilité" })
+      .focus()
+    await expect.poll(async () => (await header.boundingBox())!.y).toBe(0)
   })
 
   test("header has CTA button", async ({ page }) => {
