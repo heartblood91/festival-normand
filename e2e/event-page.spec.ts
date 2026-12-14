@@ -3,6 +3,7 @@ import { hasDatabase } from "./helpers/db"
 import { pressUntilOn } from "./helpers/press"
 import { createEvent, deleteEvents } from "./helpers/event-fixture"
 import { mockPlaceSearch } from "./helpers/place-search"
+import { DEFAULT_EVENT_IMAGE } from "@/lib/events/default-image"
 
 const PHOTOS = [
   "/images/seed/chateau-falaise.jpg",
@@ -48,6 +49,46 @@ test.describe("Event page v2", () => {
       page.getByRole("region", { name: "Informations pratiques" }).locator("dt")
     ).toHaveText(["Quand", "Où", "Tarif", "Accessibilité"])
     await expect(essential(page, "Accessibilité")).toHaveText("Non renseignée")
+  })
+
+  test("a festival poster as cover yields to the real photos and stays out of the gallery", async ({
+    page,
+  }) => {
+    const title = `Affiche e2e ${Date.now()}`
+    const event = await create({ startInDays: 20, title, images: [DEFAULT_EVENT_IMAGE, ...PHOTOS] })
+    await page.goto(event.url)
+    const hero = page.locator("article figure").first().locator("img")
+    await expect(hero).toHaveAttribute("src", /chateau-falaise/)
+    await expect(page.getByTestId("event-illustration")).toHaveCount(0)
+    const gallery = page.getByRole("region", { name: "Galerie photos" })
+    await expect(gallery.getByRole("status")).toHaveText("Photo 2 sur 3")
+    await expect(gallery.locator("img[src*='4c704134']")).toHaveCount(0)
+
+    // The programme card makes the same choice.
+    await page.goto(`/fr/evenements?search=${encodeURIComponent(title)}`)
+    const card = page.locator(`a[href$="/evenement/${event.slug}"] img`)
+    await expect(card).toHaveAttribute("src", /chateau-falaise/)
+  })
+
+  test("without a photo of its own, the poster shows whole, small and decorative", async ({
+    page,
+  }) => {
+    const event = await create({ startInDays: 20 })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(event.url)
+    await expect(page.locator("article figure")).toHaveCount(0)
+    const illustration = page.getByTestId("event-illustration")
+    const poster = illustration.locator("img")
+    await expect(poster).toHaveAttribute("alt", "")
+    await expect(poster).toHaveCSS("object-fit", "contain")
+    expect((await illustration.boundingBox())!.height).toBeLessThanOrEqual(120)
+    await expect(page.getByRole("region", { name: "Galerie photos" })).toHaveCount(0)
+
+    // A short screen (landscape phone, 200 % zoom) goes straight to the title and the dates.
+    await page.setViewportSize({ width: 683, height: 384 })
+    await expect(illustration).toBeHidden()
+    const title = page.getByRole("heading", { level: 1 })
+    expect((await title.boundingBox())!.y).toBeLessThan(384)
   })
 
   test("at 1366×768 a two-line title and the whole essentials line fit above the fold", async ({
@@ -139,7 +180,9 @@ test.describe("Event page v2", () => {
     const gallery = page.getByRole("region", { name: "Galerie photos" })
     // Photo 1 is the hero: the gallery starts on photo 2.
     await expect(gallery.getByRole("status")).toHaveText("Photo 2 sur 3")
-    const open = gallery.getByRole("button", { name: /^Agrandir : / })
+    // Untitled photos all fall back to the event name: the position tells them apart.
+    const open = gallery.getByRole("button", { name: /^Agrandir la photo \d sur 3 : / })
+    await expect(open).toHaveAccessibleName(/^Agrandir la photo 2 sur 3 : /)
     await open.focus()
     await page.keyboard.press("Enter")
 
@@ -176,7 +219,7 @@ test.describe("Event page v2", () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto(event.url)
     const gallery = page.getByRole("region", { name: "Galerie photos" })
-    const stage = gallery.getByRole("button", { name: /^Agrandir : / })
+    const stage = gallery.getByRole("button", { name: /^Agrandir la photo \d sur 3 : / })
     await expect(gallery.getByRole("status")).toHaveText("Photo 2 sur 3")
     await expect(async () => {
       await stage.dispatchEvent("pointerdown", { pointerType: "touch", clientX: 300, clientY: 200 })

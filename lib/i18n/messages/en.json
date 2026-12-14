@@ -596,6 +596,7 @@
     "yearTitle": "{year} edition",
     "count": "{count, plural, one {# photo} other {# photos}}",
     "open": "Enlarge: {alt}",
+    "openNumbered": "Enlarge photo {index} of {total}: {alt}",
     "dialogLabel": "Enlarged photo",
     "close": "Close",
     "position": "Photo {index} of {total}",

@@ -205,7 +205,7 @@ const checkGallery = async (page: Page, event: { slug: string; total: number }) 
   await next.click()
   await expect(gallery.getByRole("status")).toHaveText(`Photo ${expected} of ${event.total}`)
   await expect(
-    gallery.getByRole("button", { name: `Photo ${expected} of ${event.total}` })
+    gallery.getByRole("button", { name: `Photo ${expected} of ${event.total}`, exact: true })
   ).toHaveAttribute("aria-current", "true")
   await expect(gallery.locator("text=/ sur /")).toHaveCount(0)
 }

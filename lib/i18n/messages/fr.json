@@ -596,6 +596,7 @@
     "yearTitle": "Édition {year}",
     "count": "{count, plural, one {# photo} other {# photos}}",
     "open": "Agrandir : {alt}",
+    "openNumbered": "Agrandir la photo {index} sur {total} : {alt}",
     "dialogLabel": "Photo agrandie",
     "close": "Fermer",
     "position": "Photo {index} sur {total}",

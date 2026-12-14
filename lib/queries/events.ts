@@ -1,3 +1,4 @@
+import { cache } from "react"
 import { cachedQuery } from "@/lib/cache"
 import { prisma } from "@/lib/prisma"
 import { publicEventWhere } from "@/lib/queries/visibility"
@@ -13,6 +14,7 @@ import {
 } from "@/lib/festival/programme-edition"
 import { themePin } from "@/lib/themes/marker"
 import { activeThemeWhere } from "@/lib/themes/active"
+import { genericCoverUrls } from "@/lib/events/generic-covers"
 import type { Locale } from "@/lib/i18n/config"
 import type { Department, Category, Prisma } from "@prisma/client"
 
@@ -65,6 +67,8 @@ export const EVENT_LIST_SELECT = {
   coverImage: true,
   coverImageAltFr: true,
   coverImageAltEn: true,
+  // Cards fall back on these when the cover is a festival poster.
+  images: true,
   accessible: true,
   latitude: true,
   longitude: true,
@@ -283,6 +287,21 @@ export const getNeighbourEvents = async (
   )()
 
 export type NeighbourEvent = Awaited<ReturnType<typeof getNeighbourEvents>>[number]
+
+/** Festival visuals among event covers; deduplicated per request, as every card asks. */
+export const getGenericCoverUrls = cache(async () =>
+  cachedQuery(
+    async () => {
+      const covers = await prisma.event.groupBy({
+        by: ["coverImage", "city"],
+        where: { published: true, coverImage: { not: null } },
+      })
+      return genericCoverUrls(covers)
+    },
+    ["generic-covers"],
+    { revalidate: 1800, tags: ["events"] }
+  )()
+)
 
 export const getEventBySlug = async (slug: string, locale: Locale = "fr") => {
   const { year } = await getCurrentEdition()

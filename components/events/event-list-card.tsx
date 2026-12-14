@@ -11,7 +11,7 @@ import { FavoriteButton } from "@/components/travel-book/favorite-button"
 import { isPassPatrimoineUrl } from "@/lib/pass-patrimoine/url"
 import { archivedEditionYear } from "@/lib/festival/programme-edition"
 import { getCurrentEdition } from "@/lib/queries/edition"
-import type { EventListItem } from "@/lib/queries/events"
+import { getGenericCoverUrls, type EventListItem } from "@/lib/queries/events"
 import { fallbackLang } from "@/lib/i18n/db"
 
 type EventListCardProps = {
@@ -41,6 +41,13 @@ const EventListCard = async ({
     ? formatFullDateRange(event.dateStart, event.dateEnd, locale)
     : formatEventDateRange(event.dateStart, event.dateEnd, locale)
   const time = formatTime(event.timeStart ?? undefined)
+  // Same choice as the event page: a photo of the place before any festival poster.
+  const generic = await getGenericCoverUrls()
+  const cover =
+    [event.coverImage, ...event.images].find((url) => url && !generic.includes(url)) ??
+    event.coverImage ??
+    DEFAULT_EVENT_IMAGE
+  const poster = generic.includes(cover)
 
   // The favourite button is a sibling of the link: a button inside a link is invalid.
   return (
@@ -51,7 +58,8 @@ const EventListCard = async ({
       >
         <div className="relative">
           <EventThumb
-            coverImage={event.coverImage ?? DEFAULT_EVENT_IMAGE}
+            coverImage={cover}
+            fit={poster ? "contain" : "cover"}
             category={event.category}
             title={event.title}
             seed={event.slug}
