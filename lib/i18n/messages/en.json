@@ -148,7 +148,7 @@
     "history": "History of the place",
     "free": "Free",
     "accessible": "Wheelchair accessible",
-    "nearbyFallback": "No events within 50 km of your location. Here are the closest events, around {distance} km away.",
+    "nearbyFallback": "No event within 50 km. Here are the nearest ones, about {distance} km away.",
     "nearbySameDay": "Same day, nearby",
     "nearbyClosest": "Closest sites",
     "nearbySameDayHint": "Open the same day, within {radius} km.",
@@ -192,7 +192,9 @@
     "mapVisitor": "Your location",
     "goFurther": "Go further",
     "historyHint": "Its history, builders and restorations: something to read before or after your visit.",
-    "viewEvent": "View event"
+    "viewEvent": "View event",
+    "distanceFromPlace": "The venue is {distance, number} km from {place} as the crow flies.",
+    "distanceUnderOneKmFromPlace": "The venue is less than a kilometre from {place}."
   },
   "filters": {
     "department": "Department",
@@ -207,15 +209,23 @@
     "grid": "Grid",
     "map": "Map",
     "nearby": "Near me",
-    "nearbyLabel": "Find events near me",
-    "geoNotSupported": "Geolocation is not supported by your browser.",
-    "geoDenied": "Geolocation was denied. Allow it in your browser settings and try again.",
-    "geoUnavailable": "Your location could not be determined (GPS or Wi-Fi unavailable). Please try again in a moment.",
-    "geoTimeout": "Locating took too long. Check your connection and try again.",
-    "geoError": "Unable to locate you. Please try again in a moment.",
-    "dismissError": "Dismiss error message",
+    "geoNotSupported": "Your browser cannot share your location.",
+    "geoDenied": "Location is blocked for this site. You can allow it in your browser settings.",
+    "geoUnavailable": "Your device could not give its location: location services are off, or neither GPS nor Wi-Fi is available.",
+    "geoTimeout": "Locating took too long.",
+    "geoError": "Unable to locate you.",
     "themes": "Themes",
-    "passPatrimoine": "Pass Patrimoine sites"
+    "passPatrimoine": "Pass Patrimoine sites",
+    "nearbyAround": "Around {place}",
+    "nearbyMyPosition": "Near my location",
+    "nearbyClear": "Stop sorting by distance",
+    "nearbyTitle": "Show the nearest events first",
+    "nearbyUseLocation": "Use my location",
+    "nearbyLocating": "Locating…",
+    "nearbyOr": "or",
+    "nearbyTown": "Town or postcode",
+    "nearbyFallbackHint": "Enter your town or postcode below instead.",
+    "refine": "Refine"
   },
   "categories": {
     "ILLUMINATIONS": "Light shows",
@@ -633,5 +643,15 @@
     "previous": "Previous page",
     "next": "Next page",
     "page": "Page {page}"
+  },
+  "placeSearch": {
+    "label": "Town, postcode or address",
+    "placeholder": "E.g. Bayeux or 14400",
+    "submit": "Search",
+    "searching": "Searching…",
+    "failed": "The place search is not responding. Try again in a moment.",
+    "tooShort": "Type at least {count} characters.",
+    "found": "{count, plural, =0 {No place found. Check the spelling or try a postcode.} one {# place found: pick it below.} other {# places found: pick yours below.}}",
+    "results": "Places found"
   }
 }

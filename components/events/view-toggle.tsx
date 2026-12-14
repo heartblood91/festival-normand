@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl"
 import { Grid3X3, Map } from "lucide-react"
 import { useRouter } from "@/lib/i18n/routing"
 import { cn } from "@/lib/utils"
-import { CHIP, CHIP_SELECTED } from "@/lib/ui/classes"
+import { CHIP_SELECTED, FILTER_CHIP } from "@/lib/ui/classes"
 
 const VIEWS = [
   { value: "grid", icon: Grid3X3 },
@@ -38,7 +38,7 @@ const ViewToggle = () => {
             key={value}
             type="button"
             onClick={() => toggleView(value)}
-            className={cn(CHIP, "min-h-11 font-sans", pressed && CHIP_SELECTED)}
+            className={cn(FILTER_CHIP, pressed && CHIP_SELECTED)}
             aria-pressed={pressed}
           >
             <Icon className="size-4" aria-hidden="true" />

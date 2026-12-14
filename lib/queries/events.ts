@@ -398,7 +398,7 @@ export const getFilterCounts = async (filters: EventFilters = {}) => {
       const deptValues = ["CALVADOS", "EURE", "MANCHE", "ORNE", "SEINE_MARITIME"]
       const catValues = ["ILLUMINATIONS", "EXPOSITIONS", "ANIMATIONS", "VISITES"]
 
-      const [deptCounts, catCounts, passCount] = await Promise.all([
+      const [deptCounts, catCounts, passCount, accessibleCount] = await Promise.all([
         Promise.all(
           deptValues.map(async (d) =>
             prisma.event.count({
@@ -419,6 +419,12 @@ export const getFilterCounts = async (filters: EventFilters = {}) => {
             passPatrimoineUrl: { not: null },
           },
         }),
+        prisma.event.count({
+          where: {
+            ...(await buildFilterWhere({ ...filters, accessible: false })),
+            accessible: true,
+          },
+        }),
       ])
 
       const departments: Record<string, number> = {}
@@ -430,7 +436,7 @@ export const getFilterCounts = async (filters: EventFilters = {}) => {
         categories[c] = catCounts[i]
       })
 
-      return { departments, categories, passPatrimoine: passCount }
+      return { departments, categories, passPatrimoine: passCount, accessible: accessibleCount }
     },
     ["filter-counts", cacheKey, String(year)],
     { revalidate: 300, tags: ["events"] }

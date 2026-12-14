@@ -6,6 +6,8 @@ import { ExternalLink, LoaderCircle, LocateFixed } from "lucide-react"
 import { BUTTON_QUIET, BUTTON_SECONDARY } from "@/lib/ui/classes"
 import { distanceKm } from "@/lib/geo/distance"
 import { errorKeyForCode, requestPositionWithRetry, type GeoErrorKey } from "@/lib/geo/position"
+import type { Place } from "@/lib/geo/place-search"
+import { PlaceSearch } from "@/components/geo/place-search"
 import { EventMapWrapper } from "@/components/event-detail/event-map-wrapper"
 import type { NeighbourEvent } from "@/lib/queries/events"
 
@@ -30,7 +32,13 @@ type GettingThereProps = {
 type LocateState =
   | { status: "idle" }
   | { status: "locating" }
-  | { status: "located"; position: { latitude: number; longitude: number }; distance: number }
+  | {
+      status: "located"
+      position: { latitude: number; longitude: number }
+      distance: number
+      /** Set when the visitor typed a town instead of sharing the device position. */
+      place?: string
+    }
   | { status: "error"; key: GeoErrorKey }
 
 /** Map, address, Itinéraire and "Me situer"; the position stays in memory, never stored. */
@@ -77,28 +85,49 @@ export const GettingThere = ({
     }
   }
 
+  // Fallback when the device cannot locate itself: distance from a town the visitor types.
+  const choosePlace = (place: Place) => {
+    if (!located) return
+    const position = { latitude: place.latitude, longitude: place.longitude }
+    setState({
+      status: "located",
+      position,
+      distance: distanceKm(position, { latitude, longitude }),
+      place: place.label,
+    })
+    locateRef.current?.focus()
+  }
+
   const hide = () => {
     setState({ status: "idle" })
     // The hide button disappears: keep the focus on the button that brings the position back.
     locateRef.current?.focus()
   }
 
+  const roundedDistance =
+    state.status !== "located"
+      ? 0
+      : state.distance < 10
+        ? Math.round(state.distance * 10) / 10
+        : Math.round(state.distance)
   const statusText =
     state.status === "idle"
       ? t("events.locateHint")
       : state.status === "locating"
         ? t("events.locating")
-        : state.status === "located"
-          ? state.distance < 1
-            ? t("events.distanceUnderOneKm")
-            : t("events.distanceFromYou", {
-                distance:
-                  state.distance < 10
-                    ? Math.round(state.distance * 10) / 10
-                    : Math.round(state.distance),
-              })
-          : ""
-  const errorText = state.status === "error" ? t(`filters.${state.key}`) : ""
+        : state.status !== "located"
+          ? ""
+          : state.place
+            ? state.distance < 1
+              ? t("events.distanceUnderOneKmFromPlace", { place: state.place })
+              : t("events.distanceFromPlace", { distance: roundedDistance, place: state.place })
+            : state.distance < 1
+              ? t("events.distanceUnderOneKm")
+              : t("events.distanceFromYou", { distance: roundedDistance })
+  const errorText =
+    state.status === "error"
+      ? `${t(`filters.${state.key}`)} ${t("filters.nearbyFallbackHint")}`
+      : ""
   const locating = state.status === "locating"
 
   return (
@@ -170,6 +199,13 @@ export const GettingThere = ({
             <p role="alert" className="text-ev-meta text-red-300 empty:hidden">
               {errorText}
             </p>
+            {state.status === "error" ? (
+              <PlaceSearch
+                onSelect={choosePlace}
+                label={t("filters.nearbyTown")}
+                className="mt-4"
+              />
+            ) : null}
           </>
         ) : null}
         {children}

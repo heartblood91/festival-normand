@@ -6,12 +6,14 @@ import { useTranslations } from "next-intl"
 import { ChevronDown, Accessibility, Ticket, SlidersHorizontal } from "lucide-react"
 import { useRouter } from "@/lib/i18n/routing"
 import { cn } from "@/lib/utils"
-import { BUTTON_QUIET, CHIP, CHIP_SELECTED, FIELD } from "@/lib/ui/classes"
+import { BUTTON_QUIET, CHIP_SELECTED, FIELD, FILTER_CHIP } from "@/lib/ui/classes"
 import type { FilterTheme } from "@/lib/queries/themes"
 
 type FilterCounts = {
   departments: Record<string, number>
   categories: Record<string, number>
+  /** Events marked accessible with the other filters applied. */
+  accessible?: number
 }
 
 /** One chip per night of the current edition, labels formatted server-side. */
@@ -48,6 +50,20 @@ type FilterBarProps = {
 }
 
 const LABEL_CLASS = "text-ed-bone text-ev-label font-sans font-medium"
+// Every control of the bar is 44px high, chips included, so the row reads as one line.
+const SELECT_CLASS = cn(FIELD, "min-h-11 appearance-none pr-10 md:text-ev-meta")
+
+type FilterGroupProps = { id: string; label: string; children: ReactNode }
+
+/** A visible label above a row of toggle buttons, named for screen readers too. */
+const FilterGroup = ({ id, label, children }: FilterGroupProps) => (
+  <div role="group" aria-labelledby={id} className="flex flex-col gap-1">
+    <span id={id} className={LABEL_CLASS}>
+      {label}
+    </span>
+    <div className="flex flex-wrap gap-2">{children}</div>
+  </div>
+)
 
 const FilterBar = ({
   nights,
@@ -73,6 +89,8 @@ const FilterBar = ({
   )
   // Never offer a filter that would empty the list.
   const showPassFilter = passCount !== undefined && (passCount > 0 || passOnly)
+  const accessibleCount = counts?.accessible
+  const showPmrFilter = accessibleCount === undefined || accessibleCount > 0 || pmrEnabled
 
   const updateUrl = (
     dept?: string,
@@ -198,9 +216,9 @@ const FilterBar = ({
 
   return (
     <div>
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
         {nights.length > 0 ? (
-          <div role="group" aria-label={t("filters.nights")} className="flex flex-wrap gap-2">
+          <FilterGroup id="filter-nights" label={t("filters.nights")}>
             {nights.map((option) => {
               const pressed = selectedDates.includes(option.value)
               return (
@@ -208,7 +226,7 @@ const FilterBar = ({
                   key={option.value}
                   type="button"
                   onClick={() => handleDateToggle(option.value)}
-                  className={cn(CHIP, "font-sans", pressed && CHIP_SELECTED)}
+                  className={cn(FILTER_CHIP, pressed && CHIP_SELECTED)}
                   aria-pressed={pressed}
                 >
                   {option.short}
@@ -216,7 +234,7 @@ const FilterBar = ({
                 </button>
               )
             })}
-          </div>
+          </FilterGroup>
         ) : null}
 
         <button
@@ -224,7 +242,7 @@ const FilterBar = ({
           aria-expanded={filtersOpen}
           aria-controls="programme-filters"
           onClick={() => setFiltersOpen((open) => !open)}
-          className={cn(CHIP, "font-sans lg:hidden")}
+          className={cn(FILTER_CHIP, "lg:hidden")}
         >
           <SlidersHorizontal className="size-4" aria-hidden="true" />
           {t("filters.toggle", { count: panelCount })}
@@ -233,7 +251,7 @@ const FilterBar = ({
         <div
           id="programme-filters"
           className={cn(
-            "flex basis-full flex-wrap items-end gap-3 lg:basis-auto",
+            "flex basis-full flex-wrap items-end gap-x-6 gap-y-4 lg:basis-auto",
             !filtersOpen && "max-lg:hidden"
           )}
         >
@@ -246,7 +264,7 @@ const FilterBar = ({
                 id="filter-dept"
                 value={selectedDept}
                 onChange={(event) => handleDeptChange(event.target.value)}
-                className={cn(FIELD, "min-h-11 appearance-none pr-10")}
+                className={SELECT_CLASS}
               >
                 <option value="">{t("filters.allDepartments")}</option>
                 {DEPARTMENT_OPTIONS.map((option) => {
@@ -278,7 +296,7 @@ const FilterBar = ({
                 id="filter-category"
                 value={selectedCategory}
                 onChange={(event) => handleCategoryChange(event.target.value)}
-                className={cn(FIELD, "min-h-11 appearance-none pr-10")}
+                className={SELECT_CLASS}
               >
                 <option value="">{t("filters.allCategories")}</option>
                 {CATEGORY_OPTIONS.map((option) => {
@@ -301,35 +319,39 @@ const FilterBar = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handlePmrToggle}
-            className={cn(CHIP, "min-h-11 font-sans", pmrEnabled && CHIP_SELECTED)}
-            aria-pressed={pmrEnabled}
-          >
-            <Accessibility className="size-4" aria-hidden="true" />
-            {t("filters.pmr")}
-          </button>
-
-          {showPassFilter && (
-            <button
-              type="button"
-              onClick={handlePassToggle}
-              className={cn(CHIP, "min-h-11 font-sans", passOnly && CHIP_SELECTED)}
-              aria-pressed={passOnly}
-            >
-              <Ticket className="size-4" aria-hidden="true" />
-              {t("filters.passPatrimoine")}
-              <span className="tabular-nums">({passCount})</span>
-            </button>
-          )}
+          {showPmrFilter || showPassFilter ? (
+            <FilterGroup id="filter-refine" label={t("filters.refine")}>
+              {showPmrFilter ? (
+                <button
+                  type="button"
+                  onClick={handlePmrToggle}
+                  className={cn(FILTER_CHIP, pmrEnabled && CHIP_SELECTED)}
+                  aria-pressed={pmrEnabled}
+                >
+                  <Accessibility className="size-4" aria-hidden="true" />
+                  {t("filters.pmr")}
+                  {accessibleCount !== undefined ? (
+                    <span className="tabular-nums">({accessibleCount})</span>
+                  ) : null}
+                </button>
+              ) : null}
+              {showPassFilter ? (
+                <button
+                  type="button"
+                  onClick={handlePassToggle}
+                  className={cn(FILTER_CHIP, passOnly && CHIP_SELECTED)}
+                  aria-pressed={passOnly}
+                >
+                  <Ticket className="size-4" aria-hidden="true" />
+                  {t("filters.passPatrimoine")}
+                  <span className="tabular-nums">({passCount})</span>
+                </button>
+              ) : null}
+            </FilterGroup>
+          ) : null}
 
           {themes.length > 0 && (
-            <div
-              role="group"
-              aria-label={t("filters.themes")}
-              className="flex flex-wrap items-center gap-2"
-            >
+            <FilterGroup id="filter-themes" label={t("filters.themes")}>
               {themes.map((theme) => {
                 const pressed = selectedTheme === theme.slug
                 return (
@@ -338,7 +360,7 @@ const FilterBar = ({
                     type="button"
                     onClick={() => handleThemeToggle(theme.slug)}
                     aria-pressed={pressed}
-                    className={cn(CHIP, "min-h-11 font-sans", pressed && CHIP_SELECTED)}
+                    className={cn(FILTER_CHIP, pressed && CHIP_SELECTED)}
                   >
                     <span
                       className="size-2.5 shrink-0 rounded-full"
@@ -350,7 +372,7 @@ const FilterBar = ({
                   </button>
                 )
               })}
-            </div>
+            </FilterGroup>
           )}
         </div>
       </div>

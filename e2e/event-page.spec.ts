@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test"
 import { hasDatabase } from "./helpers/db"
 import { pressUntilOn } from "./helpers/press"
 import { createEvent, deleteEvents } from "./helpers/event-fixture"
+import { mockPlaceSearch } from "./helpers/place-search"
 
 const PHOTOS = [
   "/images/seed/chateau-falaise.jpg",
@@ -203,8 +204,9 @@ test.describe("Event page v2", () => {
     await expect(status).toHaveText("Retiré de votre parcours.")
   })
 
-  test("explains a refused location", async ({ page }) => {
+  test("explains a refused location and offers a town instead", async ({ page }) => {
     const event = await create({ startInDays: 20 })
+    await mockPlaceSearch(page)
     // A stub, so the test does not depend on how the browser treats an ungranted permission.
     await page.addInitScript(() => {
       navigator.geolocation.getCurrentPosition = (_success, error) =>
@@ -215,9 +217,21 @@ test.describe("Event page v2", () => {
     const locate = section.getByRole("button", { name: "Me situer" })
     await locate.click()
     await expect(section.getByRole("alert")).toHaveText(
-      "Vous avez refusé la géolocalisation. Autorisez-la dans les paramètres de votre navigateur, puis réessayez."
+      "La localisation est refusée pour ce site. Vous pouvez l'autoriser dans les réglages du navigateur. Indiquez plutôt votre ville ou votre code postal ci-dessous."
     )
     await expect(locate).not.toHaveAttribute("aria-disabled", "true")
+
+    await section.getByLabel("Ville ou code postal").fill("Bayeux")
+    await section.getByRole("button", { name: "Chercher" }).click()
+    await section
+      .getByRole("list", { name: "Lieux trouvés" })
+      .getByRole("button", { name: /Bayeux/ })
+      .click()
+    // Caen to Bayeux: about 26 km as the crow flies.
+    await expect(section.getByRole("status")).toHaveText(
+      /^Le lieu est à 2\d km à vol d'oiseau de Bayeux\.$/
+    )
+    await expect(locate).toBeFocused()
   })
 
   test.describe("Me situer", () => {

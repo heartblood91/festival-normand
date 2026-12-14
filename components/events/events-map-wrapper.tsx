@@ -21,11 +21,12 @@ type EventsMapWrapperProps = ComponentProps<typeof EventsMap>
 const EventsMapWrapper = ({
   className = "border-primary/20 h-[500px] w-full border md:h-[650px]",
   ...props
-}: EventsMapWrapperProps) =>
+}: EventsMapWrapperProps) => (
   <div className={cn("overflow-hidden", className)}>
     <MapBoundary>
       <EventsMap {...props} className="size-full" />
     </MapBoundary>
   </div>
+)
 
 export { EventsMapWrapper }

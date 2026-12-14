@@ -148,7 +148,7 @@
     "history": "Histoire du lieu",
     "free": "Gratuit",
     "accessible": "Accessible PMR",
-    "nearbyFallback": "Aucun événement à moins de 50 km de votre position. Voici les événements les plus proches, à environ {distance} km.",
+    "nearbyFallback": "Aucun événement à moins de 50 km. Voici les plus proches, à environ {distance} km.",
     "nearbySameDay": "Le même jour, à proximité",
     "nearbyClosest": "Les sites les plus proches",
     "nearbySameDayHint": "Ouverts le même jour, à moins de {radius} km.",
@@ -192,7 +192,9 @@
     "mapVisitor": "Votre position",
     "goFurther": "Prolonger la visite",
     "historyHint": "Son histoire, ses bâtisseurs, ses restaurations : une lecture pour avant ou après la visite.",
-    "viewEvent": "Voir l'événement"
+    "viewEvent": "Voir l'événement",
+    "distanceFromPlace": "Le lieu est à {distance, number} km à vol d'oiseau de {place}.",
+    "distanceUnderOneKmFromPlace": "Le lieu est à moins d'un kilomètre de {place}."
   },
   "filters": {
     "department": "Département",
@@ -207,15 +209,23 @@
     "grid": "Grille",
     "map": "Carte",
     "nearby": "Près de moi",
-    "nearbyLabel": "Trouver les événements près de moi",
-    "geoNotSupported": "La géolocalisation n'est pas supportée par votre navigateur.",
-    "geoDenied": "Vous avez refusé la géolocalisation. Autorisez-la dans les paramètres de votre navigateur, puis réessayez.",
-    "geoUnavailable": "Votre position n'a pas pu être déterminée (GPS ou Wi-Fi indisponibles). Réessayez dans quelques instants.",
-    "geoTimeout": "La localisation a pris trop de temps. Vérifiez votre connexion et réessayez.",
-    "geoError": "Impossible de vous localiser. Réessayez dans quelques instants.",
-    "dismissError": "Fermer le message d'erreur",
+    "geoNotSupported": "Votre navigateur ne permet pas la localisation.",
+    "geoDenied": "La localisation est refusée pour ce site. Vous pouvez l'autoriser dans les réglages du navigateur.",
+    "geoUnavailable": "Votre appareil n'a pas pu donner sa position : localisation désactivée, ou ni GPS ni Wi-Fi disponible.",
+    "geoTimeout": "La localisation a pris trop de temps.",
+    "geoError": "Impossible de vous localiser.",
     "themes": "Thématiques",
-    "passPatrimoine": "Sites du Pass Patrimoine"
+    "passPatrimoine": "Sites du Pass Patrimoine",
+    "nearbyAround": "Autour de {place}",
+    "nearbyMyPosition": "Près de ma position",
+    "nearbyClear": "Ne plus trier par distance",
+    "nearbyTitle": "Voir d'abord les événements les plus proches",
+    "nearbyUseLocation": "Utiliser ma position",
+    "nearbyLocating": "Localisation en cours…",
+    "nearbyOr": "ou",
+    "nearbyTown": "Ville ou code postal",
+    "nearbyFallbackHint": "Indiquez plutôt votre ville ou votre code postal ci-dessous.",
+    "refine": "Affiner"
   },
   "categories": {
     "ILLUMINATIONS": "Illuminations",
@@ -633,5 +643,15 @@
     "previous": "Page précédente",
     "next": "Page suivante",
     "page": "Page {page}"
+  },
+  "placeSearch": {
+    "label": "Ville, code postal ou adresse",
+    "placeholder": "Ex. : Bayeux ou 14400",
+    "submit": "Chercher",
+    "searching": "Recherche en cours…",
+    "failed": "La recherche de lieux ne répond pas. Réessayez dans un instant.",
+    "tooShort": "Saisissez au moins {count} caractères.",
+    "found": "{count, plural, =0 {Aucun lieu trouvé. Vérifiez l'orthographe ou essayez un code postal.} one {# lieu trouvé : choisissez-le ci-dessous.} other {# lieux trouvés : choisissez le vôtre ci-dessous.}}",
+    "results": "Lieux trouvés"
   }
 }

@@ -67,7 +67,6 @@ const EventsMap = ({
   const initMap = useCallback(() => {
     if (!mapContainer.current || mapRef.current) return
 
-
     const map = new maplibregl.Map({
       container: mapContainer.current,
       style: MAP_STYLE,
