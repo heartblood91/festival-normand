@@ -7,6 +7,7 @@ import { searchEventIds } from "@/lib/search"
 import { isInNormandyBounds, normandyBoundsWhere } from "@/lib/geo/normandy"
 import { getCurrentEdition } from "@/lib/queries/edition"
 import { parseNightCodes } from "@/lib/festival/edition"
+import { overlapsAnyDay } from "@/lib/festival/night-filter"
 import {
   editionYearWhere,
   programmeEditionWhere,
@@ -15,6 +16,7 @@ import {
 import { themePin } from "@/lib/themes/marker"
 import { activeThemeWhere } from "@/lib/themes/active"
 import { genericCoverUrls } from "@/lib/events/generic-covers"
+import { uniqueCities } from "@/lib/text/city-suggestions"
 import type { Locale } from "@/lib/i18n/config"
 import type { Department, Category, Prisma } from "@prisma/client"
 
@@ -75,18 +77,6 @@ export const EVENT_LIST_SELECT = {
   fundraisingUrl: true,
   passPatrimoineUrl: true,
 } as const
-
-/** Events overlapping at least one of the given local calendar days. */
-const overlapsAnyDay = (days: string[]): Prisma.EventWhereInput => ({
-  OR: days.map((day) => {
-    const dayStart = new Date(`${day}T00:00:00`)
-    const dayEnd = new Date(`${day}T23:59:59`)
-    return {
-      dateStart: { lte: dayEnd },
-      OR: [{ dateEnd: { gte: dayStart } }, { dateEnd: null, dateStart: { gte: dayStart } }],
-    }
-  }),
-})
 
 const buildFilterWhere = async (
   filters: EventFilters,
@@ -406,6 +396,28 @@ export const countEditionEvents = async (edition: ProgrammeEdition) => {
   return cachedQuery(
     async () => prisma.event.count({ where: await buildFilterWhere({ edition }) }),
     ["edition-events-count", edition, String(year)],
+    { revalidate: 300, tags: ["events"] }
+  )()
+}
+
+/**
+ * Towns offered while typing a search: only those of the programme being browsed (its
+ * edition and filters), one spelling per town, so a suggestion never leads to no result.
+ */
+export const getProgrammeCities = async (filters: EventFilters = {}) => {
+  const scope = { ...filters, search: undefined, page: undefined, lat: undefined, lng: undefined }
+  const { year } = await getCurrentEdition()
+
+  return cachedQuery(
+    async () => {
+      const rows = await prisma.event.groupBy({
+        by: ["city"],
+        where: await buildFilterWhere(scope),
+        _count: { _all: true },
+      })
+      return uniqueCities(rows.map((row) => ({ city: row.city, count: row._count._all })))
+    },
+    ["programme-cities", "v1", JSON.stringify(scope), String(year)],
     { revalidate: 300, tags: ["events"] }
   )()
 }

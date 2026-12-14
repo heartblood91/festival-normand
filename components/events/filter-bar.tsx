@@ -1,11 +1,19 @@
 "use client"
 
 import { useState, type ReactNode } from "react"
-import { useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { ChevronDown, Accessibility, Ticket, SlidersHorizontal } from "lucide-react"
-import { useRouter } from "@/lib/i18n/routing"
 import { cn } from "@/lib/utils"
+import {
+  readNearby,
+  readProgrammeFilters,
+  readProgrammeSearch,
+  toggleNight,
+  withoutProgrammeFilters,
+  withProgrammeFilters,
+  type ProgrammeFilters,
+} from "@/lib/festival/programme-url"
+import { useProgrammeUrl } from "@/components/events/use-programme-url"
 import { BUTTON_QUIET, CHIP_SELECTED, FIELD, FILTER_CHIP } from "@/lib/ui/classes"
 import type { FilterTheme } from "@/lib/queries/themes"
 
@@ -19,8 +27,10 @@ type FilterCounts = {
 /** One chip per night of the current edition, labels formatted server-side. */
 export type NightOption = {
   value: string
-  short: string
-  long: string
+  /** « Ven 21 mai »: the visible text is the whole accessible name. */
+  label: string
+  /** No published event that night yet. */
+  upcoming?: boolean
 }
 
 const CATEGORY_OPTIONS = [
@@ -73,145 +83,47 @@ const FilterBar = ({
   passCount,
   actions,
 }: FilterBarProps) => {
-  const router = useRouter()
   const t = useTranslations()
-  const searchParams = useSearchParams()
+  const { params, navigate } = useProgrammeUrl()
+  // Only the folding panel is local state: every filter is read from the URL.
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const [selectedDept, setSelectedDept] = useState(searchParams.get("dept") ?? "")
-  const [selectedCategory, setSelectedCategory] = useState(searchParams.get("category") ?? "")
-  const [selectedDates, setSelectedDates] = useState<string[]>(
-    (searchParams.get("date") ?? "").split(",").filter(Boolean)
-  )
-  const [pmrEnabled, setPmrEnabled] = useState(searchParams.get("accessible") === "true")
-  const [selectedTheme, setSelectedTheme] = useState(searchParams.get("theme") ?? "")
-  const [passOnly, setPassOnly] = useState(
-    passCount !== undefined && searchParams.get("pass") === "true"
-  )
+  const filters = readProgrammeFilters(params)
+  const search = readProgrammeSearch(params)
+  const nearby = readNearby(params)
+  const passOnly = passCount !== undefined && filters.pass
   // Never offer a filter that would empty the list.
   const showPassFilter = passCount !== undefined && (passCount > 0 || passOnly)
   const accessibleCount = counts?.accessible
-  const showPmrFilter = accessibleCount === undefined || accessibleCount > 0 || pmrEnabled
+  const showPmrFilter = accessibleCount === undefined || accessibleCount > 0 || filters.accessible
 
-  const updateUrl = (
-    dept?: string,
-    category?: string,
-    dates?: string[],
-    pmr?: boolean,
-    theme = selectedTheme
-  ) => {
-    const params = new URLSearchParams(searchParams.toString())
+  const update = (patch: Partial<ProgrammeFilters>) => navigate(withProgrammeFilters(params, patch))
 
-    if (dept) {
-      params.set("dept", dept)
-    } else {
-      params.delete("dept")
-    }
+  const handleDateToggle = (value: string) =>
+    update({
+      dates: toggleNight(
+        filters.dates,
+        value,
+        nights.map((night) => night.value)
+      ),
+    })
 
-    if (category) {
-      params.set("category", category)
-    } else {
-      params.delete("category")
-    }
+  const activeTheme = themes.find((theme) => theme.slug === filters.theme)
 
-    if (dates && dates.length > 0) {
-      params.set("date", dates.join(","))
-    } else {
-      params.delete("date")
-    }
-
-    if (pmr) {
-      params.set("accessible", "true")
-    } else {
-      params.delete("accessible")
-    }
-
-    if (theme) {
-      params.set("theme", theme)
-    } else {
-      params.delete("theme")
-    }
-
-    params.delete("page")
-
-    const qs = params.toString()
-    router.push(`/evenements${qs ? `?${qs}` : ""}`)
-  }
-
-  const handleDeptChange = (value: string) => {
-    setSelectedDept(value)
-    updateUrl(value, selectedCategory, selectedDates, pmrEnabled)
-  }
-
-  const handleCategoryChange = (value: string) => {
-    setSelectedCategory(value)
-    updateUrl(selectedDept, value, selectedDates, pmrEnabled)
-  }
-
-  // Several nights can be combined; the URL keeps them in night order.
-  const handleDateToggle = (value: string) => {
-    const toggled = selectedDates.includes(value)
-      ? selectedDates.filter((d) => d !== value)
-      : [...selectedDates, value]
-    const newDates = nights.map((night) => night.value).filter((code) => toggled.includes(code))
-    setSelectedDates(newDates)
-    updateUrl(selectedDept, selectedCategory, newDates, pmrEnabled)
-  }
-
-  const handlePmrToggle = () => {
-    const newPmr = !pmrEnabled
-    setPmrEnabled(newPmr)
-    updateUrl(selectedDept, selectedCategory, selectedDates, newPmr)
-  }
-
-  const handleThemeToggle = (slug: string) => {
-    const newTheme = selectedTheme === slug ? "" : slug
-    setSelectedTheme(newTheme)
-    updateUrl(selectedDept, selectedCategory, selectedDates, pmrEnabled, newTheme)
-  }
-
-  const handlePassToggle = () => {
-    const params = new URLSearchParams(searchParams.toString())
-    if (passOnly) {
-      params.delete("pass")
-    } else {
-      params.set("pass", "true")
-    }
-    params.delete("page")
-    setPassOnly(!passOnly)
-    router.push(`/evenements?${params}`)
-  }
-
-  const clearAll = () => {
-    const params = new URLSearchParams()
-    // Clearing filters keeps the search and the edition being browsed.
-    for (const key of ["search", "edition"]) {
-      const value = searchParams.get(key)
-      if (value) params.set(key, value)
-    }
-    const qs = params.toString()
-    router.push(`/evenements${qs ? `?${qs}` : ""}`)
-    setSelectedDept("")
-    setSelectedCategory("")
-    setSelectedDates([])
-    setPmrEnabled(false)
-    setSelectedTheme("")
-    setPassOnly(false)
-  }
-
-  const activeTheme = themes.find((theme) => theme.slug === selectedTheme)
-
-  const hasActiveFilters =
-    selectedDept ||
-    selectedCategory ||
-    selectedDates.length > 0 ||
-    pmrEnabled ||
+  const hasActiveFilters = Boolean(
+    filters.dept ||
+    filters.category ||
+    filters.dates.length > 0 ||
+    filters.accessible ||
     activeTheme ||
     passOnly
+  )
+  // The clear button says exactly what it clears; the search alone has its own button.
+  const clearScope = hasActiveFilters ? (search ? "both" : "filters") : null
 
   // Filters folded behind the « Filtres » button below lg.
   const panelCount =
-    [selectedDept, selectedCategory, activeTheme].filter(Boolean).length +
-    (pmrEnabled ? 1 : 0) +
+    [filters.dept, filters.category, activeTheme].filter(Boolean).length +
+    (filters.accessible ? 1 : 0) +
     (passOnly ? 1 : 0)
 
   return (
@@ -220,7 +132,7 @@ const FilterBar = ({
         {nights.length > 0 ? (
           <FilterGroup id="filter-nights" label={t("filters.nights")}>
             {nights.map((option) => {
-              const pressed = selectedDates.includes(option.value)
+              const pressed = filters.dates.includes(option.value)
               return (
                 <button
                   key={option.value}
@@ -229,8 +141,10 @@ const FilterBar = ({
                   className={cn(FILTER_CHIP, pressed && CHIP_SELECTED)}
                   aria-pressed={pressed}
                 >
-                  {option.short}
-                  <span className="sr-only">, {option.long}</span>
+                  {option.label}
+                  {option.upcoming ? (
+                    <span className="text-ed-mute">· {t("filters.nightUpcoming")}</span>
+                  ) : null}
                 </button>
               )
             })}
@@ -262,8 +176,8 @@ const FilterBar = ({
             <div className="relative">
               <select
                 id="filter-dept"
-                value={selectedDept}
-                onChange={(event) => handleDeptChange(event.target.value)}
+                value={filters.dept}
+                onChange={(event) => update({ dept: event.target.value })}
                 className={SELECT_CLASS}
               >
                 <option value="">{t("filters.allDepartments")}</option>
@@ -273,7 +187,7 @@ const FilterBar = ({
                     <option
                       key={option.value}
                       value={option.value}
-                      disabled={count === 0 && selectedDept !== option.value}
+                      disabled={count === 0 && filters.dept !== option.value}
                     >
                       {t(`departments.${option.labelKey}`)} ({count})
                     </option>
@@ -294,8 +208,8 @@ const FilterBar = ({
             <div className="relative">
               <select
                 id="filter-category"
-                value={selectedCategory}
-                onChange={(event) => handleCategoryChange(event.target.value)}
+                value={filters.category}
+                onChange={(event) => update({ category: event.target.value })}
                 className={SELECT_CLASS}
               >
                 <option value="">{t("filters.allCategories")}</option>
@@ -305,7 +219,7 @@ const FilterBar = ({
                     <option
                       key={option.value}
                       value={option.value}
-                      disabled={count === 0 && selectedCategory !== option.value}
+                      disabled={count === 0 && filters.category !== option.value}
                     >
                       {t(`categories.${option.labelKey}`)} ({count})
                     </option>
@@ -324,9 +238,9 @@ const FilterBar = ({
               {showPmrFilter ? (
                 <button
                   type="button"
-                  onClick={handlePmrToggle}
-                  className={cn(FILTER_CHIP, pmrEnabled && CHIP_SELECTED)}
-                  aria-pressed={pmrEnabled}
+                  onClick={() => update({ accessible: !filters.accessible })}
+                  className={cn(FILTER_CHIP, filters.accessible && CHIP_SELECTED)}
+                  aria-pressed={filters.accessible}
                 >
                   <Accessibility className="size-4" aria-hidden="true" />
                   {t("filters.pmr")}
@@ -338,7 +252,7 @@ const FilterBar = ({
               {showPassFilter ? (
                 <button
                   type="button"
-                  onClick={handlePassToggle}
+                  onClick={() => update({ pass: !passOnly })}
                   className={cn(FILTER_CHIP, passOnly && CHIP_SELECTED)}
                   aria-pressed={passOnly}
                 >
@@ -353,12 +267,12 @@ const FilterBar = ({
           {themes.length > 0 && (
             <FilterGroup id="filter-themes" label={t("filters.themes")}>
               {themes.map((theme) => {
-                const pressed = selectedTheme === theme.slug
+                const pressed = filters.theme === theme.slug
                 return (
                   <button
                     key={theme.slug}
                     type="button"
-                    onClick={() => handleThemeToggle(theme.slug)}
+                    onClick={() => update({ theme: pressed ? "" : theme.slug })}
                     aria-pressed={pressed}
                     className={cn(FILTER_CHIP, pressed && CHIP_SELECTED)}
                   >
@@ -381,14 +295,31 @@ const FilterBar = ({
         <div className="flex items-center gap-x-6">
           <p aria-live="polite" aria-atomic="true" className="text-ev-meta text-ed-bone font-sans">
             {t("filters.eventCount", { count: total })}
+            {nearby.active ? (
+              <span className="text-ed-mute">
+                {", "}
+                {nearby.place
+                  ? t("filters.sortedNearPlace", { place: nearby.place })
+                  : t("filters.sortedNearMe")}
+              </span>
+            ) : null}
           </p>
-          {hasActiveFilters ? (
-            <button type="button" onClick={clearAll} className={BUTTON_QUIET}>
-              {t("filters.clearAll")}
+          {clearScope ? (
+            <button
+              type="button"
+              onClick={() => navigate(withoutProgrammeFilters(params))}
+              className={BUTTON_QUIET}
+            >
+              {t("filters.clear", { scope: clearScope })}
             </button>
           ) : null}
         </div>
-        {actions ? <div className="flex items-center gap-3">{actions}</div> : null}
+        {/* Sort and view: apart from the filters, the nearby panel anchors here on phones. */}
+        {actions ? (
+          <div className="relative flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
+            {actions}
+          </div>
+        ) : null}
       </div>
     </div>
   )

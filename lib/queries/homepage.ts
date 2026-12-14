@@ -4,6 +4,7 @@ import { publicEventWhere } from "@/lib/queries/visibility"
 import { localizeEntity } from "@/lib/i18n/db"
 import { EVENT_LIST_SELECT } from "@/lib/queries/events"
 import { editionYearRange, type Edition } from "@/lib/festival/edition"
+import { overlapsAnyDay } from "@/lib/festival/night-filter"
 import type { Locale } from "@/lib/i18n/config"
 
 // Home sections only show the current edition: last year's picks must not
@@ -36,12 +37,6 @@ export const getFeaturedEvents = async (locale: Locale = "fr", edition?: Edition
 export const getHomeStats = async (edition: Edition) => {
   return cachedQuery(
     async () => {
-      const nightRanges = edition.nights.map((n) => {
-        const start = new Date(`${n.date}T00:00:00`)
-        const end = new Date(start.getTime() + 24 * 60 * 60 * 1000)
-        return { code: n.code, start, end }
-      })
-
       const visible = { ...(await publicEventWhere()), dateStart: editionYearRange(edition) }
       const [total, grouped, ...nightCounts] = await Promise.all([
         prisma.event.count({ where: visible }),
@@ -50,23 +45,22 @@ export const getHomeStats = async (edition: Edition) => {
           where: visible,
           _count: { _all: true },
         }),
-        ...nightRanges.map((r) =>
-          prisma.event.count({
-            where: { ...visible, dateStart: { gte: r.start, lt: r.end } },
-          })
+        // Same rule as the programme's night filter: an event open that night counts.
+        ...edition.nights.map((night) =>
+          prisma.event.count({ where: { AND: [visible, overlapsAnyDay([night.date])] } })
         ),
       ])
 
       const byDepartment: Record<string, number> = {}
       for (const row of grouped) byDepartment[row.department] = row._count._all
       const byNight: Record<string, number> = {}
-      nightRanges.forEach((r, i) => {
-        byNight[r.code] = nightCounts[i]
+      edition.nights.forEach((night, i) => {
+        byNight[night.code] = nightCounts[i]
       })
 
       return { totalPlaces: total, byDepartment, byNight }
     },
-    ["home-stats", "v3", edition.nights.map((night) => night.date).join(",")],
+    ["home-stats", "v4", edition.nights.map((night) => night.date).join(",")],
     { revalidate: 300, tags: ["events"] }
   )()
 }
@@ -122,22 +116,6 @@ export const getPartners = async (locale: Locale = "fr") => {
     },
     ["partners", locale, "v2"],
     { revalidate: 300, tags: ["partners"] }
-  )()
-}
-
-export const getEventCities = async () => {
-  return cachedQuery(
-    async () => {
-      const events = await prisma.event.findMany({
-        where: await publicEventWhere(),
-        select: { city: true },
-        distinct: ["city"],
-        orderBy: { city: "asc" },
-      })
-      return events.map((e) => e.city)
-    },
-    ["event-cities"],
-    { revalidate: 3600, tags: ["events"] }
   )()
 }
 

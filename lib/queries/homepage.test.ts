@@ -9,12 +9,9 @@ vi.mock("@/lib/prisma", () => ({
   prisma: prismaMock,
 }))
 
-import {
-  getFeaturedEvents,
-  getLatestNews,
-  getPartners,
-  getEventCities,
-} from "@/lib/queries/homepage"
+import { getFeaturedEvents, getLatestNews, getPartners, getHomeStats } from "@/lib/queries/homepage"
+import { buildEdition, DEFAULT_EDITION_SETTINGS } from "@/lib/festival/edition"
+import { overlapsAnyDay } from "@/lib/festival/night-filter"
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -149,27 +146,34 @@ describe("getPartners", () => {
   })
 })
 
-describe("getEventCities", () => {
-  it("returns distinct city names from published events", async () => {
-    const mockCities = [{ city: "Caen" }, { city: "Rouen" }, { city: "Bayeux" }]
-    prismaMock.event.findMany.mockResolvedValue(mockCities)
+describe("getHomeStats", () => {
+  it("counts a night with the programme's rule: every event open that night", async () => {
+    const edition = buildEdition(DEFAULT_EDITION_SETTINGS)
+    prismaMock.event.count.mockResolvedValue(0)
 
-    const result = await getEventCities()
+    await getHomeStats(edition)
 
-    expect(result).toEqual(["Caen", "Rouen", "Bayeux"])
-    expect(prismaMock.event.findMany).toHaveBeenCalledWith({
-      where: { published: true },
-      select: { city: true },
-      distinct: ["city"],
-      orderBy: { city: "asc" },
-    })
+    // Not only the events starting that night: the night filter's overlap clause.
+    for (const night of edition.nights) {
+      expect(prismaMock.event.count).toHaveBeenCalledWith({
+        where: {
+          AND: [expect.objectContaining({ published: true }), overlapsAnyDay([night.date])],
+        },
+      })
+    }
   })
 
-  it("returns empty array when no events", async () => {
-    prismaMock.event.findMany.mockResolvedValue([])
+  it("returns one count per night code", async () => {
+    const edition = buildEdition(DEFAULT_EDITION_SETTINGS)
+    prismaMock.event.count
+      .mockResolvedValueOnce(8)
+      .mockResolvedValueOnce(3)
+      .mockResolvedValueOnce(5)
+      .mockResolvedValueOnce(0)
 
-    const result = await getEventCities()
+    const stats = await getHomeStats(edition)
 
-    expect(result).toEqual([])
+    expect(stats.totalPlaces).toBe(8)
+    expect(stats.byNight).toEqual({ "21": 3, "22": 5, "23": 0 })
   })
 })

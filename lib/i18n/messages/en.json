@@ -93,7 +93,7 @@
     "pauseCarousel": "Pause auto-scroll",
     "playCarousel": "Resume auto-scroll",
     "mapDescription": "Map of the festival events in Normandy.",
-    "mapSrOnly": "The same events are available as a grid: \"Grid\" button, above the map.",
+    "mapSrOnly": "The same events are available as a list: \"List\" button, above the map.",
     "mapUnavailable": "The map cannot be shown right now. Addresses are still given on each page.",
     "noGpsEvents": "None of these events has a map position.",
     "breadcrumb": "Breadcrumb",
@@ -113,7 +113,8 @@
   },
   "search": {
     "submit": "Search",
-    "ariaLabel": "Search for an event"
+    "ariaLabel": "Search for an event",
+    "clear": "Clear search"
   },
   "featured": {
     "title": "Featured events",
@@ -192,11 +193,22 @@
     "goFurther": "Go further",
     "historyHint": "Its history, builders and restorations: something to read before or after your visit.",
     "viewEvent": "View event",
+    "mapLoading": "Loading the map…",
+    "mapShowList": "Show the programme as a list",
+    "mapVisible": "{count, plural, =0 {No event in this part of the map} one {# event visible on the map} other {# events visible on the map}}",
+    "mapVisibleHint": "Zoom out or move the map to find events.",
+    "mapShowOn": "Show on the map",
+    "mapShowOnNamed": "Show on the map: {title}",
+    "mapShowAll": "{count, plural, one {Show the event on the map again} other {Show all # events on the map}}",
+    "mapUnplaced": "{count, plural, one {# event without a position is not on the map.} other {# events without a position are not on the map.}}",
     "distanceFromPlace": "The venue is {distance, number} km from {place} as the crow flies.",
     "distanceUnderOneKmFromPlace": "The venue is less than a kilometre from {place}.",
     "archiveNotice": "You are browsing earlier editions, for inspiration: these events are over and cannot be added to your itinerary.",
     "archiveCurrentLink": "See the {year} programme",
-    "archiveActions": "Event from the {year} edition, now over: it cannot be added to your itinerary."
+    "archiveActions": "Event from the {year} edition, now over: it cannot be added to your itinerary.",
+    "nightUpcomingTitle": "Programme coming soon: {nights}",
+    "nightUpcomingHint": "{count, plural, one {The venues for that night are not published yet. Check back soon, or browse the other nights.} other {The venues for those nights are not published yet. Check back soon, or browse the other nights.}}",
+    "otherNights": "Other festival nights"
   },
   "filters": {
     "department": "Department",
@@ -206,9 +218,9 @@
     "nights": "Festival nights",
     "toggle": "{count, plural, =0 {Filters} other {Filters (#)}}",
     "pmr": "Wheelchair accessible",
-    "clearAll": "Clear all",
+    "clear": "{scope, select, filters {Clear filters} other {Clear search and filters}}",
     "eventCount": "{count, plural, one {# event} other {# events}}",
-    "grid": "Grid",
+    "grid": "List",
     "map": "Map",
     "nearby": "Near me",
     "geoNotSupported": "Your browser cannot share your location.",
@@ -227,7 +239,13 @@
     "nearbyOr": "or",
     "nearbyTown": "Town or postcode",
     "nearbyFallbackHint": "Enter your town or postcode below instead.",
-    "refine": "Refine"
+    "refine": "Refine",
+    "nightUpcoming": "coming soon",
+    "nearbyActive": "Programme sorted by distance",
+    "nearbyClose": "Close",
+    "sortedNearPlace": "nearest to {place} first",
+    "sortedNearMe": "nearest to your location first",
+    "view": "View"
   },
   "categories": {
     "ILLUMINATIONS": "Light shows",

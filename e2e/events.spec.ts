@@ -81,36 +81,113 @@ test.describe("Events list page", () => {
   test("several nights can be selected together", async ({ page }) => {
     await page.goto("/evenements")
     // Night chips come from the current edition; pick the first and the last.
-    // "Ven 21, vendredi 21 mai" (long date for screen readers): theme chips carry a count instead.
-    const nightChips = page.locator("button[aria-pressed]").filter({ hasText: /^\S+ \d{1,2},/ })
+    const nightChips = page.getByRole("group", { name: "Soirs du festival" }).getByRole("button")
     const count = await nightChips.count()
     expect(count).toBeGreaterThanOrEqual(2)
-    const shortDate = async (chip: typeof nightChips) => (await chip.textContent())!.split(",")[0]
-    const first = await shortDate(nightChips.first())
-    const last = await shortDate(nightChips.last())
+    const first = nightChips.first()
+    const last = nightChips.last()
 
-    await nightChips.first().click()
+    await first.click()
     await page.waitForURL(/date=\d{2}$/)
-    await page.locator("button[aria-pressed]").filter({ hasText: last }).click()
+    await last.click()
     await page.waitForURL(/date=\d{2}(%2C|,)\d{2}/)
 
-    await expect(page.locator("button[aria-pressed]").filter({ hasText: first })).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    )
-    await expect(page.locator("button[aria-pressed]").filter({ hasText: last })).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    )
+    await expect(first).toHaveAttribute("aria-pressed", "true")
+    await expect(last).toHaveAttribute("aria-pressed", "true")
   })
 
-  test("active filters can be cleared at once, keeping the search", async ({ page }) => {
-    await page.goto("/evenements?category=illuminations&search=Caen")
+  test("a night chip is named by the date it shows", async ({ page }) => {
+    for (const [path, group, date] of [
+      ["/evenements", "Soirs du festival", /^\S+ \d{1,2} \S+/],
+      ["/en/evenements", "Festival nights", /^\S+ \S+ \d{1,2}/],
+    ] as const) {
+      await page.goto(path)
+      const chips = page.getByRole("group", { name: group }).getByRole("button")
+      for (const chip of await chips.all()) {
+        const text = (await chip.innerText()).trim()
+        expect(text).toMatch(date)
+        // The visible words come first in the name, said only once (WCAG 2.5.3).
+        await expect(chip).toHaveAccessibleName(text)
+      }
+    }
+  })
+
+  test("a night without any published event says its programme is coming", async ({ page }) => {
+    await page.goto("/evenements")
+    const upcoming = page
+      .getByRole("group", { name: "Soirs du festival" })
+      .getByRole("button", { name: /à venir$/ })
+    test.skip((await upcoming.count()) === 0, "every night already has published events")
+
+    await upcoming.first().click()
+    await page.waitForURL(/date=/)
+    await expect(page.getByText(/^Programme à venir : /)).toBeVisible()
+    await expect(page.getByText("Aucun événement trouvé")).toBeHidden()
+  })
+
+  test("the controls follow Back and Forward", async ({ page }) => {
+    await page.goto("/evenements")
+    const category = page.getByLabel("Catégorie")
+    const night = page.getByRole("group", { name: "Soirs du festival" }).getByRole("button").first()
+
+    await category.selectOption("illuminations")
+    await page.waitForURL(/category=illuminations/)
+    await night.click()
+    await page.waitForURL(/date=/)
+    await expect(night).toHaveAttribute("aria-pressed", "true")
+
+    await page.goBack()
+    await page.waitForURL((url) => !url.search.includes("date="))
+    await expect(night).toHaveAttribute("aria-pressed", "false")
+    await expect(category).toHaveValue("illuminations")
+
+    await page.goBack()
+    await page.waitForURL((url) => !url.search.includes("category"))
+    await expect(category).toHaveValue("")
+    await expect(page.getByRole("button", { name: /^Effacer les filtres/ })).toBeHidden()
+
+    await page.goForward()
+    await page.waitForURL(/category=illuminations/)
+    await expect(category).toHaveValue("illuminations")
+    await expect(page.getByRole("button", { name: "Effacer les filtres" })).toBeVisible()
+  })
+
+  test("the search field follows Back and Forward", async ({ page }) => {
+    await page.goto("/evenements")
+    const searchInput = page.getByRole("combobox", { name: /Rechercher un événement/i })
+    await searchInput.fill("Caen")
+    await searchInput.press("Enter")
+    await page.waitForURL(/search=Caen/)
+
+    await page.goBack()
+    await page.waitForURL((url) => !url.search.includes("search"))
+    await expect(searchInput).toHaveValue("")
+    await page.goForward()
+    await page.waitForURL(/search=Caen/)
+    await expect(searchInput).toHaveValue("Caen")
+  })
+
+  test("clearing removes the filters and the search, not the edition", async ({ page }) => {
+    await page.goto("/evenements?edition=current&category=illuminations&search=Caen")
     await expect(page.getByLabel("Catégorie")).toHaveValue("illuminations")
 
-    await page.getByRole("button", { name: "Tout effacer" }).click()
+    await page.getByRole("button", { name: "Effacer la recherche et les filtres" }).click()
     await page.waitForURL((url) => !url.search.includes("category"))
-    expect(page.url()).toContain("search=Caen")
+    expect(page.url()).not.toContain("search=")
+    expect(page.url()).toContain("edition=current")
+    await expect(page.getByLabel("Catégorie")).toHaveValue("")
+    await expect(page.getByRole("combobox", { name: /Rechercher un événement/i })).toHaveValue("")
+  })
+
+  test("the search has its own clear button", async ({ page }) => {
+    await page.goto("/evenements?search=Caen")
+    const searchInput = page.getByRole("combobox", { name: /Rechercher un événement/i })
+    await expect(searchInput).toHaveValue("Caen")
+
+    await page.getByRole("button", { name: "Effacer la recherche" }).click()
+    await page.waitForURL((url) => !url.search.includes("search"))
+    await expect(searchInput).toHaveValue("")
+    await expect(searchInput).toBeFocused()
   })
 
   test.describe("on a phone", () => {

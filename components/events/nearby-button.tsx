@@ -1,32 +1,34 @@
 "use client"
 
 import { useEffect, useId, useRef, useState } from "react"
-import { useRouter, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { AlertCircle, ChevronDown, Crosshair, Loader2, MapPin, X } from "lucide-react"
+import { AlertCircle, Check, ChevronDown, Crosshair, Loader2, MapPin, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { BUTTON_SECONDARY, CHIP_SELECTED, FILTER_CHIP } from "@/lib/ui/classes"
 import { errorKeyForCode, requestPositionWithRetry, type GeoErrorKey } from "@/lib/geo/position"
 import { cleanPlaceLabel, type Place } from "@/lib/geo/place-search"
+import { formatApproximateCoordinate } from "@/lib/geo/approximate"
+import { readNearby } from "@/lib/festival/programme-url"
 import { PlaceSearch } from "@/components/geo/place-search"
+import { useProgrammeUrl } from "@/components/events/use-programme-url"
 
 /**
  * « Près de moi »: sorts the programme by distance from the device position or, when the
  * device cannot locate itself (no GPS, location services off), from a town the visitor types.
+ * The URL only keeps rounded coordinates (about 1 km).
  */
 const NearbyButton = () => {
   const t = useTranslations("filters")
-  const router = useRouter()
-  const searchParams = useSearchParams()
+  const { params, navigate } = useProgrammeUrl()
   const panelId = useId()
+  const activeId = useId()
   const [open, setOpen] = useState(false)
   const [locating, setLocating] = useState(false)
   const [error, setError] = useState<GeoErrorKey | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const toggleRef = useRef<HTMLButtonElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
-  const isActive = searchParams.has("lat") && searchParams.has("lng")
-  const placeLabel = cleanPlaceLabel(searchParams.get("near"))
+  const { active: isActive, place: placeLabel } = readNearby(params)
 
   useEffect(() => {
     if (!open) return
@@ -37,18 +39,22 @@ const NearbyButton = () => {
     return () => document.removeEventListener("pointerdown", closeOnOutside)
   }, [open])
 
-  const go = (coordinates: { latitude: number; longitude: number } | null, label = "") => {
-    const params = new URLSearchParams(searchParams.toString())
-    for (const key of ["lat", "lng", "near", "page"]) params.delete(key)
-    if (coordinates) {
-      params.set("lat", coordinates.latitude.toFixed(4))
-      params.set("lng", coordinates.longitude.toFixed(4))
-      if (label) params.set("near", label)
-    }
-    const qs = params.toString()
+  const close = () => {
     setOpen(false)
-    router.push(`/evenements${qs ? `?${qs}` : ""}`)
     toggleRef.current?.focus()
+  }
+
+  const go = (coordinates: { latitude: number; longitude: number } | null, label = "") => {
+    const next = new URLSearchParams(params.toString())
+    for (const key of ["lat", "lng", "near", "page"]) next.delete(key)
+    if (coordinates) {
+      next.set("lat", formatApproximateCoordinate(coordinates.latitude))
+      next.set("lng", formatApproximateCoordinate(coordinates.longitude))
+      if (label) next.set("near", label)
+    }
+    setError(null)
+    navigate(next)
+    close()
   }
 
   const locate = async () => {
@@ -80,14 +86,12 @@ const NearbyButton = () => {
       : t("nearbyMyPosition")
 
   return (
+    // Below sm the panel spans the whole results line (the nearest positioned parent).
     <div
       ref={rootRef}
-      className="relative flex"
+      className="flex max-sm:static sm:relative"
       onKeyDown={(event) => {
-        if (event.key === "Escape" && open) {
-          setOpen(false)
-          toggleRef.current?.focus()
-        }
+        if (event.key === "Escape" && open) close()
       }}
     >
       <button
@@ -95,16 +99,30 @@ const NearbyButton = () => {
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
+        aria-describedby={isActive ? activeId : undefined}
         onClick={() => setOpen((value) => !value)}
         className={cn(FILTER_CHIP, "max-w-[16rem]", isActive && CHIP_SELECTED)}
       >
-        <MapPin className="size-4 shrink-0" aria-hidden="true" />
+        {/* The state is said in words and shown by a tick, not by the colour alone. */}
+        {isActive ? (
+          <Check className="size-4 shrink-0" aria-hidden="true" />
+        ) : (
+          <MapPin className="size-4 shrink-0" aria-hidden="true" />
+        )}
         <span className="truncate">{label}</span>
         <ChevronDown
           className={cn("size-4 shrink-0 transition-transform", open && "rotate-180")}
           aria-hidden="true"
         />
       </button>
+      {isActive ? (
+        <span id={activeId} className="sr-only">
+          {t("nearbyActive")}
+        </span>
+      ) : null}
+      <p role="status" className="sr-only">
+        {locating ? t("nearbyLocating") : ""}
+      </p>
       {isActive ? (
         <button
           type="button"
@@ -120,9 +138,19 @@ const NearbyButton = () => {
       <div
         id={panelId}
         hidden={!open}
-        className="border-primary/30 bg-ed-bg-soft absolute top-full right-0 z-30 mt-2 w-[min(22rem,calc(100vw-2rem))] border p-4 shadow-2xl shadow-black/50"
+        className="border-primary/30 bg-ed-bg-soft absolute inset-x-0 top-full z-30 mt-2 border p-4 shadow-2xl shadow-black/50 sm:inset-x-auto sm:right-0 sm:w-[22rem]"
       >
-        <p className="text-foreground font-sans font-semibold">{t("nearbyTitle")}</p>
+        <div className="flex items-start justify-between gap-2">
+          <p className="text-foreground pt-2.5 font-sans font-semibold">{t("nearbyTitle")}</p>
+          <button
+            type="button"
+            onClick={close}
+            className="text-ed-bone hover:text-primary -mt-1 -mr-2 inline-flex size-11 shrink-0 items-center justify-center transition-colors"
+          >
+            <X className="size-5" aria-hidden="true" />
+            <span className="sr-only">{t("nearbyClose")}</span>
+          </button>
+        </div>
         <button
           type="button"
           onClick={locate}
@@ -139,7 +167,7 @@ const NearbyButton = () => {
         {error ? (
           <p
             role="alert"
-            className="mt-3 flex items-start gap-2 border border-red-400/40 bg-red-950/60 px-3 py-2 font-sans text-sm text-red-100"
+            className="mt-3 flex items-start gap-2 border border-red-400/40 bg-red-950/60 px-3 py-2 font-sans text-sm [overflow-wrap:anywhere] text-red-100"
           >
             <AlertCircle className="mt-0.5 size-4 shrink-0 text-red-300" aria-hidden="true" />
             <span>

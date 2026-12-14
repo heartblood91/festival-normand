@@ -6,12 +6,15 @@ import {
   getEvents,
   getFilterCounts,
   getAllFilteredEventsForMap,
+  getProgrammeCities,
 } from "@/lib/queries/events"
-import { getEventCities } from "@/lib/queries/homepage"
+import { getHomeStats } from "@/lib/queries/homepage"
 import { getCurrentEdition } from "@/lib/queries/edition"
 import { getFilterThemes } from "@/lib/queries/themes"
 import { getPassSettings } from "@/lib/queries/site-settings"
 import { formatNight } from "@/lib/festival/edition"
+import { approximateCoordinate } from "@/lib/geo/approximate"
+import { programmeHref } from "@/lib/festival/programme-url"
 import {
   defaultProgrammeEdition,
   parseProgrammeEdition,
@@ -29,7 +32,7 @@ import { NearbyButton } from "@/components/events/nearby-button"
 import { PassBanner } from "@/components/pass-patrimoine/pass-banner"
 import { PageHeader } from "@/components/editorial/page-header"
 import { Notice } from "@/components/editorial/notice"
-import { BUTTON_SECONDARY, CONTAINER } from "@/lib/ui/classes"
+import { BUTTON_SECONDARY, CONTAINER, FILTER_CHIP } from "@/lib/ui/classes"
 import { getTranslations } from "next-intl/server"
 import { Archive, MapPin } from "lucide-react"
 import type { Category, Department } from "@prisma/client"
@@ -85,8 +88,9 @@ const parseSearchParams = (params: Record<string, string | string[] | undefined>
     passPatrimoine: getString("pass") === "true",
     theme: getString("theme")?.toLowerCase() || undefined,
     page: isNaN(page) || page < 1 ? 1 : page,
-    lat: isNaN(lat) ? undefined : lat,
-    lng: isNaN(lng) ? undefined : lng,
+    // Rounded here too: a hand-made precise link must not reach the cache key.
+    lat: isNaN(lat) ? undefined : approximateCoordinate(lat),
+    lng: isNaN(lng) ? undefined : approximateCoordinate(lng),
   }
 }
 
@@ -114,20 +118,23 @@ const EventsPage = async ({ params, searchParams }: EventsPageProps) => {
   }
 
   const t = await getTranslations()
+  const edition = await getCurrentEdition()
+  const archive = programmeEdition === "past"
   const [
     { events, total, page, totalPages, outsideRadius, nearestDistanceKm },
     cities,
     counts,
     mapEvents,
-    edition,
     themes,
+    nightStats,
   ] = await Promise.all([
     getEvents(filters, locale),
-    getEventCities(),
+    getProgrammeCities(filters),
     getFilterCounts(filters),
     view === "map" ? getAllFilteredEventsForMap(filters, locale) : Promise.resolve([]),
-    getCurrentEdition(),
     getFilterThemes(locale),
+    // Per-night counts with the home page's rule, so both pages say the same.
+    archive ? null : getHomeStats(edition),
   ])
   const editionLinks: { key: ProgrammeEdition; href: string; label: string }[] = [
     {
@@ -137,23 +144,47 @@ const EventsPage = async ({ params, searchParams }: EventsPageProps) => {
     },
     { key: "past", href: "/evenements?edition=past", label: t("events.editionPast") },
   ]
+  // The other filters, to send them to another edition or another night.
+  const otherFilters = Object.entries(searchParamsData).flatMap(([key, value]) =>
+    key === "edition" || key === "page" || key === "date"
+      ? []
+      : [value ?? []].flat().map((item) => [key, item] as [string, string])
+  )
   // Same filters, previous editions: offered when the current edition has no match.
-  const pastSearch = new URLSearchParams(
-    Object.entries(searchParamsData).flatMap(([key, value]) =>
-      key === "edition" || key === "page" || key === "date"
-        ? []
-        : [value ?? []].flat().map((item) => [key, item] as [string, string])
+  const pastSearch = new URLSearchParams([...otherFilters, ["edition", "past"]])
+  // The same programme as a list: every parameter but the view.
+  const listHref = programmeHref(
+    new URLSearchParams(
+      Object.entries(searchParamsData).flatMap(([key, value]) =>
+        key === "view" ? [] : [value ?? []].flat().map((item) => [key, item] as [string, string])
+      )
     )
   )
-  pastSearch.set("edition", "past")
   // Night chips belong to the current edition only.
-  const nights = (programmeEdition === "past" ? [] : edition.nights).map((night) => ({
-    value: night.code,
-    short: formatNight(night, locale, "short"),
-    long: formatNight(night, locale, "long"),
-  }))
-
-  const archive = programmeEdition === "past"
+  const nights = (archive ? [] : edition.nights).map((night) => {
+    const count = nightStats?.byNight[night.code] ?? 0
+    return {
+      value: night.code,
+      label: formatNight(night, locale, "long"),
+      full: formatNight(night, locale, "full"),
+      count,
+      upcoming: nightStats !== null && count === 0,
+    }
+  })
+  // Only nights without any published event: their programme is still to come.
+  const selectedNights = nights.filter((night) => filters.dates?.includes(night.value))
+  const upcomingOnly = selectedNights.length > 0 && selectedNights.every((night) => night.upcoming)
+  const upcomingNames = new Intl.ListFormat(locale, { type: "conjunction" }).format(
+    selectedNights.map((night) =>
+      locale === "fr" ? night.full.charAt(0).toLowerCase() + night.full.slice(1) : night.full
+    )
+  )
+  const nightHref = (code: string) =>
+    `/evenements?${new URLSearchParams([
+      ...otherFilters,
+      ...(requestedEdition ? [["edition", requestedEdition]] : []),
+      ["date", code],
+    ])}`
 
   return (
     <div data-archive={archive ? "" : undefined}>
@@ -245,7 +276,7 @@ const EventsPage = async ({ params, searchParams }: EventsPageProps) => {
         {events.length > 0 ? (
           view === "map" ? (
             <div className="mt-8 mb-10">
-              <EventsMapWrapper events={mapEvents} />
+              <EventsMapWrapper events={mapEvents} keyboardList listHref={listHref} total={total} />
             </div>
           ) : (
             <>
@@ -270,11 +301,38 @@ const EventsPage = async ({ params, searchParams }: EventsPageProps) => {
           )
         ) : (
           <div className="py-8">
-            <Notice role="status">
-              <p className="text-foreground font-medium">{t("events.noResults")}</p>
-              <p>{t("events.noResultsHint")}</p>
-            </Notice>
-            {programmeEdition === "current" ? (
+            {upcomingOnly ? (
+              <>
+                <Notice role="status">
+                  <p className="text-foreground font-medium">
+                    {t("events.nightUpcomingTitle", { nights: upcomingNames })}
+                  </p>
+                  <p>{t("events.nightUpcomingHint", { count: selectedNights.length })}</p>
+                </Notice>
+                {nights.some((night) => !night.upcoming) ? (
+                  <ul className="mt-6 flex flex-wrap gap-2" aria-label={t("events.otherNights")}>
+                    {nights
+                      .filter((night) => !night.upcoming)
+                      .map((night) => (
+                        <li key={night.value}>
+                          <Link href={nightHref(night.value)} className={FILTER_CHIP}>
+                            {night.label}
+                            <span className="text-ed-mute">
+                              · {t("filters.eventCount", { count: night.count })}
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                  </ul>
+                ) : null}
+              </>
+            ) : (
+              <Notice role="status">
+                <p className="text-foreground font-medium">{t("events.noResults")}</p>
+                <p>{t("events.noResultsHint")}</p>
+              </Notice>
+            )}
+            {programmeEdition === "current" && !upcomingOnly ? (
               <Link href={`/evenements?${pastSearch}`} className={cn(BUTTON_SECONDARY, "mt-6")}>
                 {t("events.searchPast")}
               </Link>
