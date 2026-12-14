@@ -218,7 +218,7 @@ type MarkdownContentProps = {
 
 const MarkdownContent = ({ content, lang, variant = "default" }: MarkdownContentProps) => {
   return (
-    <div lang={lang} className="max-w-none">
+    <div lang={lang} className="max-w-none break-words">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema]]}

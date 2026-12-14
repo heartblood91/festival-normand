@@ -1,9 +1,8 @@
 {
   "meta": {
     "siteName": "Pierres en Lumières",
-    "siteDescription": "Découvrez la magie du patrimoine normand en nocturne. 29, 30 & 31 mai 2026.",
     "festivalName": "Pierres en Lumières",
-    "homeTitle": "Pierres en Lumières — Festival du Patrimoine Normand",
+    "homeTitle": "Pierres en Lumières {year} — festival du patrimoine normand",
     "homeDescription": "Découvrez la magie du patrimoine normand en nocturne. {dates}.",
     "festivalDescription": "Découvrez Pierres en Lumières, le festival gratuit qui illumine le patrimoine normand chaque année dans les cinq départements de Normandie.",
     "legalDescription": "Mentions légales du site Pierres en Lumières — informations éditeur, hébergement, propriété intellectuelle et données personnelles.",

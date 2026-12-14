@@ -34,13 +34,15 @@ export const generateMetadata = async ({
   params: Promise<{ locale: string }>
 }): Promise<Metadata> => {
   const { locale } = (await params) as { locale: Locale }
-  const dates = editionDateRange(await getCurrentEdition(), locale)
+  const edition = await getCurrentEdition()
+  const dates = editionDateRange(edition, locale)
   const t = await getTranslations({ locale, namespace: "meta" })
-  const title = t("homeTitle")
+  // Absolute: the layout template would repeat the brand ("… | Pierres en Lumières").
+  const title = t("homeTitle", { year: edition.year })
   const description = t("homeDescription", { dates })
 
   return {
-    title,
+    title: { absolute: title },
     description,
     openGraph: { title, description, type: "website", images: ogImages() },
     alternates: localeAlternates(locale),

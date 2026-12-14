@@ -16,6 +16,24 @@ html[data-text-size="150"] {
   font-size: 150%;
 }
 
+/* Small phones (320 px) keep two columns at the default size; a larger text stacks them. */
+@custom-variant xs {
+  @media (width >= 20rem) {
+    &:where(:root:not([data-text-size]), :root:not([data-text-size]) *) {
+      @slot;
+    }
+  }
+  @media (width >= 25rem) {
+    &:where([data-text-size="125"], [data-text-size="125"] *) {
+      @slot;
+    }
+  }
+  @media (width >= 30rem) {
+    &:where([data-text-size="150"], [data-text-size="150"] *) {
+      @slot;
+    }
+  }
+}
 @custom-variant sm {
   @media (width >= 40rem) {
     &:where(:root:not([data-text-size]), :root:not([data-text-size]) *) {

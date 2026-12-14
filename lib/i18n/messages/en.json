@@ -1,9 +1,8 @@
 {
   "meta": {
     "siteName": "Pierres en Lumières",
-    "siteDescription": "Discover the magic of Normandy's heritage by night. May 29, 30 & 31, 2026.",
     "festivalName": "Pierres en Lumières",
-    "homeTitle": "Pierres en Lumières — Festival of Norman Heritage",
+    "homeTitle": "Pierres en Lumières {year} — Normandy heritage festival",
     "homeDescription": "Discover the magic of Norman heritage by night. {dates}.",
     "festivalDescription": "Discover Pierres en Lumières, the free festival that illuminates Norman heritage every year across Normandy's five departments.",
     "legalDescription": "Legal notice of the Pierres en Lumières website — publisher information, hosting, intellectual property and personal data.",

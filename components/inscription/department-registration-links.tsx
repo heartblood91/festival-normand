@@ -9,7 +9,7 @@ import { departmentRegistrations } from "@/lib/festival/registration"
 import { HEADING_2 } from "@/lib/ui/classes"
 import { Notice } from "@/components/editorial/notice"
 
-const ROW_CLASS = "flex min-h-14 items-center justify-between gap-4 py-3"
+const ROW_CLASS = "flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3"
 
 // Registration is editorial: each Norman department points to its own form
 // (Tourinsoft questionnaire-web, or the department's own site for Calvados).

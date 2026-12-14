@@ -110,13 +110,13 @@ export const EventEssentials = async ({ event, locale, className }: EventEssenti
             )
           }
           detail={price.tags.length > 0 ? priceText(price.detail) : null}
-          className="border-t py-4 pr-4 lg:border-t-0 lg:border-l lg:px-6"
+          className="xs:max-lg:pr-4 xs:col-span-1 col-span-2 border-t py-4 lg:border-t-0 lg:border-l lg:px-6"
         />
         <Cell
           icon={Accessibility}
           label={t("access")}
           value={event.accessible ? t("accessible") : t("accessUnknown")}
-          className="border-t border-l py-4 pl-4 lg:border-t-0 lg:px-6"
+          className="xs:max-lg:pl-4 xs:col-span-1 xs:border-l col-span-2 border-t py-4 lg:border-t-0 lg:px-6"
         />
       </dl>
     </section>
