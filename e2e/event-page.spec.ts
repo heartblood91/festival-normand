@@ -3,6 +3,7 @@ import { hasDatabase } from "./helpers/db"
 import { pressUntilOn } from "./helpers/press"
 import { createEvent, deleteEvents } from "./helpers/event-fixture"
 import { mockPlaceSearch } from "./helpers/place-search"
+import { editorCredentials, loginAsEditor, MISSING_EDITOR } from "./helpers/admin"
 import { DEFAULT_EVENT_IMAGE } from "@/lib/events/default-image"
 
 const PHOTOS = [
@@ -68,6 +69,18 @@ test.describe("Event page v2", () => {
     await page.goto(`/fr/evenements?search=${encodeURIComponent(title)}`)
     const card = page.locator(`a[href$="/evenement/${event.slug}"] img`)
     await expect(card).toHaveAttribute("src", /chateau-falaise/)
+  })
+
+  test("the editor preview makes the same photo choice", async ({ page }) => {
+    test.skip(!editorCredentials(), MISSING_EDITOR)
+    const event = await create({ startInDays: 20, images: [DEFAULT_EVENT_IMAGE, ...PHOTOS] })
+    await loginAsEditor(page)
+    await page.goto(`/fr/admin/preview/event/${event.id}`)
+    await expect(page.locator("article figure img").first()).toHaveAttribute(
+      "src",
+      /chateau-falaise/
+    )
+    await expect(page.locator("article img[src*='4c704134']")).toHaveCount(0)
   })
 
   test("without a photo of its own, the poster shows whole, small and decorative", async ({
