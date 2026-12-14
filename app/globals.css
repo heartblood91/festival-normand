@@ -487,6 +487,10 @@ html {
   outline-offset: 2px;
   border-radius: 9999px;
 }
+/* The start point is a square: its focus ring follows the shape. */
+.pel-map-start:focus-visible {
+  border-radius: 8px;
+}
 
 /* Millennium skin easter eggs (components/skins/millennium): a Latin titulus stitched
    on the frieze's linen on hover, and Halley's comet when 1066 is typed. Both are

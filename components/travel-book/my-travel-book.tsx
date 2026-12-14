@@ -9,9 +9,12 @@ import { BUTTON_PRIMARY } from "@/lib/ui/classes"
 import { loadTravelBook } from "@/lib/actions/travel-book"
 import { groupTravelBook, stopDay } from "@/lib/travel-book/favorites"
 import { useFavorites } from "@/lib/travel-book/use-favorites"
+import { planTravelBook } from "@/lib/travel-book/itinerary"
+import { useStartPoint } from "@/lib/travel-book/use-start-point"
 import { TravelBookList } from "@/components/travel-book/travel-book-list"
 import { TravelBookMap } from "@/components/travel-book/travel-book-map"
 import { PrintButton, ShareTravelBook } from "@/components/travel-book/travel-book-actions"
+import { StartPointPicker } from "@/components/travel-book/start-point-picker"
 import type { TravelBookEvent } from "@/lib/queries/travel-book"
 
 const noop = () => () => {}
@@ -21,6 +24,7 @@ export const MyTravelBook = () => {
   const t = useTranslations("travelBook")
   const locale = useLocale()
   const { ids, toggle, rememberDays } = useFavorites()
+  const { start, setStart } = useStartPoint()
   // False during SSR and hydration: storage can only be read in the browser.
   const hydrated = useSyncExternalStore(
     noop,
@@ -55,8 +59,10 @@ export const MyTravelBook = () => {
     () => (events ? groupTravelBook(events, "date", locale) : []),
     [events, locale]
   )
-  const ordered = useMemo(() => groups.flatMap((group) => group.events), [groups])
+  const plan = useMemo(() => planTravelBook(groups, start), [groups, start])
+  const ordered = useMemo(() => plan.flatMap((day) => day.stops.map((stop) => stop.event)), [plan])
   const days = groups.filter((group) => group.label !== null).length
+  const startName = start ? (start.label ?? t("startMyPosition")) : null
   const missing = events && loaded?.key === key ? ids.length - events.length : 0
 
   const remove = (event: TravelBookEvent) => {
@@ -105,12 +111,13 @@ export const MyTravelBook = () => {
       {missing > 0 ? (
         <p className="text-ed-bone text-ev-meta mt-3">{t("unavailable", { count: missing })}</p>
       ) : null}
+      <StartPointPicker start={start} onChange={setStart} />
       <div className="mt-8 lg:grid lg:grid-cols-12 lg:gap-x-12">
         <div className="lg:col-span-5">
-          <TravelBookList groups={groups} onRemove={remove} />
+          <TravelBookList days={plan} startName={startName} onRemove={remove} />
         </div>
         <div className="mt-10 lg:sticky lg:top-[calc(var(--header-offset)+1.5rem)] lg:col-span-7 lg:mt-0 lg:self-start">
-          <TravelBookMap stops={ordered} />
+          <TravelBookMap days={plan} start={start} startName={startName} />
         </div>
       </div>
     </>
