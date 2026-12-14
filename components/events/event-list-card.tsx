@@ -12,6 +12,7 @@ import { isPassPatrimoineUrl } from "@/lib/pass-patrimoine/url"
 import { archivedEditionYear } from "@/lib/festival/programme-edition"
 import { getCurrentEdition } from "@/lib/queries/edition"
 import type { EventListItem } from "@/lib/queries/events"
+import { fallbackLang } from "@/lib/i18n/db"
 
 type EventListCardProps = {
   event: EventListItem
@@ -70,7 +71,10 @@ const EventListCard = async ({
         </div>
 
         <div className="flex flex-col gap-1.5 pt-4">
-          <h3 className={cn(HEADING_3, "group-hover:text-primary transition-colors")}>
+          <h3
+            lang={fallbackLang(event, "title")}
+            className={cn(HEADING_3, "group-hover:text-primary transition-colors")}
+          >
             {event.title}
           </h3>
           {place ? <p className="text-ev-meta text-ed-bone font-sans">{place}</p> : null}

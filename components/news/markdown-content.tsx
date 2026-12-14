@@ -6,10 +6,12 @@ import remarkGfm from "remark-gfm"
 import rehypeRaw from "rehype-raw"
 import rehypeSanitize, { defaultSchema, type Options as SanitizeSchema } from "rehype-sanitize"
 import type { Components } from "react-markdown"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { extractYouTubeId, YouTubeEmbed } from "@/components/news/youtube-embed"
 import { parseCalloutVariant, type CalloutVariant } from "@/lib/admin/editor-blocks"
 import { cn } from "@/lib/utils"
+import { toLocale } from "@/lib/i18n/config"
+import { localizeHref } from "@/lib/i18n/href"
 import { BUTTON_PRIMARY, HEADING_2, HEADING_3 } from "@/lib/ui/classes"
 
 type HastNode = { properties?: Record<string, unknown> }
@@ -67,16 +69,30 @@ type CtaLinkProps = { href?: string; children: ReactNode }
 
 const CtaLink = ({ href, children }: CtaLinkProps) => {
   const t = useTranslations("a11y")
+  const locale = toLocale(useLocale())
   const external = !!href?.startsWith("http")
   return (
     <a
-      href={href}
+      href={localizeHref(href, locale)}
       data-block="cta-link"
       className={cn(BUTTON_PRIMARY, "no-underline")}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
     >
       {children}
       {external && <span className="sr-only"> {t("newTab")}</span>}
+    </a>
+  )
+}
+
+const InlineLink = ({ href, children }: CtaLinkProps) => {
+  const locale = toLocale(useLocale())
+  return (
+    <a
+      href={localizeHref(href, locale)}
+      className="text-primary hover:text-ed-amber-soft underline underline-offset-4 transition-colors"
+      {...(href?.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+    >
+      {children}
     </a>
   )
 }
@@ -156,15 +172,7 @@ const components: Components = {
         )
       }
     }
-    return (
-      <a
-        href={href}
-        className="text-primary hover:text-ed-amber-soft underline underline-offset-4 transition-colors"
-        {...(href?.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-      >
-        {children}
-      </a>
-    )
+    return <InlineLink href={href}>{children}</InlineLink>
   },
   iframe: ({ src, title }) => {
     const youtubeId = typeof src === "string" ? extractYouTubeId(src) : null
@@ -202,13 +210,15 @@ const readingComponents: Components = {
 
 type MarkdownContentProps = {
   content: string
+  /** "fr" when an English page shows the French text because no translation exists. */
+  lang?: string
   /** "reading" is the event page body, whose headings sit under a section h2. */
   variant?: "default" | "reading"
 }
 
-const MarkdownContent = ({ content, variant = "default" }: MarkdownContentProps) => {
+const MarkdownContent = ({ content, lang, variant = "default" }: MarkdownContentProps) => {
   return (
-    <div className="max-w-none">
+    <div lang={lang} className="max-w-none">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema]]}

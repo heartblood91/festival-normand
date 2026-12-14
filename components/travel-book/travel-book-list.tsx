@@ -9,6 +9,7 @@ import { formatEventDate, formatEventDateRange, formatTime } from "@/lib/utils/f
 import { dayLabel } from "@/lib/travel-book/favorites"
 import type { DayPlan, TravelEstimate } from "@/lib/travel-book/itinerary"
 import type { TravelBookEvent } from "@/lib/queries/travel-book"
+import { fallbackLang } from "@/lib/i18n/db"
 
 type TravelBookListProps = {
   days: DayPlan<TravelBookEvent>[]
@@ -185,7 +186,7 @@ export const TravelBookList = ({
                             className="text-foreground hover:text-primary underline-offset-4 hover:underline"
                           >
                             <span className="sr-only">{t("stopPrefix", { n: number })} </span>
-                            {event.title}
+                            <span lang={fallbackLang(event, "title")}>{event.title}</span>
                           </Link>
                         </p>
                         <p className="text-ed-bone text-ev-meta mt-1">

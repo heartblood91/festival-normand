@@ -30,6 +30,7 @@ import { getCurrentEdition } from "@/lib/queries/edition"
 import { MarkdownContent } from "@/components/news/markdown-content"
 import { htmlToMarkdown } from "@/lib/utils/markdown"
 import { descriptionToPlainText, isHtmlDescription } from "@/lib/events/description"
+import { fallbackLang } from "@/lib/i18n/db"
 import { HEADING_3 } from "@/lib/ui/classes"
 import { eventStructuredData, jsonForScript } from "@/lib/events/structured-data"
 import { localeAlternates } from "@/lib/seo/alternates"
@@ -107,14 +108,22 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
   const directionsHref = directionsUrl(event)
 
   const sources = eventPhotoSources(event)
+  // The alt falls back from the photo's own description to the cover's, the photo title and the
+  // event title; `lang` follows the text actually used (French on an English page if untranslated).
+  const describe = (photo: (typeof sources)[number], index: number) => {
+    if (photo.alt?.trim()) return { alt: photo.alt.trim(), lang: photo.altLang }
+    if (index === 0 && photo.url === event.coverImage && event.coverImageAlt) {
+      return { alt: event.coverImageAlt, lang: fallbackLang(event, "coverImageAlt") }
+    }
+    if (photo.title?.trim()) {
+      return { alt: photo.title.trim(), lang: locale === "en" ? "fr" : undefined }
+    }
+    return { alt: event.title, lang: fallbackLang(event, "title") }
+  }
   const photos: LightboxPhoto[] = sources.map((photo, index) => ({
     key: `${index}:${photo.url}`,
     url: photo.url,
-    alt:
-      photo.alt?.trim() ||
-      (index === 0 && photo.url === event.coverImage && event.coverImageAlt) ||
-      photo.title?.trim() ||
-      event.title,
+    ...describe(photo, index),
     title: photo.title?.trim() || null,
     credit: photo.credit ?? null,
   }))
@@ -177,7 +186,11 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
             <ChevronRight className="size-3.5" />
           </li>
           <li className="min-w-0">
-            <span aria-current="page" className="text-ed-bone block truncate">
+            <span
+              aria-current="page"
+              lang={fallbackLang(event, "title")}
+              className="text-ed-bone block truncate"
+            >
               {event.title}
             </span>
           </li>
@@ -192,6 +205,7 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
           <Image
             src={hero.url}
             alt={hero.alt}
+            lang={hero.lang}
             fill
             sizes="100vw"
             priority
@@ -222,7 +236,10 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
               </span>
             ) : null}
           </div>
-          <h1 className="text-foreground font-display mt-3 max-w-4xl text-[clamp(1.75rem,1.1rem+2.8vw,3.5rem)] leading-[1.05] font-normal tracking-[-0.02em] text-balance break-words italic">
+          <h1
+            lang={fallbackLang(event, "title")}
+            className="text-foreground font-display mt-3 max-w-4xl text-[clamp(1.75rem,1.1rem+2.8vw,3.5rem)] leading-[1.05] font-normal tracking-[-0.02em] text-balance break-words italic"
+          >
             {event.title}
           </h1>
         </div>
@@ -239,7 +256,10 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
 
         <EventSection id="about-title" title={t("events.aboutTitle")} landmark={false}>
           <div className="lg:grid lg:grid-cols-12 lg:gap-x-12">
-            <div className="max-w-[65ch] min-w-0 lg:col-span-8">
+            <div
+              lang={fallbackLang(event, "description")}
+              className="max-w-[65ch] min-w-0 lg:col-span-8"
+            >
               {isHtmlDescription(event.description) ? (
                 // Edited in the admin rich-text editor: same rendering as pages and news.
                 <MarkdownContent content={htmlToMarkdown(event.description)} variant="reading" />

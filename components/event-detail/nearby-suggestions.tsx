@@ -5,6 +5,7 @@ import { formatEventDateRange } from "@/lib/utils/format-date"
 import { NEARBY_SUGGESTION_RADIUS_KM } from "@/lib/events/nearby"
 import { FavoriteButton } from "@/components/travel-book/favorite-button"
 import type { NeighbourEvent } from "@/lib/queries/events"
+import { fallbackLang } from "@/lib/i18n/db"
 
 type NearbySuggestionsProps = {
   items: NeighbourEvent[]
@@ -56,7 +57,10 @@ const NearbySuggestions = async ({
                 {index + 1}
               </span>
               <span className="min-w-0">
-                <span className="text-foreground group-hover:text-primary block text-base leading-snug font-medium break-words">
+                <span
+                  lang={fallbackLang(item, "title")}
+                  className="text-foreground group-hover:text-primary block text-base leading-snug font-medium break-words"
+                >
                   {item.title}
                 </span>
                 <span className="text-ed-mute text-ev-meta block">

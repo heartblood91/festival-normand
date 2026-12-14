@@ -54,6 +54,7 @@ const InscriptionPage = async ({ params }: InscriptionPageProps) => {
     <ClassicPage
       title={page.title}
       content={page.content}
+      frFallbacks={page.frFallbacks}
       lead={
         <>
           <RegistrationSteps />

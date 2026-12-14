@@ -9,6 +9,7 @@ import { getCurrentEdition } from "@/lib/queries/edition"
 import { EventThumb } from "@/components/editorial/event-thumb"
 import type { NewsListItem } from "@/lib/queries/news"
 import type { Locale } from "@/lib/i18n/config"
+import { fallbackLang } from "@/lib/i18n/db"
 
 type RelatedNewsProps = {
   items: NewsListItem[]
@@ -79,7 +80,10 @@ const RelatedList = async ({ items, locale }: Omit<RelatedNewsProps, "className"
                     {formatNewsDate(item.publishedAt, locale)}
                   </time>
                 ) : null}
-                <span className="text-foreground group-hover:text-primary text-ev-meta mt-1 block font-medium text-pretty transition-colors">
+                <span
+                  lang={fallbackLang(item, "title")}
+                  className="text-foreground group-hover:text-primary text-ev-meta mt-1 block font-medium text-pretty transition-colors"
+                >
                   {item.title}
                 </span>
               </span>

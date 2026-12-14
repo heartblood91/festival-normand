@@ -6,6 +6,7 @@ import { ESSENTIALS_GRID } from "@/lib/ui/classes"
 import { formatFullDateRange, formatTime } from "@/lib/utils/format-date"
 import { pricingDisplay, pricingLabelsFrom } from "@/lib/events/pricing"
 import type { EventDetail } from "@/lib/queries/events"
+import { fallbackLang } from "@/lib/i18n/db"
 
 type EventEssentialsProps = {
   event: Pick<
@@ -23,7 +24,7 @@ type EventEssentialsProps = {
     | "childrenPriceMin"
     | "childrenPriceMax"
     | "accessible"
-  >
+  > & { frFallbacks?: readonly string[] }
   locale: string
   className?: string
 }
@@ -60,6 +61,9 @@ export const EventEssentials = async ({ event, locale, className }: EventEssenti
   const end = formatTime(event.timeEnd ?? undefined)
   const time = start ? (end ? `${start} – ${end}` : t("fromTime", { time: start })) : null
   const price = pricingDisplay(event, pricingLabelsFrom(t), locale)
+  // The free-text detail is the organiser's own wording, in French until translated.
+  const priceText = (text: string | null) =>
+    text ? <span lang={fallbackLang(event, "pricing")}>{text}</span> : null
 
   return (
     <section
@@ -102,10 +106,10 @@ export const EventEssentials = async ({ event, locale, className }: EventEssenti
                 ))}
               </span>
             ) : (
-              price.detail
+              priceText(price.detail)
             )
           }
-          detail={price.tags.length > 0 ? price.detail : null}
+          detail={price.tags.length > 0 ? priceText(price.detail) : null}
           className="border-t py-4 pr-4 lg:border-t-0 lg:border-l lg:px-6"
         />
         <Cell

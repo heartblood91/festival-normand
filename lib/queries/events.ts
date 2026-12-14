@@ -262,6 +262,7 @@ export const getNeighbourEvents = async (
         id: e.id,
         slug: e.slug,
         title: e.title,
+        frFallbacks: e.frFallbacks,
         latitude: e.latitude as number,
         longitude: e.longitude as number,
         city: e.city,
@@ -311,7 +312,8 @@ export const getEventBySlug = async (slug: string, locale: Locale = "fr") => {
         ...localizeEntity(event, locale, ["title", "description", "pricing", "coverImageAlt"]),
         photos: event.photos.map(({ altFr, altEn, ...photo }) => ({
           ...photo,
-          alt: (locale === "en" && altEn) || altFr,
+          alt: (locale === "en" && altEn?.trim()) || altFr,
+          altLang: locale === "en" && !altEn?.trim() && altFr?.trim() ? ("fr" as const) : undefined,
         })),
         themes: event.themes.map((theme) => ({
           slug: theme.slug,

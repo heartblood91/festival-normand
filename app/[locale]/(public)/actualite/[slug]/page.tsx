@@ -7,6 +7,7 @@ import { Link } from "@/lib/i18n/routing"
 import { getTranslations, setRequestLocale } from "next-intl/server"
 import { getNews, getNewsBySlug } from "@/lib/queries/news"
 import { MarkdownContent } from "@/components/news/markdown-content"
+import { fallbackLang } from "@/lib/i18n/db"
 import { RelatedNews } from "@/components/news/related-news"
 import { Breadcrumb } from "@/components/editorial/breadcrumb"
 import { PageHeader } from "@/components/editorial/page-header"
@@ -78,11 +79,15 @@ const NewsDetailPage = async ({ params }: NewsDetailPageProps) => {
   return (
     <article>
       <Breadcrumb
-        items={[{ href: "/actualites", label: t("news.breadcrumbNews") }, { label: article.title }]}
+        items={[
+          { href: "/actualites", label: t("news.breadcrumbNews") },
+          { label: article.title, lang: fallbackLang(article, "title") },
+        ]}
       />
 
       <PageHeader
         title={article.title}
+        titleLang={fallbackLang(article, "title")}
         meta={
           article.publishedAt ? (
             <time dateTime={article.publishedAt}>
@@ -101,6 +106,7 @@ const NewsDetailPage = async ({ params }: NewsDetailPageProps) => {
               <Image
                 src={article.coverImage}
                 alt={article.coverImageAlt || ""}
+                lang={fallbackLang(article, "coverImageAlt")}
                 fill
                 sizes="(max-width: 1024px) 100vw, 66vw"
                 className="object-cover"
@@ -110,7 +116,7 @@ const NewsDetailPage = async ({ params }: NewsDetailPageProps) => {
           ) : null}
 
           <div className="max-w-[70ch]">
-            <MarkdownContent content={article.content} />
+            <MarkdownContent content={article.content} lang={fallbackLang(article, "content")} />
 
             <Link href="/actualites" className={cn(BUTTON_QUIET, "mt-12")}>
               <ArrowLeft className="size-4" aria-hidden="true" />

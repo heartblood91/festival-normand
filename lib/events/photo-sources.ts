@@ -5,12 +5,20 @@ export type PhotoSource = {
   credit?: string | null
   title?: string | null
   alt?: string | null
+  /** "fr" when an English page shows the French alt (no translation yet). */
+  altLang?: "fr"
 }
 
 type EventPhotos = {
   coverImage: string | null
   images: string[]
-  photos: { url: string; credit: string | null; title: string | null; alt: string | null }[]
+  photos: {
+    url: string
+    credit: string | null
+    title: string | null
+    alt: string | null
+    altLang?: "fr"
+  }[]
 }
 
 /**

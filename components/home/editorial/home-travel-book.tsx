@@ -10,6 +10,7 @@ import { formatEventDate } from "@/lib/utils/format-date"
 import { SectionHeading } from "@/components/editorial/primitives"
 import { EventThumb } from "@/components/editorial/event-thumb"
 import type { TravelBookEvent } from "@/lib/queries/travel-book"
+import { fallbackLang } from "@/lib/i18n/db"
 
 const PREVIEW_COUNT = 4
 
@@ -86,7 +87,7 @@ export const HomeTravelBook = () => {
                 <span className="min-w-0">
                   <span className="text-foreground font-display block truncate text-lg">
                     <span className="sr-only">{t("travelBook.stopPrefix", { n: index + 1 })} </span>
-                    {event.title}
+                    <span lang={fallbackLang(event, "title")}>{event.title}</span>
                   </span>
                   <span className="text-ed-bone block truncate font-serif text-sm italic opacity-85">
                     {[event.city, event.dateStart ? formatEventDate(event.dateStart, locale) : null]

@@ -62,6 +62,7 @@ const ContactForm = () => {
           type="text"
           id="name"
           name="name"
+          autoComplete="name"
           required
           minLength={2}
           maxLength={100}
@@ -86,6 +87,7 @@ const ContactForm = () => {
           type="email"
           id="email"
           name="email"
+          autoComplete="email"
           required
           className={FIELD}
           defaultValue={state.values?.email}

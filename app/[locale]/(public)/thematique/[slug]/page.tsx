@@ -7,6 +7,7 @@ import { getCurrentEdition } from "@/lib/queries/edition"
 import { getThemePage } from "@/lib/queries/themes"
 import { EventListCard } from "@/components/events/event-list-card"
 import { MarkdownContent } from "@/components/news/markdown-content"
+import { fallbackLang } from "@/lib/i18n/db"
 import { Breadcrumb } from "@/components/editorial/breadcrumb"
 import { PageHeader } from "@/components/editorial/page-header"
 import { Section } from "@/components/editorial/section"
@@ -63,7 +64,7 @@ const ThemePage = async (props: ThemePageProps) => {
 
   return (
     <article>
-      <Breadcrumb items={[{ label: theme.name }]} />
+      <Breadcrumb items={[{ label: theme.name, lang: fallbackLang(theme, "name") }]} />
 
       {theme.coverImage ? (
         // Decorative banner: the theme name is the heading right below it.
@@ -87,13 +88,18 @@ const ThemePage = async (props: ThemePageProps) => {
       <PageHeader
         kicker={t("themePage.marker")}
         title={theme.name}
+        titleLang={fallbackLang(theme, "name")}
         lede={
           theme.description && !isHtmlDescription(theme.description)
             ? theme.description
                 .split("\n")
                 .filter((paragraph) => paragraph.trim().length > 0)
                 .map((paragraph, i) => (
-                  <p key={i} className={cn("break-words", i > 0 && "mt-4")}>
+                  <p
+                    key={i}
+                    lang={fallbackLang(theme, "description")}
+                    className={cn("break-words", i > 0 && "mt-4")}
+                  >
                     {paragraph}
                   </p>
                 ))
@@ -103,7 +109,10 @@ const ThemePage = async (props: ThemePageProps) => {
         {theme.description && isHtmlDescription(theme.description) ? (
           // Same rendering as rich-text event descriptions, pages and news.
           <div className="max-w-[65ch]">
-            <MarkdownContent content={htmlToMarkdown(theme.description)} />
+            <MarkdownContent
+              content={htmlToMarkdown(theme.description)}
+              lang={fallbackLang(theme, "description")}
+            />
           </div>
         ) : null}
       </PageHeader>
