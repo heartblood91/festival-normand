@@ -94,7 +94,7 @@
     "pauseCarousel": "Pause le défilement automatique",
     "playCarousel": "Reprendre le défilement automatique",
     "mapDescription": "Carte des événements du festival en Normandie.",
-    "mapSrOnly": "Les mêmes événements existent en grille : bouton « Grille », au-dessus de la carte.",
+    "mapSrOnly": "Les mêmes événements existent en liste : bouton « Liste », au-dessus de la carte.",
     "mapUnavailable": "La carte ne peut pas s'afficher pour le moment. Les adresses restent indiquées sur chaque page.",
     "noGpsEvents": "Aucun de ces événements n'a de position sur la carte.",
     "breadcrumb": "Fil d'Ariane",
@@ -213,7 +213,7 @@
     "pmr": "Accessible PMR",
     "clear": "{scope, select, filters {Effacer les filtres} other {Effacer la recherche et les filtres}}",
     "eventCount": "{count, plural, one {# événement} other {# événements}}",
-    "grid": "Grille",
+    "grid": "Liste",
     "map": "Carte",
     "nearby": "Près de moi",
     "geoNotSupported": "Votre navigateur ne permet pas la localisation.",
@@ -233,7 +233,12 @@
     "nearbyTown": "Ville ou code postal",
     "nearbyFallbackHint": "Indiquez plutôt votre ville ou votre code postal ci-dessous.",
     "refine": "Affiner",
-    "nightUpcoming": "à venir"
+    "nightUpcoming": "à venir",
+    "nearbyActive": "Programme trié par distance",
+    "nearbyClose": "Fermer",
+    "sortedNearPlace": "du plus proche au plus loin de {place}",
+    "sortedNearMe": "du plus proche au plus loin de votre position",
+    "view": "Affichage"
   },
   "categories": {
     "ILLUMINATIONS": "Illuminations",

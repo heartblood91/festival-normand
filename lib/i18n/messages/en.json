@@ -94,7 +94,7 @@
     "pauseCarousel": "Pause auto-scroll",
     "playCarousel": "Resume auto-scroll",
     "mapDescription": "Map of the festival events in Normandy.",
-    "mapSrOnly": "The same events are available as a grid: \"Grid\" button, above the map.",
+    "mapSrOnly": "The same events are available as a list: \"List\" button, above the map.",
     "mapUnavailable": "The map cannot be shown right now. Addresses are still given on each page.",
     "noGpsEvents": "None of these events has a map position.",
     "breadcrumb": "Breadcrumb",
@@ -213,7 +213,7 @@
     "pmr": "Wheelchair accessible",
     "clear": "{scope, select, filters {Clear filters} other {Clear search and filters}}",
     "eventCount": "{count, plural, one {# event} other {# events}}",
-    "grid": "Grid",
+    "grid": "List",
     "map": "Map",
     "nearby": "Near me",
     "geoNotSupported": "Your browser cannot share your location.",
@@ -233,7 +233,12 @@
     "nearbyTown": "Town or postcode",
     "nearbyFallbackHint": "Enter your town or postcode below instead.",
     "refine": "Refine",
-    "nightUpcoming": "coming soon"
+    "nightUpcoming": "coming soon",
+    "nearbyActive": "Programme sorted by distance",
+    "nearbyClose": "Close",
+    "sortedNearPlace": "nearest to {place} first",
+    "sortedNearMe": "nearest to your location first",
+    "view": "View"
   },
   "categories": {
     "ILLUMINATIONS": "Light shows",

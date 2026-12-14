@@ -13,6 +13,7 @@ import { getCurrentEdition } from "@/lib/queries/edition"
 import { getFilterThemes } from "@/lib/queries/themes"
 import { getPassSettings } from "@/lib/queries/site-settings"
 import { formatNight } from "@/lib/festival/edition"
+import { approximateCoordinate } from "@/lib/geo/approximate"
 import {
   defaultProgrammeEdition,
   parseProgrammeEdition,
@@ -86,8 +87,9 @@ const parseSearchParams = (params: Record<string, string | string[] | undefined>
     passPatrimoine: getString("pass") === "true",
     theme: getString("theme")?.toLowerCase() || undefined,
     page: isNaN(page) || page < 1 ? 1 : page,
-    lat: isNaN(lat) ? undefined : lat,
-    lng: isNaN(lng) ? undefined : lng,
+    // Rounded here too: a hand-made precise link must not reach the cache key.
+    lat: isNaN(lat) ? undefined : approximateCoordinate(lat),
+    lng: isNaN(lng) ? undefined : approximateCoordinate(lng),
   }
 }
 

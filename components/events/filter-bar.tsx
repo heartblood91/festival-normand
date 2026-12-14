@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl"
 import { ChevronDown, Accessibility, Ticket, SlidersHorizontal } from "lucide-react"
 import { cn } from "@/lib/utils"
 import {
+  readNearby,
   readProgrammeFilters,
   readProgrammeSearch,
   toggleNight,
@@ -88,15 +89,14 @@ const FilterBar = ({
   const [filtersOpen, setFiltersOpen] = useState(false)
   const filters = readProgrammeFilters(params)
   const search = readProgrammeSearch(params)
+  const nearby = readNearby(params)
   const passOnly = passCount !== undefined && filters.pass
   // Never offer a filter that would empty the list.
   const showPassFilter = passCount !== undefined && (passCount > 0 || passOnly)
   const accessibleCount = counts?.accessible
-  const showPmrFilter =
-    accessibleCount === undefined || accessibleCount > 0 || filters.accessible
+  const showPmrFilter = accessibleCount === undefined || accessibleCount > 0 || filters.accessible
 
-  const update = (patch: Partial<ProgrammeFilters>) =>
-    navigate(withProgrammeFilters(params, patch))
+  const update = (patch: Partial<ProgrammeFilters>) => navigate(withProgrammeFilters(params, patch))
 
   const handleDateToggle = (value: string) =>
     update({
@@ -111,11 +111,11 @@ const FilterBar = ({
 
   const hasActiveFilters = Boolean(
     filters.dept ||
-      filters.category ||
-      filters.dates.length > 0 ||
-      filters.accessible ||
-      activeTheme ||
-      passOnly
+    filters.category ||
+    filters.dates.length > 0 ||
+    filters.accessible ||
+    activeTheme ||
+    passOnly
   )
   // The clear button says exactly what it clears; the search alone has its own button.
   const clearScope = hasActiveFilters ? (search ? "both" : "filters") : null
@@ -295,6 +295,14 @@ const FilterBar = ({
         <div className="flex items-center gap-x-6">
           <p aria-live="polite" aria-atomic="true" className="text-ev-meta text-ed-bone font-sans">
             {t("filters.eventCount", { count: total })}
+            {nearby.active ? (
+              <span className="text-ed-mute">
+                {", "}
+                {nearby.place
+                  ? t("filters.sortedNearPlace", { place: nearby.place })
+                  : t("filters.sortedNearMe")}
+              </span>
+            ) : null}
           </p>
           {clearScope ? (
             <button
@@ -306,7 +314,12 @@ const FilterBar = ({
             </button>
           ) : null}
         </div>
-        {actions ? <div className="flex items-center gap-3">{actions}</div> : null}
+        {/* Sort and view: apart from the filters, the nearby panel anchors here on phones. */}
+        {actions ? (
+          <div className="relative flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
+            {actions}
+          </div>
+        ) : null}
       </div>
     </div>
   )

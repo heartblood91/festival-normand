@@ -9,12 +9,7 @@ vi.mock("@/lib/prisma", () => ({
   prisma: prismaMock,
 }))
 
-import {
-  getFeaturedEvents,
-  getLatestNews,
-  getPartners,
-  getHomeStats,
-} from "@/lib/queries/homepage"
+import { getFeaturedEvents, getLatestNews, getPartners, getHomeStats } from "@/lib/queries/homepage"
 import { buildEdition, DEFAULT_EDITION_SETTINGS } from "@/lib/festival/edition"
 import { overlapsAnyDay } from "@/lib/festival/night-filter"
 
@@ -161,7 +156,9 @@ describe("getHomeStats", () => {
     // Not only the events starting that night: the night filter's overlap clause.
     for (const night of edition.nights) {
       expect(prismaMock.event.count).toHaveBeenCalledWith({
-        where: { AND: [expect.objectContaining({ published: true }), overlapsAnyDay([night.date])] },
+        where: {
+          AND: [expect.objectContaining({ published: true }), overlapsAnyDay([night.date])],
+        },
       })
     }
   })

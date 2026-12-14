@@ -1,3 +1,5 @@
+import { cleanPlaceLabel } from "@/lib/geo/place-search"
+
 /**
  * The programme's filters live in its URL only: Back, Forward, a shared link and the
  * controls must all agree, so the controls read them from here instead of keeping a copy.
@@ -24,6 +26,12 @@ export const readProgrammeFilters = (params: ParamsSource): ProgrammeFilters => 
 })
 
 export const readProgrammeSearch = (params: ParamsSource) => params.get("search")?.trim() ?? ""
+
+/** The distance sort: on when the URL has a position, around a named town or the device. */
+export const readNearby = (params: ParamsSource) => ({
+  active: Boolean(params.get("lat") && params.get("lng")),
+  place: cleanPlaceLabel(params.get("near")),
+})
 
 const setOrDelete = (params: URLSearchParams, key: string, value: string) => {
   if (value) params.set(key, value)
