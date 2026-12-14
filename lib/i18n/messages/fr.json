@@ -274,7 +274,11 @@
     "noResultsHint": "Revenez bientôt pour découvrir les dernières nouvelles du festival.",
     "backToNews": "Retour aux actualités",
     "breadcrumbNews": "Actualités",
-    "featured": "À la une"
+    "featured": "À la une",
+    "related": "À lire aussi",
+    "asideLabel": "Pour aller plus loin",
+    "asideProgramme": "Le programme {year}",
+    "asideProgrammeLink": "Voir les événements"
   },
   "contact": {
     "title": "Contactez-nous",

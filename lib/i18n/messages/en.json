@@ -274,7 +274,11 @@
     "noResultsHint": "Come back soon to discover the latest festival news.",
     "backToNews": "Back to news",
     "breadcrumbNews": "News",
-    "featured": "Featured"
+    "featured": "Featured",
+    "related": "Read also",
+    "asideLabel": "Further reading",
+    "asideProgramme": "The {year} programme",
+    "asideProgrammeLink": "See the events"
   },
   "contact": {
     "title": "Contact us",

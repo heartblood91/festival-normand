@@ -5,8 +5,9 @@ import Image from "next/image"
 import { ArrowLeft } from "lucide-react"
 import { Link } from "@/lib/i18n/routing"
 import { getTranslations, setRequestLocale } from "next-intl/server"
-import { getNewsBySlug } from "@/lib/queries/news"
+import { getNews, getNewsBySlug } from "@/lib/queries/news"
 import { MarkdownContent } from "@/components/news/markdown-content"
+import { RelatedNews } from "@/components/news/related-news"
 import { Breadcrumb } from "@/components/editorial/breadcrumb"
 import { PageHeader } from "@/components/editorial/page-header"
 import { cn } from "@/lib/utils"
@@ -72,6 +73,8 @@ const NewsDetailPage = async ({ params }: NewsDetailPageProps) => {
     notFound()
   }
 
+  const related = (await getNews(locale)).filter((item) => item.slug !== slug).slice(0, 3)
+
   return (
     <article>
       <Breadcrumb
@@ -89,28 +92,38 @@ const NewsDetailPage = async ({ params }: NewsDetailPageProps) => {
         }
       />
 
-      <div className={cn(CONTAINER, "pb-16")}>
-        <div className="max-w-[65ch]">
+      {/* Image and text take two thirds of a wide screen, the related articles the rest;
+          the text itself keeps a readable line length. */}
+      <div className={cn(CONTAINER, "pb-16 lg:grid lg:grid-cols-12 lg:gap-x-12")}>
+        <div className="min-w-0 lg:col-span-8">
           {article.coverImage ? (
             <div className="relative mb-10 aspect-[16/9] w-full overflow-hidden">
               <Image
                 src={article.coverImage}
                 alt={article.coverImageAlt || ""}
                 fill
-                sizes="(max-width: 768px) 100vw, 65ch"
+                sizes="(max-width: 1024px) 100vw, 66vw"
                 className="object-cover"
                 priority
               />
             </div>
           ) : null}
 
-          <MarkdownContent content={article.content} />
+          <div className="max-w-[70ch]">
+            <MarkdownContent content={article.content} />
 
-          <Link href="/actualites" className={cn(BUTTON_QUIET, "mt-12")}>
-            <ArrowLeft className="size-4" aria-hidden="true" />
-            {t("news.backToNews")}
-          </Link>
+            <Link href="/actualites" className={cn(BUTTON_QUIET, "mt-12")}>
+              <ArrowLeft className="size-4" aria-hidden="true" />
+              {t("news.backToNews")}
+            </Link>
+          </div>
         </div>
+
+        <RelatedNews
+          items={related}
+          locale={locale}
+          className="border-primary/20 mt-14 border-t pt-8 lg:col-span-4 lg:mt-0 lg:self-start lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8"
+        />
       </div>
     </article>
   )
