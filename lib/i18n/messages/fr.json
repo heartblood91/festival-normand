@@ -198,7 +198,10 @@
     "distanceUnderOneKmFromPlace": "Le lieu est à moins d'un kilomètre de {place}.",
     "archiveNotice": "Vous consultez les éditions précédentes, pour l'inspiration : ces événements sont terminés et ne peuvent pas être ajoutés à votre parcours.",
     "archiveCurrentLink": "Voir le programme {year}",
-    "archiveActions": "Événement de l'édition {year}, terminé : il ne peut pas être ajouté à votre parcours."
+    "archiveActions": "Événement de l'édition {year}, terminé : il ne peut pas être ajouté à votre parcours.",
+    "nightUpcomingTitle": "Programme à venir : {nights}",
+    "nightUpcomingHint": "{count, plural, one {Les lieux de ce soir-là ne sont pas encore publiés. Revenez bientôt, ou parcourez les autres soirs.} other {Les lieux de ces soirs ne sont pas encore publiés. Revenez bientôt, ou parcourez les autres soirs.}}",
+    "otherNights": "Autres soirs du festival"
   },
   "filters": {
     "department": "Département",
@@ -229,7 +232,8 @@
     "nearbyOr": "ou",
     "nearbyTown": "Ville ou code postal",
     "nearbyFallbackHint": "Indiquez plutôt votre ville ou votre code postal ci-dessous.",
-    "refine": "Affiner"
+    "refine": "Affiner",
+    "nightUpcoming": "à venir"
   },
   "categories": {
     "ILLUMINATIONS": "Illuminations",

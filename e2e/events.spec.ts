@@ -112,6 +112,19 @@ test.describe("Events list page", () => {
     }
   })
 
+  test("a night without any published event says its programme is coming", async ({ page }) => {
+    await page.goto("/evenements")
+    const upcoming = page
+      .getByRole("group", { name: "Soirs du festival" })
+      .getByRole("button", { name: /à venir$/ })
+    test.skip((await upcoming.count()) === 0, "every night already has published events")
+
+    await upcoming.first().click()
+    await page.waitForURL(/date=/)
+    await expect(page.getByText(/^Programme à venir : /)).toBeVisible()
+    await expect(page.getByText("Aucun événement trouvé")).toBeHidden()
+  })
+
   test("the controls follow Back and Forward", async ({ page }) => {
     await page.goto("/evenements")
     const category = page.getByLabel("Catégorie")

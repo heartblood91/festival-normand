@@ -198,7 +198,10 @@
     "distanceUnderOneKmFromPlace": "The venue is less than a kilometre from {place}.",
     "archiveNotice": "You are browsing earlier editions, for inspiration: these events are over and cannot be added to your itinerary.",
     "archiveCurrentLink": "See the {year} programme",
-    "archiveActions": "Event from the {year} edition, now over: it cannot be added to your itinerary."
+    "archiveActions": "Event from the {year} edition, now over: it cannot be added to your itinerary.",
+    "nightUpcomingTitle": "Programme coming soon: {nights}",
+    "nightUpcomingHint": "{count, plural, one {The venues for that night are not published yet. Check back soon, or browse the other nights.} other {The venues for those nights are not published yet. Check back soon, or browse the other nights.}}",
+    "otherNights": "Other festival nights"
   },
   "filters": {
     "department": "Department",
@@ -229,7 +232,8 @@
     "nearbyOr": "or",
     "nearbyTown": "Town or postcode",
     "nearbyFallbackHint": "Enter your town or postcode below instead.",
-    "refine": "Refine"
+    "refine": "Refine",
+    "nightUpcoming": "coming soon"
   },
   "categories": {
     "ILLUMINATIONS": "Light shows",

@@ -13,7 +13,7 @@ const mockMethods = () => ({
 })
 
 export const prismaMock = {
-  event: mockMethods(),
+  event: { ...mockMethods(), groupBy: vi.fn().mockResolvedValue([]) },
   news: mockMethods(),
   partner: mockMethods(),
   theme: mockMethods(),

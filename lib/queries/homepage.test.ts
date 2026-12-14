@@ -14,7 +14,10 @@ import {
   getLatestNews,
   getPartners,
   getEventCities,
+  getHomeStats,
 } from "@/lib/queries/homepage"
+import { buildEdition, DEFAULT_EDITION_SETTINGS } from "@/lib/festival/edition"
+import { overlapsAnyDay } from "@/lib/festival/night-filter"
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -171,5 +174,35 @@ describe("getEventCities", () => {
     const result = await getEventCities()
 
     expect(result).toEqual([])
+  })
+})
+
+describe("getHomeStats", () => {
+  it("counts a night with the programme's rule: every event open that night", async () => {
+    const edition = buildEdition(DEFAULT_EDITION_SETTINGS)
+    prismaMock.event.count.mockResolvedValue(0)
+
+    await getHomeStats(edition)
+
+    // Not only the events starting that night: the night filter's overlap clause.
+    for (const night of edition.nights) {
+      expect(prismaMock.event.count).toHaveBeenCalledWith({
+        where: { AND: [expect.objectContaining({ published: true }), overlapsAnyDay([night.date])] },
+      })
+    }
+  })
+
+  it("returns one count per night code", async () => {
+    const edition = buildEdition(DEFAULT_EDITION_SETTINGS)
+    prismaMock.event.count
+      .mockResolvedValueOnce(8)
+      .mockResolvedValueOnce(3)
+      .mockResolvedValueOnce(5)
+      .mockResolvedValueOnce(0)
+
+    const stats = await getHomeStats(edition)
+
+    expect(stats.totalPlaces).toBe(8)
+    expect(stats.byNight).toEqual({ "21": 3, "22": 5, "23": 0 })
   })
 })

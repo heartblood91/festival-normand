@@ -28,6 +28,8 @@ export type NightOption = {
   value: string
   /** « Ven 21 mai »: the visible text is the whole accessible name. */
   label: string
+  /** No published event that night yet. */
+  upcoming?: boolean
 }
 
 const CATEGORY_OPTIONS = [
@@ -140,6 +142,9 @@ const FilterBar = ({
                   aria-pressed={pressed}
                 >
                   {option.label}
+                  {option.upcoming ? (
+                    <span className="text-ed-mute">· {t("filters.nightUpcoming")}</span>
+                  ) : null}
                 </button>
               )
             })}

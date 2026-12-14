@@ -6,6 +6,7 @@ import { searchEventIds } from "@/lib/search"
 import { isInNormandyBounds, normandyBoundsWhere } from "@/lib/geo/normandy"
 import { getCurrentEdition } from "@/lib/queries/edition"
 import { parseNightCodes } from "@/lib/festival/edition"
+import { overlapsAnyDay } from "@/lib/festival/night-filter"
 import {
   editionYearWhere,
   programmeEditionWhere,
@@ -71,18 +72,6 @@ export const EVENT_LIST_SELECT = {
   fundraisingUrl: true,
   passPatrimoineUrl: true,
 } as const
-
-/** Events overlapping at least one of the given local calendar days. */
-const overlapsAnyDay = (days: string[]): Prisma.EventWhereInput => ({
-  OR: days.map((day) => {
-    const dayStart = new Date(`${day}T00:00:00`)
-    const dayEnd = new Date(`${day}T23:59:59`)
-    return {
-      dateStart: { lte: dayEnd },
-      OR: [{ dateEnd: { gte: dayStart } }, { dateEnd: null, dateStart: { gte: dayStart } }],
-    }
-  }),
-})
 
 const buildFilterWhere = async (
   filters: EventFilters,
