@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useCallback } from "react"
+import { useEffect, useEffectEvent, useMemo, useRef } from "react"
 import { useLocale, useTranslations } from "next-intl"
 import maplibregl from "maplibre-gl"
 import type { FeatureCollection, Point } from "geojson"
@@ -10,9 +10,18 @@ import { MAP_FONT_BOLD, MAP_STYLE } from "@/lib/map/style"
 import { MAP_COLORS } from "@/lib/map/colors"
 import { formatEventDate } from "@/lib/utils/format-date"
 import type { MapEventItem } from "@/lib/queries/events"
-import { isInNormandyBounds, NORMANDY_LNG_LAT_BOUNDS } from "@/lib/geo/normandy"
+import { NORMANDY_LNG_LAT_BOUNDS } from "@/lib/geo/normandy"
+import { idsInView, placedEvents } from "@/lib/map/placed-events"
 import { formatCity } from "@/lib/text/title-case"
 import { Notice } from "@/components/editorial/notice"
+
+/** What the page may ask of a map once it is usable. */
+export type MapControls = {
+  /** Centre the map on an event and open its popup; Escape or closing it returns the focus. */
+  showEvent: (id: string) => void
+  /** Frame every event again, as when the map opened. */
+  showAll: () => void
+}
 
 type EventsMapProps = {
   events: MapEventItem[]
@@ -21,7 +30,23 @@ type EventsMapProps = {
   /** Require ctrl/⌘ + scroll to zoom, so the page keeps scrolling over the map. */
   cooperativeGestures?: boolean
   className?: string
+  /** Called with the controls once the map is usable, and with null when it goes away. */
+  onReady?: (controls: MapControls | null) => void
+  /** Called with the ids of the events inside the view, after each move. */
+  onViewportChange?: (ids: string[]) => void
 }
+
+type PopupProps = {
+  title: string
+  slug: string
+  categoryLabel: string
+  city: string
+  dateStart: string
+  timeStart: string
+}
+
+// Past the cluster zoom (12), so the shown event stands as its own pin.
+const SHOW_EVENT_ZOOM = 13
 
 const escapeHtml = (str: string): string =>
   str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
@@ -45,26 +70,35 @@ const loadMarkers = async (map: maplibregl.Map, urls: string[]): Promise<Set<str
   return new Set(loaded.filter((url): url is string => url !== null))
 }
 
+const popupHtml = (props: PopupProps, href: string, linkLabel: string) => {
+  const meta = [props.categoryLabel, props.city, props.dateStart, props.timeStart].filter(Boolean)
+  const { amber, cream, bone, panel, panelBorder } = MAP_COLORS
+  return `<div style="background:${panel};border:1px solid ${panelBorder};padding:14px 16px 8px;font-family:var(--font-sans),Inter,sans-serif;">
+    <h3 style="font-size:0.9375rem;font-weight:600;line-height:1.35;margin:0 24px 6px 0;color:${cream};">${escapeHtml(props.title)}</h3>
+    <p style="font-size:0.8125rem;line-height:1.5;margin:0;color:${bone};">${meta.map(escapeHtml).join(" · ")}</p>
+    <a href="${escapeHtml(href)}" style="display:inline-flex;align-items:center;min-height:44px;font-size:0.9375rem;font-weight:600;color:${amber};text-underline-offset:4px;">${escapeHtml(linkLabel)}</a>
+  </div>`
+}
+
 const EventsMap = ({
   events,
   showWholeNormandy = false,
   cooperativeGestures = false,
   className = "border-primary/20 h-[500px] w-full border md:h-[650px]",
+  onReady,
+  onViewportChange,
 }: EventsMapProps) => {
   const locale = useLocale()
   const t = useTranslations()
   const mapContainer = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
 
-  const validEvents = events.filter(
-    (e) =>
-      e.latitude !== null &&
-      e.longitude !== null &&
-      (e.latitude !== 0 || e.longitude !== 0) &&
-      isInNormandyBounds(e)
-  )
+  // Stable across renders: a new array would tear the map down and build it again.
+  const validEvents = useMemo(() => placedEvents(events), [events])
+  const reportReady = useEffectEvent((controls: MapControls | null) => onReady?.(controls))
+  const reportView = useEffectEvent((ids: string[]) => onViewportChange?.(ids))
 
-  const initMap = useCallback(() => {
+  useEffect(() => {
     if (!mapContainer.current || mapRef.current) return
 
     const map = new maplibregl.Map({
@@ -79,6 +113,81 @@ const EventsMap = ({
 
     map.addControl(new maplibregl.NavigationControl(), "top-right")
 
+    const popupProps = (event: (typeof validEvents)[number]): PopupProps => ({
+      title: event.title,
+      slug: event.slug,
+      categoryLabel: t(`categories.${event.category}`),
+      city: event.city ? formatCity(event.city) : "",
+      dateStart: event.dateStart ? formatEventDate(event.dateStart, locale) : "",
+      timeStart: event.timeStart?.slice(0, 5) || "",
+    })
+
+    let popup: maplibregl.Popup | null = null
+    // The opener gets the focus back when the popup closes (close button, Escape, map click).
+    const showPopup = (coords: [number, number], props: PopupProps, opener?: HTMLElement) => {
+      const previous = popup
+      popup = null
+      previous?.remove()
+      const current = new maplibregl.Popup({
+        offset: 15,
+        closeButton: true,
+        closeOnClick: true,
+        maxWidth: "280px",
+        className: "pel-popup",
+      })
+        .setLngLat(coords)
+        .setHTML(popupHtml(props, `/${locale}/evenement/${props.slug}`, t("events.viewEvent")))
+      popup = current
+      current.on("close", () => {
+        // A popup replaced by another one leaves the focus where it is.
+        if (popup !== current) return
+        popup = null
+        if (opener?.isConnected) opener.focus()
+      })
+      current.addTo(map)
+      current.getElement().addEventListener("keydown", (event) => {
+        if (event.key === "Escape") current.remove()
+      })
+    }
+
+    const showEvent = (id: string) => {
+      const event = validEvents.find((item) => item.id === id)
+      if (!event) return
+      const opener =
+        document.activeElement instanceof HTMLElement ? document.activeElement : undefined
+      const coords: [number, number] = [event.longitude, event.latitude]
+      map.easeTo({ center: coords, zoom: Math.max(map.getZoom(), SHOW_EVENT_ZOOM) })
+      showPopup(coords, popupProps(event), opener)
+    }
+
+    const frameEvents = (animate: boolean) => {
+      if (showWholeNormandy) {
+        map.fitBounds(NORMANDY_LNG_LAT_BOUNDS, { padding: 20, duration: 0 })
+      } else if (validEvents.length > 0) {
+        const bounds = new maplibregl.LngLatBounds()
+        validEvents.forEach((e) => bounds.extend([e.longitude, e.latitude]))
+        const narrow = (mapContainer.current?.clientWidth ?? 0) < 640
+        // An explicit `duration: undefined` would override MapLibre's default and stall the move.
+        map.fitBounds(bounds, {
+          padding: narrow ? 24 : 60,
+          maxZoom: 12,
+          ...(animate ? {} : { duration: 0 }),
+        })
+      }
+    }
+
+    const viewChanged = () => {
+      const bounds = map.getBounds()
+      reportView(
+        idsInView(validEvents, [
+          bounds.getWest(),
+          bounds.getSouth(),
+          bounds.getEast(),
+          bounds.getNorth(),
+        ])
+      )
+    }
+
     map.on("load", async () => {
       const markers = await loadMarkers(map, [
         ...new Set(validEvents.flatMap((event) => (event.pin.marker ? [event.pin.marker] : []))),
@@ -91,17 +200,12 @@ const EventsMap = ({
           type: "Feature",
           geometry: {
             type: "Point",
-            coordinates: [event.longitude!, event.latitude!],
+            coordinates: [event.longitude, event.latitude],
           },
           properties: {
             id: event.id,
-            title: event.title,
-            slug: event.slug,
             category: event.category,
-            categoryLabel: t(`categories.${event.category}`),
-            city: event.city ? formatCity(event.city) : "",
-            dateStart: event.dateStart ? formatEventDate(event.dateStart, locale) : "",
-            timeStart: event.timeStart?.slice(0, 5) || "",
+            ...popupProps(event),
             ...(event.pin.marker && markers.has(event.pin.marker)
               ? { pinMarker: event.pin.marker }
               : {}),
@@ -191,15 +295,8 @@ const EventsMap = ({
         },
       })
 
-      // Fit bounds to all events
-      if (showWholeNormandy) {
-        map.fitBounds(NORMANDY_LNG_LAT_BOUNDS, { padding: 20, duration: 0 })
-      } else if (validEvents.length > 0) {
-        const bounds = new maplibregl.LngLatBounds()
-        validEvents.forEach((e) => bounds.extend([e.longitude!, e.latitude!]))
-        const narrow = (mapContainer.current?.clientWidth ?? 0) < 640
-        map.fitBounds(bounds, { padding: narrow ? 24 : 60, maxZoom: 12 })
-      }
+      // Framed at once: the map shows (and lists its events) as it will stay.
+      frameEvents(false)
 
       // Click on cluster → zoom in
       map.on("click", "clusters", (e) => {
@@ -222,31 +319,8 @@ const EventsMap = ({
       const openPopup = (e: maplibregl.MapLayerMouseEvent) => {
         const feature = e.features?.[0]
         if (!feature) return
-
-        const props = feature.properties as Record<string, string>
         const coords = (feature.geometry as Point).coordinates.slice() as [number, number]
-
-        const meta = [props.categoryLabel, props.city, props.dateStart, props.timeStart].filter(
-          Boolean
-        )
-        const { amber, cream, bone, panel, panelBorder } = MAP_COLORS
-
-        new maplibregl.Popup({
-          offset: 15,
-          closeButton: true,
-          closeOnClick: true,
-          maxWidth: "280px",
-          className: "pel-popup",
-        })
-          .setLngLat(coords)
-          .setHTML(
-            `<div style="background:${panel};border:1px solid ${panelBorder};padding:14px 16px 8px;font-family:var(--font-sans),Inter,sans-serif;">
-              <h3 style="font-size:0.9375rem;font-weight:600;line-height:1.35;margin:0 24px 6px 0;color:${cream};">${escapeHtml(props.title)}</h3>
-              <p style="font-size:0.8125rem;line-height:1.5;margin:0;color:${bone};">${meta.map(escapeHtml).join(" · ")}</p>
-              <a href="/${locale}/evenement/${escapeHtml(props.slug)}" style="display:inline-flex;align-items:center;min-height:44px;font-size:0.9375rem;font-weight:600;color:${amber};text-underline-offset:4px;">${escapeHtml(t("events.viewEvent"))}</a>
-            </div>`
-          )
-          .addTo(map)
+        showPopup(coords, feature.properties as PopupProps)
       }
       map.on("click", "unclustered-point", openPopup)
       map.on("click", "themed-point", openPopup)
@@ -275,20 +349,20 @@ const EventsMap = ({
           setHover(undefined)
         })
       }
+
+      map.on("moveend", viewChanged)
+      viewChanged()
+      reportReady({ showEvent, showAll: () => frameEvents(true) })
     })
 
     mapRef.current = map
 
     return () => {
+      reportReady(null)
       map.remove()
       mapRef.current = null
     }
   }, [validEvents, locale, t, showWholeNormandy, cooperativeGestures])
-
-  useEffect(() => {
-    const cleanup = initMap()
-    return cleanup
-  }, [initMap])
 
   if (validEvents.length === 0 && !showWholeNormandy) {
     return <Notice role="status">{t("a11y.noGpsEvents")}</Notice>

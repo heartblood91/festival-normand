@@ -14,6 +14,7 @@ import { getFilterThemes } from "@/lib/queries/themes"
 import { getPassSettings } from "@/lib/queries/site-settings"
 import { formatNight } from "@/lib/festival/edition"
 import { approximateCoordinate } from "@/lib/geo/approximate"
+import { programmeHref } from "@/lib/festival/programme-url"
 import {
   defaultProgrammeEdition,
   parseProgrammeEdition,
@@ -151,6 +152,14 @@ const EventsPage = async ({ params, searchParams }: EventsPageProps) => {
   )
   // Same filters, previous editions: offered when the current edition has no match.
   const pastSearch = new URLSearchParams([...otherFilters, ["edition", "past"]])
+  // The same programme as a list: every parameter but the view.
+  const listHref = programmeHref(
+    new URLSearchParams(
+      Object.entries(searchParamsData).flatMap(([key, value]) =>
+        key === "view" ? [] : [value ?? []].flat().map((item) => [key, item] as [string, string])
+      )
+    )
+  )
   // Night chips belong to the current edition only.
   const nights = (archive ? [] : edition.nights).map((night) => {
     const count = nightStats?.byNight[night.code] ?? 0
@@ -267,7 +276,7 @@ const EventsPage = async ({ params, searchParams }: EventsPageProps) => {
         {events.length > 0 ? (
           view === "map" ? (
             <div className="mt-8 mb-10">
-              <EventsMapWrapper events={mapEvents} />
+              <EventsMapWrapper events={mapEvents} keyboardList listHref={listHref} total={total} />
             </div>
           ) : (
             <>
