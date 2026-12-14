@@ -136,8 +136,18 @@ export const MyTravelBook = () => {
     element?.focus()
   }, [key])
 
-  const content = !hydrated ? null : ids.length === 0 ? (
-    <div className="border-primary/20 mt-8 border-t py-12 text-center">
+  // Server HTML, hydration and the wait for the events share this block, so the
+  // page keeps its height until the real state is known (no layout shift).
+  const loading = (
+    <p role="status" className="text-ed-bone text-ev-body mt-8 min-h-[60vh]">
+      {t("loading")}
+    </p>
+  )
+
+  const content = !hydrated ? (
+    loading
+  ) : ids.length === 0 ? (
+    <div className="border-primary/20 mt-8 min-h-[60vh] border-t py-12 text-center">
       <Route className="text-primary mx-auto size-10" strokeWidth={1.5} aria-hidden="true" />
       <p className="text-foreground font-display mt-4 text-2xl font-medium">{t("empty")}</p>
       <p className="text-ed-bone text-ev-body mx-auto mt-2 max-w-[48ch]">{t("emptyHint")}</p>
@@ -164,10 +174,7 @@ export const MyTravelBook = () => {
       </button>
     </div>
   ) : events === null ? (
-    // Holds the space of the loaded parcours so nothing jumps when it arrives.
-    <p role="status" className="text-ed-bone text-ev-body mt-8 min-h-[60vh]">
-      {t("loading")}
-    </p>
+    loading
   ) : (
     <>
       <div className="border-primary/20 mt-8 flex flex-wrap items-center gap-3 border-y py-4 print:border-0 print:py-0">

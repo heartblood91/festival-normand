@@ -107,6 +107,29 @@ test.describe("Mon parcours", () => {
     )
   })
 
+  test("the page keeps its height while the browser reads the parcours", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 })
+    await page.goto("/fr/parcours")
+    await expect(page.getByText("Votre parcours est vide.")).toBeVisible()
+    const shift = await page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          let total = 0
+          new PerformanceObserver((list) => {
+            for (const entry of list.getEntries() as (PerformanceEntry & {
+              value: number
+              hadRecentInput: boolean
+            })[]) {
+              if (!entry.hadRecentInput) total += entry.value
+            }
+          }).observe({ type: "layout-shift", buffered: true })
+          setTimeout(() => resolve(total), 300)
+        })
+    )
+    // Good CLS threshold; the server HTML used to grow by 300 px at hydration (0.19).
+    expect(shift).toBeLessThan(0.1)
+  })
+
   test("a visitor keeps stops without an account, in date order, and removes one", async ({
     page,
   }) => {
