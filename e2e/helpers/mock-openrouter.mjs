@@ -21,7 +21,7 @@ const port = Number(process.argv[2] ?? 4011)
 // Written in the quality assistant's request (lib/quality/agent/ai.ts).
 const QUALITY_PROMPT_MARKER = "Champs à trouver"
 // Written in the alt text request (lib/ai/alt-text.ts).
-const ALT_PROMPT_MARKER = "textes alternatifs d'une image"
+const ALT_PROMPT_MARKER = "texte alternatif d'une photo"
 const ALT_FAILURE_MARKER = "[alt-ko]"
 // Written in the spelling review request (lib/ai/spelling.ts).
 const SPELLING_PROMPT_MARKER = "rédigés par un éditeur"
