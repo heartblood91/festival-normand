@@ -9,9 +9,10 @@ export const eventSchema = z
   .object({
     titleFr: z
       .string()
+      .trim()
       .min(3, "Le titre doit contenir au moins 3 caractères")
       .max(200, "Le titre ne peut pas dépasser 200 caractères"),
-    titleEn: z.string().optional().or(z.literal("")),
+    titleEn: z.string().trim().optional().or(z.literal("")),
     slug: z
       .string()
       .min(3, "Le slug doit contenir au moins 3 caractères")
