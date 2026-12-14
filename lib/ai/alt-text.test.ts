@@ -35,6 +35,9 @@ describe("generateAltTexts", () => {
     expect(messages[0].content).toMatch(/RÉPUBLIQUE FRANÇAISE.*désignent une mairie/)
     expect(messages[0].content).toMatch(/Ne les remplace jamais par un autre nom/)
     expect(messages[0].content).toMatch(/125 caractères/)
+    expect(messages[0].content).toMatch(/touche d'émotion/)
+    expect(messages[0].content).toMatch(/sans superlatif publicitaire/)
+    expect(messages[0].content).toMatch(/N'ajoute aucun fait, date ou nom absent/)
     expect(messages[1].content[0].text).toContain("Commune : Montville")
     expect(messages[1].content[1]).toEqual({
       type: "image_url",

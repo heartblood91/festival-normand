@@ -1031,7 +1031,12 @@ export const EventForm = ({
                   onChange={setCoverImage}
                   alt={coverAlt}
                   onAltChange={setCoverAlt}
-                  context={altContext({ title: titleFr, place: location, commune: city })}
+                  context={altContext({
+                    title: titleFr,
+                    place: location,
+                    commune: city,
+                    description: descriptionFr,
+                  })}
                   errors={errors}
                 />
               </CardContent>
