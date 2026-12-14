@@ -6,6 +6,9 @@ export const BUTTON_PRIMARY = `${CONTROL} bg-primary text-primary-foreground hov
 
 export const BUTTON_SECONDARY = `${CONTROL} border border-primary/60 text-primary hover:bg-primary/10`
 
+/** Columns of the event page's facts strip; its actions reuse them to line up. */
+export const ESSENTIALS_GRID = "lg:grid-cols-[1.3fr_1.3fr_1fr_1fr]"
+
 export const BUTTON_QUIET =
   "inline-flex min-h-11 items-center gap-2 font-sans text-ev-button font-semibold text-primary underline-offset-4 hover:underline"
 

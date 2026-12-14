@@ -194,7 +194,10 @@
     "historyHint": "Its history, builders and restorations: something to read before or after your visit.",
     "viewEvent": "View event",
     "distanceFromPlace": "The venue is {distance, number} km from {place} as the crow flies.",
-    "distanceUnderOneKmFromPlace": "The venue is less than a kilometre from {place}."
+    "distanceUnderOneKmFromPlace": "The venue is less than a kilometre from {place}.",
+    "archiveNotice": "You are browsing earlier editions, for inspiration: these events are over and cannot be added to your itinerary.",
+    "archiveCurrentLink": "See the {year} programme",
+    "archiveActions": "Event from the {year} edition, now over: it cannot be added to your itinerary."
   },
   "filters": {
     "department": "Department",

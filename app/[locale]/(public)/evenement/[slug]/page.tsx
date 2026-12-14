@@ -184,7 +184,7 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
         </ol>
       </nav>
 
-      <article className="pb-20 font-sans md:pb-24">
+      <article className="pb-20 font-sans md:pb-24" data-archive={archivedYear ? "" : undefined}>
         {/* Photo first: the place is what visitors recognise. Credits stay visible on every photo.
             From lg the photo yields to the window height, so a two-line title and the essentials
             (when, where, price, access) still fit above the fold at 1366×768. */}
@@ -233,6 +233,8 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
           title={event.title}
           dateStart={event.dateStart}
           directionsHref={directionsHref}
+          archivedYear={archivedYear}
+          className="mt-6 md:mt-8"
         />
 
         <EventSection id="about-title" title={t("events.aboutTitle")} landmark={false}>
@@ -305,6 +307,7 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
               sameDay={nearby.sameDay}
               withMap={hasNormandyCoordinates}
               locale={locale}
+              archived={archivedYear !== null}
             />
           </GettingThere>
         </EventSection>

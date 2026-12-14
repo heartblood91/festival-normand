@@ -194,7 +194,10 @@
     "historyHint": "Son histoire, ses bâtisseurs, ses restaurations : une lecture pour avant ou après la visite.",
     "viewEvent": "Voir l'événement",
     "distanceFromPlace": "Le lieu est à {distance, number} km à vol d'oiseau de {place}.",
-    "distanceUnderOneKmFromPlace": "Le lieu est à moins d'un kilomètre de {place}."
+    "distanceUnderOneKmFromPlace": "Le lieu est à moins d'un kilomètre de {place}.",
+    "archiveNotice": "Vous consultez les éditions précédentes, pour l'inspiration : ces événements sont terminés et ne peuvent pas être ajoutés à votre parcours.",
+    "archiveCurrentLink": "Voir le programme {year}",
+    "archiveActions": "Événement de l'édition {year}, terminé : il ne peut pas être ajouté à votre parcours."
   },
   "filters": {
     "department": "Département",

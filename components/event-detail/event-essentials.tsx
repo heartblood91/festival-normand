@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { getTranslations } from "next-intl/server"
 import { Accessibility, CalendarDays, MapPin, Ticket, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { ESSENTIALS_GRID } from "@/lib/ui/classes"
 import { formatFullDateRange, formatTime } from "@/lib/utils/format-date"
 import { pricingDisplay, pricingLabelsFrom } from "@/lib/events/pricing"
 import type { EventDetail } from "@/lib/queries/events"
@@ -69,7 +70,7 @@ export const EventEssentials = async ({ event, locale, className }: EventEssenti
       <h2 id="essentials-title" className="sr-only">
         {t("practicalInfo")}
       </h2>
-      <dl className="border-primary/20 grid grid-cols-2 border-y lg:grid-cols-[1.3fr_1.3fr_1fr_1fr]">
+      <dl className={cn("border-primary/20 grid grid-cols-2 border-y", ESSENTIALS_GRID)}>
         <Cell
           icon={CalendarDays}
           label={t("when")}

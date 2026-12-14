@@ -5,17 +5,24 @@ import { localizeEntity } from "@/lib/i18n/db"
 import { themePin } from "@/lib/themes/marker"
 import { activeThemeWhere } from "@/lib/themes/active"
 import { getCurrentEdition } from "@/lib/queries/edition"
+import { programmeEditionWhere } from "@/lib/festival/programme-edition"
 import { normalizeEventIds } from "@/lib/travel-book/favorites"
 import type { Locale } from "@/lib/i18n/config"
 
-/** Public events of a travel book; unpublished or unknown ids drop out silently. */
+/**
+ * Public events of a travel book; unpublished, unknown or past-edition ids drop out silently.
+ */
 export const getTravelBookEvents = async (ids: unknown[], locale: Locale) => {
   const eventIds = normalizeEventIds(ids)
   if (eventIds.length === 0) return []
 
   const { year } = await getCurrentEdition()
   const events = await prisma.event.findMany({
-    where: { ...(await publicEventWhere()), id: { in: eventIds } },
+    where: {
+      ...(await publicEventWhere()),
+      ...programmeEditionWhere("current", year),
+      id: { in: eventIds },
+    },
     orderBy: [{ dateStart: "asc" }, { id: "asc" }],
     select: {
       ...EVENT_LIST_SELECT,

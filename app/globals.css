@@ -102,6 +102,17 @@ html.high-contrast:has([data-public-layout]) {
   --ed-mute: #e5e5e5;
 }
 
+/* Previous editions: a moonlit accent sets the archive apart from the live programme.
+   High contrast keeps its own palette. */
+html:not(.high-contrast) [data-archive] {
+  --primary: #a9c0de;
+  --accent: #a9c0de;
+  --ring: #a9c0de;
+  --ed-amber-soft: #cbd9ec;
+  --border: rgba(169, 192, 222, 0.22);
+  --input: rgba(169, 192, 222, 0.35);
+}
+
 @theme inline {
   --animate-pel-fade-in: pel-fade-in 150ms ease-out;
   --animate-pel-badge-pop: pel-badge-pop 200ms ease-out;

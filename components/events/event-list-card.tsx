@@ -9,6 +9,8 @@ import { DEFAULT_EVENT_IMAGE } from "@/lib/events/default-image"
 import { EventThumb } from "@/components/editorial/event-thumb"
 import { FavoriteButton } from "@/components/travel-book/favorite-button"
 import { isPassPatrimoineUrl } from "@/lib/pass-patrimoine/url"
+import { archivedEditionYear } from "@/lib/festival/programme-edition"
+import { getCurrentEdition } from "@/lib/queries/edition"
 import type { EventListItem } from "@/lib/queries/events"
 
 type EventListCardProps = {
@@ -30,6 +32,9 @@ const EventListCard = async ({
 }: EventListCardProps) => {
   const locale = await getLocale()
   const t = await getTranslations()
+  const { year } = await getCurrentEdition()
+  // Past editions are for inspiration: their events cannot join a parcours.
+  const archived = archivedEditionYear(event.dateStart, year) !== null
   const place = [event.location?.trim(), formatCity(event.city)].filter(Boolean).join(", ")
   const date = showYear
     ? formatFullDateRange(event.dateStart, event.dateEnd, locale)
@@ -94,12 +99,14 @@ const EventListCard = async ({
           </p>
         </div>
       </Link>
-      <FavoriteButton
-        eventId={event.id}
-        title={event.title}
-        dateStart={event.dateStart}
-        className="absolute top-2 right-2"
-      />
+      {archived ? null : (
+        <FavoriteButton
+          eventId={event.id}
+          title={event.title}
+          dateStart={event.dateStart}
+          className="absolute top-2 right-2"
+        />
+      )}
     </div>
   )
 }

@@ -12,10 +12,18 @@ type NearbySuggestionsProps = {
   /** False when the map is left out: the numbers then refer to nothing. */
   withMap: boolean
   locale: string
+  /** Past edition: the neighbours are archived too and cannot join a parcours. */
+  archived?: boolean
 }
 
 // Readable counterpart of the map: same numbers as the map markers.
-const NearbySuggestions = async ({ items, sameDay, withMap, locale }: NearbySuggestionsProps) => {
+const NearbySuggestions = async ({
+  items,
+  sameDay,
+  withMap,
+  locale,
+  archived = false,
+}: NearbySuggestionsProps) => {
   const t = await getTranslations()
 
   if (items.length === 0) return null
@@ -59,7 +67,9 @@ const NearbySuggestions = async ({ items, sameDay, withMap, locale }: NearbySugg
                 </span>
               </span>
             </Link>
-            <FavoriteButton eventId={item.id} title={item.title} dateStart={item.dateStart} />
+            {archived ? null : (
+              <FavoriteButton eventId={item.id} title={item.title} dateStart={item.dateStart} />
+            )}
           </li>
         ))}
       </ol>

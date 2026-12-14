@@ -31,7 +31,7 @@ import { PageHeader } from "@/components/editorial/page-header"
 import { Notice } from "@/components/editorial/notice"
 import { BUTTON_SECONDARY, CONTAINER } from "@/lib/ui/classes"
 import { getTranslations } from "next-intl/server"
-import { MapPin } from "lucide-react"
+import { Archive, MapPin } from "lucide-react"
 import type { Category, Department } from "@prisma/client"
 import { localeAlternates } from "@/lib/seo/alternates"
 import { ogImages } from "@/lib/seo/og-image"
@@ -153,8 +153,10 @@ const EventsPage = async ({ params, searchParams }: EventsPageProps) => {
     long: formatNight(night, locale, "long"),
   }))
 
+  const archive = programmeEdition === "past"
+
   return (
-    <div>
+    <div data-archive={archive ? "" : undefined}>
       <PageHeader title={t("events.title")}>
         <nav aria-label={t("events.editionNav")} className="flex flex-wrap items-center gap-x-6">
           {editionLinks.map((link) => {
@@ -165,12 +167,15 @@ const EventsPage = async ({ params, searchParams }: EventsPageProps) => {
                 href={link.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "text-ev-button inline-flex min-h-11 items-center font-sans font-medium transition-colors",
+                  "text-ev-button inline-flex min-h-11 items-center gap-2 font-sans font-medium transition-colors",
                   active
                     ? "text-foreground decoration-primary underline decoration-2 underline-offset-8"
                     : "text-ed-bone hover:text-primary"
                 )}
               >
+                {link.key === "past" ? (
+                  <Archive className="size-4 text-[#a9c0de]" aria-hidden="true" />
+                ) : null}
                 {link.label}
               </Link>
             )
@@ -179,6 +184,22 @@ const EventsPage = async ({ params, searchParams }: EventsPageProps) => {
         {editionFallback ? (
           <Notice role="status" className="mt-4">
             {t("events.editionFallback", { year: edition.year })}
+          </Notice>
+        ) : null}
+        {archive ? (
+          <Notice
+            className="mt-4 max-w-3xl"
+            icon={<Archive className="text-primary mt-0.5 size-4 shrink-0" aria-hidden="true" />}
+          >
+            <p>{t("events.archiveNotice")}</p>
+            {editionFallback ? null : (
+              <Link
+                href="/evenements?edition=current"
+                className="text-primary mt-1 inline-flex min-h-11 items-center font-medium underline underline-offset-4"
+              >
+                {t("events.archiveCurrentLink", { year: edition.year })}
+              </Link>
+            )}
           </Notice>
         ) : null}
       </PageHeader>
