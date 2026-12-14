@@ -22,6 +22,7 @@ export const SkinSlot = ({ skin, slot, locale }: SkinSlotProps) => {
       slot={slot}
       logo={skin.logo}
       texts={localizeSkinTexts(skin.texts, locale)}
+      hasEvents={skin.hasEvents}
     />
   ) : null
 }

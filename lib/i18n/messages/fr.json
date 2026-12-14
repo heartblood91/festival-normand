@@ -673,7 +673,8 @@
     "eventsTitle": "Les lieux à découvrir",
     "viewAll": "Voir les {count} événements dans le programme",
     "browse": "Parcourir le programme",
-    "empty": "Aucun événement de cette thématique n'est encore publié. Le programme s'enrichit au fil des inscriptions."
+    "empty": "Aucun événement de cette thématique n'est encore publié. Le programme s'enrichit au fil des inscriptions.",
+    "emptyUpcoming": "Aucun événement de cette thématique n'est encore publié. Ses lieux seront annoncés au fil des inscriptions, avant le festival ({dates})."
   },
   "passPatrimoine": {
     "marker": "Pass Patrimoine",

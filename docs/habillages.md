@@ -20,7 +20,9 @@ Le formulaire d'une thématique (`/admin/themes`, carte « Période et habillage
 - **Textes du bandeau** : titre (80 caractères), dates (40) et texte du lien (60), en français
   et en anglais. Un champ vide garde le texte par défaut de l'habillage (`copy.ts`) ; un champ
   anglais vide reprend le français, puis le texte par défaut anglais
-  (`lib/skins/texts.ts`).
+  (`lib/skins/texts.ts`). Tant que la thématique n'a aucun événement public de l'édition, le
+  lien par défaut dit « Découvrir le millénaire » au lieu de « Les événements du millénaire » :
+  le bandeau ne promet pas une liste vide. Un texte de lien saisi par l'équipe reste affiché tel quel.
 
 La carte « Affichage » a aussi une **image de couverture**, téléversée comme les autres images.
 Elle sert d'en-tête à la page de la thématique et d'image de partage (Open Graph). Elle est
@@ -127,7 +129,7 @@ avec `prefers-reduced-motion: reduce` :
 
 ## Travailler un habillage
 
-1. Les composants reçoivent `{ locale, themeSlug, logo, texts, slot }`
+1. Les composants reçoivent `{ locale, themeSlug, logo, texts, hasEvents, slot }`
    (`components/skins/types.ts`).
 2. Les emplacements sont posés dans `app/[locale]/(public)/layout.tsx` par `<SkinSlot>`. Pour
    un nouvel emplacement, l'ajouter au type `SkinSlot`, puis dans le layout.

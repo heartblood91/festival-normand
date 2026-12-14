@@ -13,6 +13,8 @@ export type SkinSlotProps = {
   logo: string | null
   /** Ribbon texts from the theme form, already localized; null keeps the skin's default. */
   texts: SkinTexts
+  /** The theme lists public events this edition; without any the link invites to discover it. */
+  hasEvents: boolean
 }
 
 export type SkinSlots = Partial<Record<SkinSlot, ComponentType<SkinSlotProps>>>

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { getTranslations, setRequestLocale } from "next-intl/server"
 import { Link } from "@/lib/i18n/routing"
 import { getCurrentEdition } from "@/lib/queries/edition"
+import { editionDateRange, getEditionMode } from "@/lib/festival/edition"
 import { getThemePage } from "@/lib/queries/themes"
 import { EventListCard } from "@/components/events/event-list-card"
 import { MarkdownContent } from "@/components/news/markdown-content"
@@ -33,7 +34,8 @@ type ThemePageProps = {
 
 const findTheme = async ({ params }: ThemePageProps) => {
   const { locale, slug } = (await params) as { locale: Locale; slug: string }
-  return { locale, theme: await getThemePage(slug, locale, await getCurrentEdition()) }
+  const edition = await getCurrentEdition()
+  return { locale, edition, theme: await getThemePage(slug, locale, edition) }
 }
 
 export const generateMetadata = async (props: ThemePageProps): Promise<Metadata> => {
@@ -56,7 +58,7 @@ export const generateMetadata = async (props: ThemePageProps): Promise<Metadata>
 
 // Public page of a theme shown this edition (e.g. the 2027 Millennium); other themes 404.
 const ThemePage = async (props: ThemePageProps) => {
-  const { locale, theme } = await findTheme(props)
+  const { locale, edition, theme } = await findTheme(props)
   if (!theme) notFound()
   setRequestLocale(locale)
   const t = await getTranslations()
@@ -139,9 +141,13 @@ const ThemePage = async (props: ThemePageProps) => {
           </div>
         </Section>
       ) : (
-        // No event of the edition yet: say so and lead to the programme.
+        // No event of the edition yet: say so, say when, and lead to the programme.
         <div className={cn(CONTAINER, "pb-16")}>
-          <p className="text-ed-bone text-ev-body max-w-[65ch]">{t("themePage.empty")}</p>
+          <p className="text-ed-bone text-ev-body max-w-[65ch]">
+            {getEditionMode(edition) === "upcoming"
+              ? t("themePage.emptyUpcoming", { dates: editionDateRange(edition, locale) })
+              : t("themePage.empty")}
+          </p>
           <Link href="/evenements" className={cn(BUTTON_SECONDARY, "mt-6")}>
             {t("themePage.browse")}
           </Link>

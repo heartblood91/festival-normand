@@ -347,7 +347,9 @@ export const ThemeForm = ({ theme }: ThemeFormProps) => {
           <fieldset className="space-y-3" aria-describedby="ribbon-hint">
             <legend className="text-muted-foreground text-sm font-medium">Textes du bandeau</legend>
             <p id="ribbon-hint" className="text-muted-foreground text-xs">
-              Vide = texte par défaut de l&apos;habillage. Sans anglais, le français est repris.
+              Vide = texte par défaut de l&apos;habillage. Sans anglais, le français est repris. Le
+              lien par défaut devient « Découvrir le millénaire » tant qu&apos;aucun événement de la
+              thématique n&apos;est publié.
             </p>
             {RIBBON_FIELDS.map(({ key, label, placeholder }) => (
               <div key={key} className="grid gap-3 md:grid-cols-2">
