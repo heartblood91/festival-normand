@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "@playwright/test"
 import { pressUntilOn } from "./helpers/press"
+import { hasDatabase, query } from "./helpers/db"
+import { mockPlaceSearch, positionUnavailable } from "./helpers/place-search"
 
 const FALAISE = {
   slug: "visite-nocturne-chateau-falaise",
@@ -13,6 +15,22 @@ const CAEN = {
 const FIXTURE_DAY = "2027-05-21"
 const STOPS_KEY = "pel:travel-book"
 const DAYS_KEY = "pel:travel-book-days"
+const START_KEY = "pel:travel-book-start"
+
+// Two days of the seed, every stop with a start time and a position.
+// Friday: Caen 20:00, then Falaise and Argentan both at 21:00.
+const ARGENTAN = {
+  slug: "eglise-saint-germain-argentan-lumiere",
+  title: "L'église Saint-Germain d'Argentan en lumière",
+}
+// Saturday: Pirou and Le Bec both at 14:00, then Bayeux at 18:00.
+const PIROU = { slug: "animations-chateau-pirou", title: "Animations au Château de Pirou" }
+const BEC = {
+  slug: "animations-medievales-bec-hellouin",
+  title: "Animations médiévales à l'Abbaye du Bec-Hellouin",
+}
+const BESSIN = { slug: "exposition-lumieres-bessin", title: "Exposition 'Lumières sur le Bessin'" }
+const SATURDAY = "2027-05-22"
 
 const parcoursLink = (page: Page) =>
   page.getByRole("banner").getByRole("link", { name: /^Mon parcours/ })
@@ -41,6 +59,42 @@ const seedStorage = async (page: Page, ids: string[], days: Record<string, strin
 
 const readStops = (page: Page) =>
   page.evaluate((key) => window.localStorage.getItem(key), STOPS_KEY)
+
+const readStart = (page: Page) =>
+  page.evaluate((key) => window.localStorage.getItem(key), START_KEY)
+
+/** Puts the six stops of Friday and Saturday in the parcours, as if added from their pages. */
+const seedTwoDays = async (page: Page) => {
+  const friday = [CAEN, FALAISE, ARGENTAN].map((stop) => stop.slug)
+  const slugs = [...friday, PIROU.slug, BEC.slug, BESSIN.slug]
+  const rows = await query<{ id: string; slug: string }>(
+    "SELECT id, slug FROM events WHERE slug = ANY($1)",
+    [slugs]
+  )
+  expect(rows).toHaveLength(slugs.length)
+  await page.goto("/fr/parcours")
+  await seedStorage(
+    page,
+    rows.map((row) => row.id),
+    Object.fromEntries(
+      rows.map((row) => [row.id, friday.includes(row.slug) ? FIXTURE_DAY : SATURDAY])
+    )
+  )
+  await page.reload()
+}
+
+const dayOf = (page: Page, name: RegExp) => page.getByRole("region", { name })
+
+const stopLinks = (page: Page, name: RegExp) =>
+  dayOf(page, name).getByRole("link", { name: /^Étape \d+ : / })
+
+const stopNames = (...stops: { title: string }[]) =>
+  stops.map((stop, index) => `Étape ${index + 1} : ${stop.title}`)
+
+const saturdayRoute = (page: Page) =>
+  dayOf(page, /samedi 22 mai/i).getByRole("link", {
+    name: "Itinéraire du jour dans Google Maps (samedi 22 mai, nouvelle fenêtre)",
+  })
 
 test.describe("Mon parcours", () => {
   test("an empty parcours points to the programme", async ({ page }) => {
@@ -210,6 +264,139 @@ test.describe("Mon parcours", () => {
       page.getByText("Vous avez déjà 10 étapes ce jour-là. Retirez-en une pour ajouter celle-ci.")
     ).toBeVisible()
     expect(JSON.parse((await readStops(page)) ?? "[]")).toEqual(ids)
+  })
+
+  test.describe("start point and days", () => {
+    test.skip(!hasDatabase(), "Needs DATABASE_URL to read the fixtures' ids")
+
+    test("each day restarts at 1, follows the times, then the shortest way", async ({ page }) => {
+      test.setTimeout(90_000)
+      await seedTwoDays(page)
+      await expect(page.getByText("6 étapes · 2 jours", { exact: true })).toBeVisible()
+
+      // Falaise and Argentan share 21:00: Falaise is nearer to Caen.
+      await expect(stopLinks(page, /vendredi 21 mai/i)).toHaveText(
+        stopNames(CAEN, FALAISE, ARGENTAN)
+      )
+      // Pirou and Le Bec share 14:00: starting at Le Bec makes the shorter day.
+      const saturday = dayOf(page, /samedi 22 mai/i)
+      await expect(stopLinks(page, /samedi 22 mai/i)).toHaveText(stopNames(BEC, PIROU, BESSIN))
+
+      await expect(page.getByText(/^Temps de route estimés à vol d'oiseau/)).toBeVisible()
+      await expect(saturday.getByText("≈ 4 h 20 · 216 km", { exact: true })).toBeVisible()
+      await expect(
+        saturday.getByText(
+          "Environ 4 heures 20 minutes de route depuis l'étape 1, 216 kilomètres.",
+          { exact: true }
+        )
+      ).toBeAttached()
+      await expect(saturday.getByText("≈ 1 h 40 · 83 km", { exact: true })).toBeVisible()
+      await expect(saturday.getByText("≈ 6 h · 299 km de route")).toBeVisible()
+
+      // Without a start point Google Maps starts from wherever the visitor is.
+      const route = saturdayRoute(page)
+      await expect(route).toHaveAttribute(
+        "href",
+        "https://www.google.com/maps/dir/?api=1&destination=49.2764%2C-0.7024&waypoints=49.2311%2C0.7236%7C49.1636%2C-1.5631&travelmode=driving"
+      )
+      await expect(route).toHaveAttribute("target", "_blank")
+      await expect(route).toHaveAttribute("rel", "noopener noreferrer")
+    })
+
+    test("a start point found by town orders the stops from there and is kept", async ({
+      page,
+    }) => {
+      test.setTimeout(120_000)
+      await positionUnavailable(page)
+      await mockPlaceSearch(page)
+      await seedTwoDays(page)
+
+      const picker = page.getByRole("region", { name: "Point de départ" })
+      await picker.getByRole("button", { name: "Me localiser" }).click()
+      await expect(
+        picker.getByRole("status").filter({ hasText: "Votre appareil n'a pas pu" })
+      ).toHaveText(
+        "Votre appareil n'a pas pu donner sa position : localisation désactivée, ou ni GPS ni Wi-Fi disponible. Cherchez plutôt une ville ou une adresse ci-dessous."
+      )
+      const town = picker.getByLabel("Ville ou adresse de départ")
+      await expect(town).toBeFocused()
+      await town.fill("Bayeux")
+      await picker.getByRole("button", { name: "Chercher" }).click()
+      await picker
+        .getByRole("list", { name: "Lieux trouvés" })
+        .getByRole("button", { name: /Bayeux/ })
+        .click()
+
+      await expect(picker.getByText("Départ : Bayeux", { exact: true })).toBeVisible()
+      await expect(picker.getByRole("button", { name: "Changer le point de départ" })).toBeFocused()
+      await expect(
+        page.getByRole("status").filter({
+          hasText: "Point de départ : Bayeux. Les étapes sont classées à partir de ce point.",
+        })
+      ).toHaveCount(1)
+
+      // From Bayeux, Pirou is the nearer of the 14:00 stops; the 18:00 stop stays last.
+      await expect(stopLinks(page, /samedi 22 mai/i)).toHaveText(stopNames(PIROU, BEC, BESSIN))
+      await expect(stopLinks(page, /vendredi 21 mai/i)).toHaveText(
+        stopNames(CAEN, FALAISE, ARGENTAN)
+      )
+      await expect(
+        dayOf(page, /samedi 22 mai/i).getByText("≈ 1 h 40 · 83 km depuis Bayeux", { exact: true })
+      ).toBeVisible()
+      await expect(
+        dayOf(page, /vendredi 21 mai/i).getByText("≈ 40 min · 34 km depuis Bayeux", {
+          exact: true,
+        })
+      ).toBeVisible()
+      await expect(saturdayRoute(page)).toHaveAttribute(
+        "href",
+        "https://www.google.com/maps/dir/?api=1&origin=49.2782%2C-0.7023&destination=49.2764%2C-0.7024&waypoints=49.1636%2C-1.5631%7C49.2311%2C0.7236&travelmode=driving"
+      )
+
+      // Kept in this browser only, and still there after a reload.
+      expect(JSON.parse((await readStart(page)) ?? "null")).toEqual({
+        label: "Bayeux",
+        latitude: 49.2782,
+        longitude: -0.7023,
+      })
+      await page.reload()
+      await expect(picker.getByText("Départ : Bayeux", { exact: true })).toBeVisible()
+
+      // The map shows one day at a time, so the numbers of two days never mix.
+      const map = page.getByRole("region", { name: "Carte du parcours" })
+      const friday = map.getByRole("radio", { name: "vendredi 21" })
+      await expect(friday).toBeChecked()
+      await expect(
+        map.getByText("Étapes du vendredi 21 mai, numérotées comme dans la liste", { exact: true })
+      ).toBeVisible()
+      await friday.focus()
+      await page.keyboard.press("ArrowRight")
+      await expect(map.getByRole("radio", { name: "samedi 22" })).toBeChecked()
+      await expect(
+        map.getByText("Étapes du samedi 22 mai, numérotées comme dans la liste", { exact: true })
+      ).toBeVisible()
+      await expect(map.getByText("Point de départ : Bayeux", { exact: true })).toBeVisible()
+      // Headless browsers may lack WebGL: check the pins only when the map could draw.
+      const start = map.locator(".pel-map-start")
+      if (
+        await start.waitFor({ timeout: 10_000 }).then(
+          () => true,
+          () => false
+        )
+      ) {
+        await expect(start).toHaveAttribute("aria-label", "Point de départ : Bayeux")
+        await expect(map.locator(".pel-map-target:not(.pel-map-start)")).toHaveCount(3)
+        await expect(map.locator(".pel-map-target:not(.pel-map-start)").first()).toHaveAttribute(
+          "aria-label",
+          /^\d\. /
+        )
+      }
+
+      await picker.getByRole("button", { name: "Retirer le point de départ" }).click()
+      await expect(picker.getByRole("button", { name: "Me localiser" })).toBeFocused()
+      await expect(stopLinks(page, /samedi 22 mai/i)).toHaveText(stopNames(BEC, PIROU, BESSIN))
+      expect(await readStart(page)).toBeNull()
+    })
   })
 
   test("the old travel book URLs are gone", async ({ page }) => {

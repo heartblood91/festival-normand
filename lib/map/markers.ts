@@ -38,3 +38,19 @@ export const buildMarker = (
   el.append(dot)
   return el
 }
+
+// Static markup only: no visitor or editor text goes into it.
+const FLAG_ICON =
+  '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V3" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M6 4h13l-3.5 4.5L19 13H6z" fill="currentColor"/></svg>'
+
+/** The parcours' start point: a cream square with a flag, unlike the round amber stops. */
+export const buildStartMarker = (name: string) => {
+  const el = document.createElement("div")
+  el.className = "pel-map-target pel-map-start"
+  el.setAttribute("aria-label", name)
+  const square = document.createElement("span")
+  square.style.cssText = `width:30px;height:30px;background:${MAP_COLORS.cream};border:3px solid ${MAP_COLORS.ink};border-radius:6px;box-shadow:0 2px 12px rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;color:${MAP_COLORS.ink};`
+  square.innerHTML = FLAG_ICON
+  el.append(square)
+  return el
+}
