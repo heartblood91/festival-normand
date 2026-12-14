@@ -36,6 +36,12 @@ model Event {
   slug                           String                  @unique
   descriptionFr                  String                  @map("description_fr") @db.Text
   descriptionEn                  String?                 @map("description_en") @db.Text
+  /// Easy-to-read French version (FALC), sanitized HTML (p, ul/li, strong). Editor-owned:
+  /// the Tourinsoft sync never writes it.
+  descriptionFalc                String?                 @map("description_falc") @db.Text
+  /// Hash of the French description the FALC version was written from (`falcSourceHash`), to
+  /// tell editors when the description changed since.
+  descriptionFalcSourceHash      String?                 @map("description_falc_source_hash")
   location                       String
   city                           String
   postalCode                     String                  @map("postal_code")

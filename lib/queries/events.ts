@@ -304,11 +304,13 @@ export const getEventBySlug = async (slug: string, locale: Locale = "fr") => {
             select: { id: true, name: true, url: true, logo: true },
           },
         },
-        omit: { socialLinksCheckedAt: true },
+        omit: { socialLinksCheckedAt: true, descriptionFalcSourceHash: true },
       })
       if (!event) return null
       return {
         ...localizeEntity(event, locale, ["title", "description", "pricing", "coverImageAlt"]),
+        // The easy-to-read version exists in French only.
+        descriptionFalc: locale === "fr" ? event.descriptionFalc : null,
         photos: event.photos.map(({ altFr, altEn, ...photo }) => ({
           ...photo,
           alt: (locale === "en" && altEn) || altFr,
@@ -324,7 +326,7 @@ export const getEventBySlug = async (slug: string, locale: Locale = "fr") => {
         updatedAt: event.updatedAt.toISOString(),
       }
     },
-    ["event-detail", "v3", slug, locale, String(year)],
+    ["event-detail", "v4", slug, locale, String(year)],
     { revalidate: 1800, tags: ["events", "themes"] }
   )()
 }

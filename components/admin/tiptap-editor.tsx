@@ -55,7 +55,7 @@ type TiptapEditorProps = {
   label?: string
 }
 
-const ToolbarButton = ({
+export const ToolbarButton = ({
   icon: Icon,
   action,
   active,

@@ -178,6 +178,8 @@
     "accessUnknown": "Non renseignée",
     "fromTime": "À partir de {time}",
     "aboutTitle": "Au programme",
+    "falcLabel": "Texte facile à lire",
+    "falcMissing": "Cet événement n'a pas encore de version facile à lire. Voici le texte original.",
     "photosTitle": "Photos",
     "gettingThere": "Y aller",
     "address": "Adresse",

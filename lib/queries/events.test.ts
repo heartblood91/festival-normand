@@ -423,8 +423,20 @@ describe("getEventBySlug", () => {
           select: { id: true, name: true, url: true, logo: true },
         },
       },
-      omit: { socialLinksCheckedAt: true },
+      omit: { socialLinksCheckedAt: true, descriptionFalcSourceHash: true },
     })
+  })
+
+  it("keeps the easy-to-read (FALC) version in French only", async () => {
+    prismaMock.event.findFirst.mockResolvedValue({
+      ...mockEventDetail,
+      descriptionFalc: "<p>Texte facile à lire.</p>",
+    })
+
+    expect((await getEventBySlug("illumination-abbaye", "fr"))?.descriptionFalc).toBe(
+      "<p>Texte facile à lire.</p>"
+    )
+    expect((await getEventBySlug("illumination-abbaye", "en"))?.descriptionFalc).toBeNull()
   })
 
   it("returns null for non-existent slug", async () => {
@@ -458,7 +470,7 @@ describe("getEventBySlug", () => {
           select: { id: true, name: true, url: true, logo: true },
         },
       },
-      omit: { socialLinksCheckedAt: true },
+      omit: { socialLinksCheckedAt: true, descriptionFalcSourceHash: true },
     })
   })
 })

@@ -10,6 +10,7 @@ import { getEventCommunity } from "@/lib/actions/community"
 import { getEventQualityIssues } from "@/lib/actions/quality"
 import { getEventTourinsoftChanges } from "@/lib/actions/tourinsoft-changes"
 import { getAgentSettings, getEventProposals } from "@/lib/actions/quality-agent"
+import { isFalcOutdated } from "@/lib/events/falc"
 
 export const metadata = {
   title: "Modifier l'événement - Administration",
@@ -68,6 +69,7 @@ const EditEventRoute = async ({ params }: Props) => {
         proposals={proposals}
         agentSettings={agentSettings}
         departmentScope={departmentScope(user) ?? []}
+        falcOutdated={isFalcOutdated(event)}
       />
       <EventCommunityCard eventId={event.id} community={community} />
     </div>

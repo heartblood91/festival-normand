@@ -263,6 +263,15 @@ html:not(.high-contrast) [data-archive] {
 html {
   scroll-padding-top: calc(var(--header-offset) + 1rem);
 }
+
+/* Easy-to-read mode (FALC): the accessibility panel sets data-reading="falc" on <html>.
+   Event pages are static, so both texts are in the HTML and CSS picks one. */
+html:not([data-reading="falc"]) :is([data-falc-text], [data-falc-missing]) {
+  display: none;
+}
+html[data-reading="falc"] [data-falc-replaced] {
+  display: none;
+}
 [data-site-header] {
   top: 0;
 }
