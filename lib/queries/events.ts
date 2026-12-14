@@ -14,6 +14,7 @@ import {
 } from "@/lib/festival/programme-edition"
 import { themePin } from "@/lib/themes/marker"
 import { activeThemeWhere } from "@/lib/themes/active"
+import { uniqueCities } from "@/lib/text/city-suggestions"
 import type { Locale } from "@/lib/i18n/config"
 import type { Department, Category, Prisma } from "@prisma/client"
 
@@ -374,6 +375,28 @@ export const countEditionEvents = async (edition: ProgrammeEdition) => {
   return cachedQuery(
     async () => prisma.event.count({ where: await buildFilterWhere({ edition }) }),
     ["edition-events-count", edition, String(year)],
+    { revalidate: 300, tags: ["events"] }
+  )()
+}
+
+/**
+ * Towns offered while typing a search: only those of the programme being browsed (its
+ * edition and filters), one spelling per town, so a suggestion never leads to no result.
+ */
+export const getProgrammeCities = async (filters: EventFilters = {}) => {
+  const scope = { ...filters, search: undefined, page: undefined, lat: undefined, lng: undefined }
+  const { year } = await getCurrentEdition()
+
+  return cachedQuery(
+    async () => {
+      const rows = await prisma.event.groupBy({
+        by: ["city"],
+        where: await buildFilterWhere(scope),
+        _count: { _all: true },
+      })
+      return uniqueCities(rows.map((row) => ({ city: row.city, count: row._count._all })))
+    },
+    ["programme-cities", "v1", JSON.stringify(scope), String(year)],
     { revalidate: 300, tags: ["events"] }
   )()
 }

@@ -119,22 +119,6 @@ export const getPartners = async (locale: Locale = "fr") => {
   )()
 }
 
-export const getEventCities = async () => {
-  return cachedQuery(
-    async () => {
-      const events = await prisma.event.findMany({
-        where: await publicEventWhere(),
-        select: { city: true },
-        distinct: ["city"],
-        orderBy: { city: "asc" },
-      })
-      return events.map((e) => e.city)
-    },
-    ["event-cities"],
-    { revalidate: 3600, tags: ["events"] }
-  )()
-}
-
 export type FeaturedEvent = Awaited<ReturnType<typeof getFeaturedEvents>>[number]
 export type LatestNewsItem = Awaited<ReturnType<typeof getLatestNews>>[number]
 export type PartnerItem = Awaited<ReturnType<typeof getPartners>>[number]

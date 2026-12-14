@@ -6,8 +6,9 @@ import {
   getEvents,
   getFilterCounts,
   getAllFilteredEventsForMap,
+  getProgrammeCities,
 } from "@/lib/queries/events"
-import { getEventCities, getHomeStats } from "@/lib/queries/homepage"
+import { getHomeStats } from "@/lib/queries/homepage"
 import { getCurrentEdition } from "@/lib/queries/edition"
 import { getFilterThemes } from "@/lib/queries/themes"
 import { getPassSettings } from "@/lib/queries/site-settings"
@@ -125,7 +126,7 @@ const EventsPage = async ({ params, searchParams }: EventsPageProps) => {
     nightStats,
   ] = await Promise.all([
     getEvents(filters, locale),
-    getEventCities(),
+    getProgrammeCities(filters),
     getFilterCounts(filters),
     view === "map" ? getAllFilteredEventsForMap(filters, locale) : Promise.resolve([]),
     getFilterThemes(locale),

@@ -13,7 +13,6 @@ import {
   getFeaturedEvents,
   getLatestNews,
   getPartners,
-  getEventCities,
   getHomeStats,
 } from "@/lib/queries/homepage"
 import { buildEdition, DEFAULT_EDITION_SETTINGS } from "@/lib/festival/edition"
@@ -149,31 +148,6 @@ describe("getPartners", () => {
         website: true,
       }),
     })
-  })
-})
-
-describe("getEventCities", () => {
-  it("returns distinct city names from published events", async () => {
-    const mockCities = [{ city: "Caen" }, { city: "Rouen" }, { city: "Bayeux" }]
-    prismaMock.event.findMany.mockResolvedValue(mockCities)
-
-    const result = await getEventCities()
-
-    expect(result).toEqual(["Caen", "Rouen", "Bayeux"])
-    expect(prismaMock.event.findMany).toHaveBeenCalledWith({
-      where: { published: true },
-      select: { city: true },
-      distinct: ["city"],
-      orderBy: { city: "asc" },
-    })
-  })
-
-  it("returns empty array when no events", async () => {
-    prismaMock.event.findMany.mockResolvedValue([])
-
-    const result = await getEventCities()
-
-    expect(result).toEqual([])
   })
 })
 
