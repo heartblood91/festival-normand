@@ -178,6 +178,8 @@
     "accessUnknown": "Not specified",
     "fromTime": "From {time}",
     "aboutTitle": "What's on",
+    "falcLabel": "Easy-to-read text",
+    "falcMissing": "This event has no easy-to-read version yet. Here is the original text.",
     "photosTitle": "Photos",
     "gettingThere": "Getting there",
     "address": "Address",

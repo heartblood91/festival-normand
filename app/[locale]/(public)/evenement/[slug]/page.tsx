@@ -28,9 +28,8 @@ import { EventCommunity, communitySocials } from "@/components/event-detail/even
 import { getEventReviews } from "@/lib/queries/reviews"
 import { archivedEditionYear } from "@/lib/festival/programme-edition"
 import { getCurrentEdition } from "@/lib/queries/edition"
-import { MarkdownContent } from "@/components/news/markdown-content"
-import { htmlToMarkdown } from "@/lib/utils/markdown"
-import { descriptionToPlainText, isHtmlDescription } from "@/lib/events/description"
+import { EventDescription } from "@/components/event-detail/event-description"
+import { descriptionToPlainText } from "@/lib/events/description"
 import { fallbackLang } from "@/lib/i18n/db"
 import { HEADING_3 } from "@/lib/ui/classes"
 import { eventStructuredData, jsonForScript } from "@/lib/events/structured-data"
@@ -133,7 +132,6 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
     credit: photo.credit ?? null,
   }))
   const hero = photos.at(0)
-  const paragraphs = event.description.split("\n").filter((p) => p.trim().length > 0)
   const hasOrganizer = Boolean(
     event.organizer ||
     event.email ||
@@ -246,21 +244,13 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
               lang={fallbackLang(event, "description")}
               className="max-w-[65ch] min-w-0 lg:col-span-8"
             >
-              {isHtmlDescription(event.description) ? (
-                // Edited in the admin rich-text editor: same rendering as pages and news.
-                <MarkdownContent content={htmlToMarkdown(event.description)} variant="reading" />
-              ) : (
-                <div className="space-y-5">
-                  {paragraphs.map((paragraph, i) => (
-                    <p
-                      key={i}
-                      className="text-ed-bone text-ev-body text-pretty break-words md:text-lg/[1.7]"
-                    >
-                      {paragraph}
-                    </p>
-                  ))}
-                </div>
-              )}
+              <EventDescription
+                description={event.description}
+                descriptionFalc={event.descriptionFalc}
+                withFalc={locale === "fr"}
+                falcLabel={t("events.falcLabel")}
+                falcMissing={t("events.falcMissing")}
+              />
             </div>
             {event.themes.length > 0 ? (
               <div className="mt-10 lg:col-span-4 lg:mt-0">

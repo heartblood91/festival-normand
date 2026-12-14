@@ -22,6 +22,7 @@ import {
 } from "@/components/admin/shared/locale-tabs"
 import { useFormDraft } from "@/components/admin/shared/use-form-draft"
 import { TiptapEditor } from "@/components/admin/tiptap-editor"
+import { FalcField } from "@/components/admin/events/falc-field"
 import { EventQualityPanel } from "@/components/admin/quality/event-quality-panel"
 import { EventProposalsPanel } from "@/components/admin/quality/event-proposals-panel"
 import { TourinsoftChangesPanel } from "@/components/admin/tourinsoft/tourinsoft-changes-panel"
@@ -29,6 +30,7 @@ import { EventSidePanels, type EventSection } from "@/components/admin/events/ev
 import type { AgentSettings, EventProposal } from "@/lib/actions/quality-agent"
 import type { EventTourinsoftChange } from "@/lib/actions/tourinsoft-changes"
 import { createEvent, updateEvent } from "@/lib/actions/events"
+import type { FalcInput } from "@/lib/actions/falc"
 import { altContext } from "@/lib/admin/alt-text"
 import { draftKey } from "@/lib/admin/form-draft"
 import { localeTabStatus, toLocalDateInput } from "@/lib/admin/form-status"
@@ -72,10 +74,13 @@ type EventFormProps = {
   agentSettings?: AgentSettings
   /** A local editor's departments; empty for a national editor. */
   departmentScope?: string[]
+  /** The saved FALC version was written from an older French description. */
+  falcOutdated?: boolean
 }
 
+// descriptionFalc has no English twin, so it only flags errors on the French tab.
 const LOCALE_FIELDS = {
-  fr: ["titleFr", "descriptionFr", "pricingFr"],
+  fr: ["titleFr", "descriptionFr", "pricingFr", "descriptionFalc"],
   en: ["titleEn", "descriptionEn", "pricingEn"],
 }
 
@@ -125,6 +130,7 @@ export const EventForm = ({
   proposals,
   agentSettings,
   departmentScope = [],
+  falcOutdated = false,
 }: EventFormProps) => {
   const router = useRouter()
   const locale = useLocale()
@@ -150,6 +156,13 @@ export const EventForm = ({
   const [descriptionEn, setDescriptionEn] = useState(
     descriptionToEditorHtml(event?.descriptionEn ?? "")
   )
+  const [descriptionFalc, setDescriptionFalc] = useState(event?.descriptionFalc ?? "")
+  // The French text the FALC version matches, and whether the saved one was already behind.
+  const [falcSource, setFalcSource] = useState(() =>
+    descriptionToPlainText(event?.descriptionFr ?? "")
+  )
+  const [falcStale, setFalcStale] = useState(falcOutdated)
+  const falcBehind = falcStale || descriptionToPlainText(descriptionFr) !== falcSource
   const [pricingFr, setPricingFr] = useState(event?.pricingFr ?? "")
   const [pricingEn, setPricingEn] = useState(event?.pricingEn ?? "")
   const [pricingType, setPricingType] = useState<string>(event?.pricingType ?? "UNKNOWN")
@@ -192,6 +205,7 @@ export const EventForm = ({
     titleEn,
     descriptionFr,
     descriptionEn,
+    descriptionFalc,
     pricingFr,
     pricingEn,
     pricingType,
@@ -225,6 +239,8 @@ export const EventForm = ({
       setTitleEn(values.titleEn ?? "")
       setDescriptionFr(values.descriptionFr ?? "")
       setDescriptionEn(values.descriptionEn ?? "")
+      // Drafts saved before the FALC field existed leave it as is.
+      if (values.descriptionFalc !== undefined) setDescriptionFalc(values.descriptionFalc)
       setPricingFr(values.pricingFr ?? "")
       setPricingEn(values.pricingEn ?? "")
       setPricingType(values.pricingType ?? "UNKNOWN")
@@ -322,6 +338,38 @@ export const EventForm = ({
     }
   }
 
+  const alignFalc = () => {
+    setFalcStale(false)
+    setFalcSource(descriptionToPlainText(descriptionFr))
+  }
+
+  // Unsaved values count: an editor may generate before saving.
+  const falcFacts = (): FalcInput | string => {
+    const form = formRef.current ? new FormData(formRef.current) : null
+    const read = (name: string) => String(form?.get(name) ?? "").trim()
+    const dateStart = read("dateStart")
+    if (!titleFr.trim() || descriptionToPlainText(descriptionFr).length < 10 || !dateStart) {
+      return "Renseignez d'abord le titre, la description en français et la date de début."
+    }
+    return {
+      eventId: event?.id ?? null,
+      title: titleFr,
+      descriptionFr,
+      dateStart,
+      dateEnd: read("dateEnd") || null,
+      timeStart: read("timeStart") || null,
+      timeEnd: read("timeEnd") || null,
+      location,
+      city,
+      pricingType: pricingType as FalcInput["pricingType"],
+      childrenPricingType: childrenPricingType as FalcInput["childrenPricingType"],
+      childrenPriceMin: event?.childrenPriceMin ?? null,
+      childrenPriceMax: event?.childrenPriceMax ?? null,
+      pricingFr,
+      accessible,
+    }
+  }
+
   const handleSaveClick = useCallback(() => {
     formRef.current?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
   }, [])
@@ -331,6 +379,7 @@ export const EventForm = ({
     const fields: Record<string, string> = {
       ...draftValues,
       published: String(published),
+      descriptionFalcUpToDate: String(!falcBehind),
       ...overrides,
     }
     const formData = new FormData(formRef.current)
@@ -585,6 +634,15 @@ export const EventForm = ({
                           </p>
                         )}
                       </div>
+
+                      <FalcField
+                        value={descriptionFalc}
+                        onChange={setDescriptionFalc}
+                        getFacts={falcFacts}
+                        outdated={falcBehind}
+                        onAligned={alignFalc}
+                        error={errors.descriptionFalc?.[0]}
+                      />
                     </>
                   ) : (
                     <>
