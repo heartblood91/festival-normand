@@ -7,7 +7,6 @@ import { BUTTON_QUIET, BUTTON_SECONDARY } from "@/lib/ui/classes"
 import { distanceKm } from "@/lib/geo/distance"
 import { errorKeyForCode, requestPositionWithRetry, type GeoErrorKey } from "@/lib/geo/position"
 import { EventMapWrapper } from "@/components/event-detail/event-map-wrapper"
-import { hasMapboxToken } from "@/lib/map/token"
 import type { NeighbourEvent } from "@/lib/queries/events"
 
 type GettingThereProps = {
@@ -49,8 +48,7 @@ export const GettingThere = ({
   const [state, setState] = useState<LocateState>({ status: "idle" })
   const { latitude, longitude } = venue
   const located = latitude !== null && longitude !== null
-  // Without a Mapbox token the map is left out; the distance from "Me situer" still works.
-  const hasMap = located && hasMapboxToken()
+  const hasMap = located
 
   // The map rebuilds itself when labels change: a new object on each render would reset it.
   const labels = useMemo(

@@ -1347,7 +1347,7 @@ Ce site est **non conforme** avec le référentiel général d'amélioration de 
 ## Contenus non accessibles
 
 - Certaines images importées depuis des sources externes peuvent ne pas disposer d'alternatives textuelles optimales.
-- La carte interactive (Mapbox) dispose d'une accessibilité limitée pour les utilisateurs de lecteurs d'écran.
+- La carte interactive dispose d'une accessibilité limitée pour les utilisateurs de lecteurs d'écran.
 
 ## Mesures d'accessibilité mises en œuvre
 
@@ -1381,7 +1381,7 @@ This website is **non-conformant** with the General Reference for Digital Access
 ## Non-accessible content
 
 - Some externally sourced images may lack optimal text alternatives.
-- The interactive map (Mapbox) has limited accessibility for screen reader users.
+- The interactive map has limited accessibility for screen reader users.
 
 ## Accessibility measures implemented
 

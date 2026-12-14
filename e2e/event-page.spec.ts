@@ -279,7 +279,7 @@ test.describe("Event page without a working map", () => {
   test("a map that cannot start leaves the rest of the page usable", async ({ page }) => {
     const event = await createEvent({ startInDays: 20 })
     try {
-      // No WebGL: Mapbox throws while starting, as on old devices or without a token.
+      // No WebGL: MapLibre throws while starting, as on old devices.
       await page.addInitScript(() => {
         HTMLCanvasElement.prototype.getContext = () => null
       })

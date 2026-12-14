@@ -34,7 +34,6 @@ import { HEADING_3 } from "@/lib/ui/classes"
 import { eventStructuredData, jsonForScript } from "@/lib/events/structured-data"
 import { localeAlternates } from "@/lib/seo/alternates"
 import { ogImages } from "@/lib/seo/og-image"
-import { hasMapboxToken } from "@/lib/map/token"
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pierresenlumieres.fr"
 
@@ -304,7 +303,7 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
             <NearbySuggestions
               items={nearby.items}
               sameDay={nearby.sameDay}
-              withMap={hasNormandyCoordinates && hasMapboxToken()}
+              withMap={hasNormandyCoordinates}
               locale={locale}
             />
           </GettingThere>

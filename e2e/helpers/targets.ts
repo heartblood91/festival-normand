@@ -22,7 +22,7 @@ export const smallTargets = (page: Page, min: number) =>
       const rect = control.getBoundingClientRect()
       if (rect.width <= 1 || rect.height <= 1) continue
       if (control.closest("p, dd, [data-inline-links]")) continue
-      if (control.closest(".mapboxgl-ctrl-logo, .mapboxgl-ctrl-attrib")) continue
+      if (control.closest(".maplibregl-ctrl-logo, .maplibregl-ctrl-attrib")) continue
       // A checkbox or radio is enlarged by its label.
       const label = (control as HTMLInputElement).labels?.[0]?.getBoundingClientRect()
       const width = Math.max(rect.width, label?.width ?? 0)

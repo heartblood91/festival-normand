@@ -1,11 +1,11 @@
 "use client"
 
 import { useEffect, useEffectEvent, useRef } from "react"
-import mapboxgl from "mapbox-gl"
-import "mapbox-gl/dist/mapbox-gl.css"
+import maplibregl from "maplibre-gl"
+import "maplibre-gl/dist/maplibre-gl.css"
 import { useLocale, useTranslations } from "next-intl"
-import { mapboxLocale } from "@/lib/map/mapbox-locale"
-import { mapboxToken } from "@/lib/map/token"
+import { mapLocale } from "@/lib/map/map-locale"
+import { MAP_STYLE } from "@/lib/map/style"
 import { MAP_COLORS } from "@/lib/map/colors"
 import { buildMarker, popupHtml } from "@/lib/map/markers"
 
@@ -31,17 +31,15 @@ export const TravelBookMapCanvas = ({ stops }: { stops: MapStop[] }) => {
 
   const createMap = useEffectEvent((container: HTMLDivElement) => {
     const current = stops
-    mapboxgl.accessToken = mapboxToken()
-    const map = new mapboxgl.Map({
+    const map = new maplibregl.Map({
       container,
-      style: "mapbox://styles/mapbox/dark-v11",
+      style: MAP_STYLE,
       center: [current[0].longitude, current[0].latitude],
       zoom: 11,
       cooperativeGestures: true,
-      attributionControl: true,
-      locale: mapboxLocale(locale),
+      locale: mapLocale(locale),
     })
-    map.addControl(new mapboxgl.NavigationControl(), "top-right")
+    map.addControl(new maplibregl.NavigationControl(), "top-right")
 
     const pins = new Map<string, MapStop[]>()
     for (const stop of current)
@@ -62,7 +60,7 @@ export const TravelBookMapCanvas = ({ stops }: { stops: MapStop[] }) => {
               group.map((stop) => `${stop.number}. ${stop.title}`).join(" / "),
               first.city ?? ""
             )
-      new mapboxgl.Marker({
+      new maplibregl.Marker({
         element: buildMarker(
           group.map((stop) => stop.title).join(" ; "),
           MAP_COLORS.amber,
@@ -72,12 +70,12 @@ export const TravelBookMapCanvas = ({ stops }: { stops: MapStop[] }) => {
         ),
       })
         .setLngLat([first.longitude, first.latitude])
-        .setPopup(new mapboxgl.Popup({ offset: size / 2 + 6, closeButton: false }).setHTML(popup))
+        .setPopup(new maplibregl.Popup({ offset: size / 2 + 6, closeButton: false }).setHTML(popup))
         .addTo(map)
     }
 
     if (pins.size > 1) {
-      const bounds = new mapboxgl.LngLatBounds()
+      const bounds = new maplibregl.LngLatBounds()
       current.forEach((stop) => bounds.extend([stop.longitude, stop.latitude]))
       map.fitBounds(bounds, { padding: 50, maxZoom: 12, duration: 0 })
     }

@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useCallback } from "react"
 import { useLocale, useTranslations } from "next-intl"
-import mapboxgl from "mapbox-gl"
-import "mapbox-gl/dist/mapbox-gl.css"
-import { mapboxLocale } from "@/lib/map/mapbox-locale"
-import { mapboxToken } from "@/lib/map/token"
+import maplibregl from "maplibre-gl"
+import type { FeatureCollection, Point } from "geojson"
+import "maplibre-gl/dist/maplibre-gl.css"
+import { mapLocale } from "@/lib/map/map-locale"
+import { MAP_FONT_BOLD, MAP_STYLE } from "@/lib/map/style"
 import { MAP_COLORS } from "@/lib/map/colors"
 import { formatEventDate } from "@/lib/utils/format-date"
 import type { MapEventItem } from "@/lib/queries/events"
@@ -26,7 +27,7 @@ const escapeHtml = (str: string): string =>
   str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
 
 /** Rasterizes each marker image once; markers that fail to load fall back to a pin. */
-const loadMarkers = async (map: mapboxgl.Map, urls: string[]): Promise<Set<string>> => {
+const loadMarkers = async (map: maplibregl.Map, urls: string[]): Promise<Set<string>> => {
   const loaded = await Promise.all(
     urls.map(async (url) => {
       try {
@@ -53,7 +54,7 @@ const EventsMap = ({
   const locale = useLocale()
   const t = useTranslations()
   const mapContainer = useRef<HTMLDivElement>(null)
-  const mapRef = useRef<mapboxgl.Map | null>(null)
+  const mapRef = useRef<maplibregl.Map | null>(null)
 
   const validEvents = events.filter(
     (e) =>
@@ -66,21 +67,18 @@ const EventsMap = ({
   const initMap = useCallback(() => {
     if (!mapContainer.current || mapRef.current) return
 
-    mapboxgl.accessToken = mapboxToken()
 
-    const map = new mapboxgl.Map({
+    const map = new maplibregl.Map({
       container: mapContainer.current,
-      style: "mapbox://styles/mapbox/dark-v11",
+      style: MAP_STYLE,
       center: [-0.5, 48.8],
       zoom: 7,
       scrollZoom: true,
       cooperativeGestures,
-      attributionControl: true,
-      locale: mapboxLocale(locale),
-      language: locale,
+      locale: mapLocale(locale),
     })
 
-    map.addControl(new mapboxgl.NavigationControl(), "top-right")
+    map.addControl(new maplibregl.NavigationControl(), "top-right")
 
     map.on("load", async () => {
       const markers = await loadMarkers(map, [
@@ -88,7 +86,7 @@ const EventsMap = ({
       ])
       // The component may have unmounted while the images loaded.
       if (mapRef.current !== map) return
-      const geojson: GeoJSON.FeatureCollection = {
+      const geojson: FeatureCollection = {
         type: "FeatureCollection",
         features: validEvents.map((event) => ({
           type: "Feature",
@@ -144,7 +142,7 @@ const EventsMap = ({
         filter: ["has", "point_count"],
         layout: {
           "text-field": ["get", "point_count_abbreviated"],
-          "text-font": ["Open Sans Bold", "Arial Unicode MS Bold"],
+          "text-font": MAP_FONT_BOLD,
           "text-size": 14,
         },
         paint: {
@@ -198,7 +196,7 @@ const EventsMap = ({
       if (showWholeNormandy) {
         map.fitBounds(NORMANDY_LNG_LAT_BOUNDS, { padding: 20, duration: 0 })
       } else if (validEvents.length > 0) {
-        const bounds = new mapboxgl.LngLatBounds()
+        const bounds = new maplibregl.LngLatBounds()
         validEvents.forEach((e) => bounds.extend([e.longitude!, e.latitude!]))
         const narrow = (mapContainer.current?.clientWidth ?? 0) < 640
         map.fitBounds(bounds, { padding: narrow ? 24 : 60, maxZoom: 12 })
@@ -209,30 +207,32 @@ const EventsMap = ({
         const features = map.queryRenderedFeatures(e.point, { layers: ["clusters"] })
         if (!features.length) return
         const clusterId = features[0].properties?.cluster_id
-        const source = map.getSource("events") as mapboxgl.GeoJSONSource
-        source.getClusterExpansionZoom(clusterId, (err, zoom) => {
-          if (err || zoom === null || zoom === undefined) return
-          map.easeTo({
-            center: (features[0].geometry as GeoJSON.Point).coordinates as [number, number],
-            zoom,
-          })
-        })
+        const source = map.getSource("events") as maplibregl.GeoJSONSource
+        source
+          .getClusterExpansionZoom(clusterId)
+          .then((zoom) =>
+            map.easeTo({
+              center: (features[0].geometry as Point).coordinates as [number, number],
+              zoom,
+            })
+          )
+          .catch(() => {})
       })
 
       // Click on individual marker → rich popup
-      const openPopup = (e: mapboxgl.MapLayerMouseEvent) => {
+      const openPopup = (e: maplibregl.MapLayerMouseEvent) => {
         const feature = e.features?.[0]
         if (!feature) return
 
         const props = feature.properties as Record<string, string>
-        const coords = (feature.geometry as GeoJSON.Point).coordinates.slice() as [number, number]
+        const coords = (feature.geometry as Point).coordinates.slice() as [number, number]
 
         const meta = [props.categoryLabel, props.city, props.dateStart, props.timeStart].filter(
           Boolean
         )
         const { amber, cream, bone, panel, panelBorder } = MAP_COLORS
 
-        new mapboxgl.Popup({
+        new maplibregl.Popup({
           offset: 15,
           closeButton: true,
           closeOnClick: true,

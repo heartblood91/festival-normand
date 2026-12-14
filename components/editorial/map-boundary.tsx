@@ -14,7 +14,7 @@ export const MapUnavailable = ({ className }: { className?: string }) => {
 type MapBoundaryProps = { children: ReactNode; className?: string }
 
 /**
- * Mapbox throws while starting when WebGL is missing or the token is absent: the
+ * MapLibre throws while starting when WebGL is missing: the
  * failure stays inside the map instead of reaching the page's error boundary.
  */
 export class MapBoundary extends Component<MapBoundaryProps, { failed: boolean }> {
