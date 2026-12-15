@@ -44,6 +44,7 @@ const HomeMap = () => {
           events={events}
           showWholeNormandy
           cooperativeGestures
+          listHint="departments"
           className={MAP_CLASS}
         />
       ) : (

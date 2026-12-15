@@ -75,7 +75,8 @@ const PlaceSearch = ({
         >
           {label ?? t("label")}
         </label>
-        <div className="mt-1 flex gap-2">
+        {/* The field keeps room for its whole example; the button wraps below if it must. */}
+        <div className="mt-1 flex flex-wrap gap-2">
           <input
             ref={inputRef}
             id={`${id}-input`}
@@ -87,7 +88,7 @@ const PlaceSearch = ({
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t("placeholder")}
             aria-describedby={`${id}-status`}
-            className={cn(FIELD, "min-h-11 min-w-0 flex-1")}
+            className={cn(FIELD, "min-h-11 min-w-0 flex-1 basis-[13.5rem]")}
           />
           <button
             type="submit"

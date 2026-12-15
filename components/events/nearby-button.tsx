@@ -138,7 +138,7 @@ const NearbyButton = () => {
       <div
         id={panelId}
         hidden={!open}
-        className="border-primary/30 bg-ed-bg-soft absolute inset-x-0 top-full z-30 mt-2 border p-4 shadow-2xl shadow-black/50 sm:inset-x-auto sm:right-0 sm:w-[22rem]"
+        className="border-primary/30 bg-ed-bg-soft absolute inset-x-0 top-full z-30 mt-2 border p-4 shadow-2xl shadow-black/50 sm:inset-x-auto sm:right-0 sm:w-[25rem]"
       >
         <div className="flex items-start justify-between gap-2">
           <p className="text-foreground pt-2.5 font-sans font-semibold">{t("nearbyTitle")}</p>

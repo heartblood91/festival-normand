@@ -34,6 +34,9 @@ type EventsMapProps = {
   onReady?: (controls: MapControls | null) => void
   /** Called with the ids of the events inside the view, after each move. */
   onViewportChange?: (ids: string[]) => void
+  /** Where screen reader users find the same events as a list: the programme's « Liste »
+   * toggle, or (home page) the department links next to the map. */
+  listHint?: "toggle" | "departments"
 }
 
 type PopupProps = {
@@ -87,6 +90,7 @@ const EventsMap = ({
   className = "border-primary/20 h-[500px] w-full border md:h-[650px]",
   onReady,
   onViewportChange,
+  listHint = "toggle",
 }: EventsMapProps) => {
   const locale = useLocale()
   const t = useTranslations()
@@ -378,7 +382,9 @@ const EventsMap = ({
         role="region"
         aria-label={t("a11y.mapDescription")}
       />
-      <p className="sr-only">{t("a11y.mapSrOnly")}</p>
+      <p className="sr-only">
+        {t(listHint === "departments" ? "a11y.mapSrOnlyDepartments" : "a11y.mapSrOnly")}
+      </p>
     </>
   )
 }
