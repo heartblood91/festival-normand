@@ -1,6 +1,6 @@
 import { Link } from "@/lib/i18n/routing"
 import { getLocale, getTranslations } from "next-intl/server"
-import { Accessibility, HandHeart, Ticket } from "lucide-react"
+import { Accessibility, HandHeart, MapPin, Ticket } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { formatEventDateRange, formatFullDateRange, formatTime } from "@/lib/utils/format-date"
 import { formatCity } from "@/lib/text/title-case"
@@ -11,11 +11,11 @@ import { FavoriteButton } from "@/components/travel-book/favorite-button"
 import { isPassPatrimoineUrl } from "@/lib/pass-patrimoine/url"
 import { archivedEditionYear } from "@/lib/festival/programme-edition"
 import { getCurrentEdition } from "@/lib/queries/edition"
-import { getGenericCoverUrls, type EventListItem } from "@/lib/queries/events"
+import { getGenericCoverUrls, type EventCardItem } from "@/lib/queries/events"
 import { fallbackLang } from "@/lib/i18n/db"
 
 type EventListCardProps = {
-  event: EventListItem
+  event: EventCardItem
   className?: string
   priority?: boolean
   /** Pass Patrimoine switched on in the site settings. */
@@ -86,6 +86,15 @@ const EventListCard = async ({
             {event.title}
           </h3>
           {place ? <p className="text-ev-meta text-ed-bone font-sans">{place}</p> : null}
+          {typeof event.distanceKm === "number" ? (
+            <p
+              data-testid="event-card-distance"
+              className="text-ev-meta text-primary flex items-center gap-1.5 font-sans font-medium"
+            >
+              <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+              {t("events.cardDistance", { distance: event.distanceKm })}
+            </p>
+          ) : null}
           <p className="text-ev-meta text-ed-mute font-sans first-letter:uppercase">
             {date}
             {time ? ` · ${time}` : ""}

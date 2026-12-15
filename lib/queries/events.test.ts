@@ -289,6 +289,28 @@ describe("getEvents", () => {
       expect(result.nearestDistanceKm).toBeLessThan(50)
     })
 
+    it("gives each event its whole-km distance only when sorting by distance", async () => {
+      const bayeux = {
+        ...caenEvent,
+        id: "evt-bayeux",
+        slug: "bayeux",
+        latitude: 49.2765,
+        longitude: -0.7046,
+      }
+      prismaMock.event.findMany.mockResolvedValue([bayeux, caenEvent])
+      prismaMock.event.count.mockResolvedValue(2)
+
+      const nearby = await getEvents({ lat: 49.18, lng: -0.37 }, "fr")
+      expect(nearby.events.map((e) => [e.slug, e.distanceKm])).toEqual([
+        [caenEvent.slug, 1],
+        ["bayeux", 27],
+      ])
+      expect(nearby.events[0]).not.toHaveProperty("distance")
+
+      const plain = await getEvents({}, "fr")
+      expect(plain.events.every((e) => e.distanceKm === null)).toBe(true)
+    })
+
     it("does not flag outsideRadius when user has not opted into geolocation", async () => {
       prismaMock.event.findMany.mockResolvedValue([caenEvent])
       prismaMock.event.count.mockResolvedValue(1)

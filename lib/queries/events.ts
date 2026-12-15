@@ -5,6 +5,7 @@ import { publicEventWhere } from "@/lib/queries/visibility"
 import { localizeEntity } from "@/lib/i18n/db"
 import { searchEventIds } from "@/lib/search"
 import { isInNormandyBounds, normandyBoundsWhere } from "@/lib/geo/normandy"
+import { roundDistanceKm } from "@/lib/geo/distance"
 import { getCurrentEdition } from "@/lib/queries/edition"
 import { parseNightCodes } from "@/lib/festival/edition"
 import { overlapsAnyDay } from "@/lib/festival/night-filter"
@@ -172,11 +173,16 @@ export const getEvents = async (filters: EventFilters = {}, locale: Locale = "fr
           })()
         : rawEvents
 
-      const serialized = events.map((e) => ({
-        ...localizeEntity(e, locale, ["title", "coverImageAlt"]),
-        dateStart: e.dateStart?.toISOString() ?? null,
-        dateEnd: e.dateEnd?.toISOString() ?? null,
-      }))
+      const serialized = events.map((e) => {
+        const { distance, ...event } = { distance: Infinity, ...e }
+        return {
+          ...localizeEntity(event, locale, ["title", "coverImageAlt"]),
+          dateStart: event.dateStart?.toISOString() ?? null,
+          dateEnd: event.dateEnd?.toISOString() ?? null,
+          // Straight-line km from the visitor's rounded position, only when sorting by distance.
+          distanceKm: isNearby && Number.isFinite(distance) ? roundDistanceKm(distance) : null,
+        }
+      })
 
       const outsideRadius =
         isNearby &&
@@ -202,6 +208,8 @@ export const getEvents = async (filters: EventFilters = {}, locale: Locale = "fr
 }
 
 export type EventListItem = Awaited<ReturnType<typeof getEvents>>["events"][number]
+/** What a card needs: only the programme sorted by distance knows how far each event is. */
+export type EventCardItem = Omit<EventListItem, "distanceKm"> & { distanceKm?: number | null }
 
 /** Other published events with valid coordinates, sorted by distance.
  *  No cap by default — show all so the map paints a regional picture of the

@@ -5,7 +5,7 @@ import type { Locale } from "@/lib/i18n/config"
 import { cn } from "@/lib/utils"
 import { BUTTON_QUIET } from "@/lib/ui/classes"
 import { formatNight, type FestivalNight } from "@/lib/festival/edition"
-import type { EventListItem } from "@/lib/queries/events"
+import type { EventCardItem } from "@/lib/queries/events"
 import type { HomeTheme } from "@/lib/queries/themes"
 import { Section } from "@/components/editorial/section"
 import { EventListCard } from "@/components/events/event-list-card"
@@ -13,7 +13,7 @@ import { EventListCard } from "@/components/events/event-list-card"
 type ProgrammeSectionProps = {
   nights: FestivalNight[]
   byNight: Record<string, number>
-  events: EventListItem[]
+  events: EventCardItem[]
   total: number
   /** Code of the night under way during the festival. */
   tonightCode?: string
