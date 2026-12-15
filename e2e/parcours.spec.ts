@@ -105,6 +105,12 @@ const dayOf = (page: Page, name: RegExp) => page.getByRole("region", { name })
 const stopLinks = (page: Page, name: RegExp) =>
   dayOf(page, name).getByRole("link", { name: /^Étape \d+ : / })
 
+/** A stop of the list by its title, not the navigation links that name it too. */
+const stopLink = (scope: Page | Locator, stop: { title: string }) =>
+  scope.getByRole("link", {
+    name: new RegExp(`^Étape \\d+ : ${stop.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`),
+  })
+
 const stopNames = (...stops: { title: string }[]) =>
   stops.map((stop, index) => `Étape ${index + 1} : ${stop.title}`)
 
@@ -183,7 +189,7 @@ test.describe("Mon parcours", () => {
     ).toHaveText([`Étape 1 : ${CAEN.title}`, `Étape 2 : ${FALAISE.title}`])
 
     await page.getByRole("button", { name: `Retirer « ${CAEN.title} » de mon parcours` }).click()
-    await expect(page.getByRole("link", { name: CAEN.title })).toHaveCount(0)
+    await expect(stopLink(page, CAEN)).toHaveCount(0)
     await expect(
       page.getByRole("status").filter({ hasText: "Retiré de votre parcours." })
     ).toHaveCount(1)
@@ -193,8 +199,8 @@ test.describe("Mon parcours", () => {
     ).toBeFocused()
 
     await page.reload()
-    await expect(page.getByRole("link", { name: FALAISE.title })).toBeVisible()
-    await expect(page.getByRole("link", { name: CAEN.title })).toHaveCount(0)
+    await expect(stopLink(page, FALAISE)).toBeVisible()
+    await expect(stopLink(page, CAEN)).toHaveCount(0)
 
     await page.evaluate(() => {
       ;(window as unknown as { printed: boolean }).printed = false
@@ -248,8 +254,8 @@ test.describe("Mon parcours", () => {
     try {
       await other.goto(url.pathname + url.search)
       await expect(other.getByRole("heading", { level: 1, name: "Parcours partagé" })).toBeVisible()
-      await expect(other.getByRole("link", { name: FALAISE.title })).toBeVisible()
-      await expect(other.getByRole("link", { name: CAEN.title })).toBeVisible()
+      await expect(stopLink(other, FALAISE)).toBeVisible()
+      await expect(stopLink(other, CAEN)).toBeVisible()
       await expect(other.getByRole("button", { name: /^Retirer/ })).toHaveCount(0)
       await expect(parcoursLink(other)).toHaveAccessibleName("Mon parcours")
 
@@ -276,7 +282,7 @@ test.describe("Mon parcours", () => {
     const falaiseId = JSON.parse((await readStops(page)) ?? "[]")[0] as string
 
     await page.goto(`/fr/parcours?etapes=does-not-exist.${falaiseId}`)
-    await expect(page.getByRole("link", { name: FALAISE.title })).toBeVisible()
+    await expect(stopLink(page, FALAISE)).toBeVisible()
     await expect(page.getByText("1 étape de ce lien n'est plus en ligne.")).toBeVisible()
 
     await page.goto("/fr/parcours?etapes=$$$")
@@ -355,6 +361,19 @@ test.describe("Mon parcours", () => {
       )
       await expect(route).toHaveAttribute("target", "_blank")
       await expect(route).toHaveAttribute("rel", "noopener noreferrer")
+
+      // And one link per drive, to open when leaving the previous stop.
+      await expect(saturday.getByRole("link", { name: /^Y aller avec Google Maps/ })).toHaveCount(3)
+      await expect(
+        saturday.getByRole("link", {
+          name: `Y aller avec Google Maps (${PIROU.title}, nouvelle fenêtre)`,
+        })
+      ).toHaveAttribute(
+        "href",
+        "https://www.google.com/maps/dir/?api=1&destination=49.1636%2C-1.5631&travelmode=driving"
+      )
+      // No start point, no way back.
+      await expect(saturday.getByRole("link", { name: /^Rentrer avec/ })).toHaveCount(0)
     })
 
     test("a start point found by town orders the stops from there and is kept", async ({
@@ -497,6 +516,18 @@ test.describe("Mon parcours setup", () => {
     // The answers stay at hand above the parcours.
     await page.getByRole("combobox", { name: "Application de navigation" }).selectOption("apple")
     await expect(saturday.getByRole("link", { name: /^Y aller avec Waze/ })).toHaveCount(0)
+    await expect(
+      saturday.getByRole("link", {
+        name: `Y aller avec Apple Plans (${PIROU.title}, nouvelle fenêtre)`,
+      })
+    ).toHaveAttribute("href", "https://maps.apple.com/?daddr=49.1636%2C-1.5631&dirflg=d")
+    const appleBack = saturday.getByRole("link", {
+      name: "Rentrer avec Apple Plans (Bayeux, nouvelle fenêtre)",
+    })
+    await expect(appleBack).toHaveAttribute(
+      "href",
+      "https://maps.apple.com/?daddr=49.2782%2C-0.7023&dirflg=d"
+    )
     await expect(saturdayRoute(page, "Bayeux", "Apple Plans")).toHaveAttribute(
       "href",
       "https://maps.apple.com/directions?source=49.2782%2C-0.7023&destination=49.2782%2C-0.7023&waypoint=49.1636%2C-1.5631&waypoint=49.2311%2C0.7236&waypoint=49.2764%2C-0.7024&mode=driving"
@@ -508,5 +539,6 @@ test.describe("Mon parcours setup", () => {
       "https://maps.apple.com/directions?source=49.2782%2C-0.7023&destination=49.2764%2C-0.7024&waypoint=49.1636%2C-1.5631&waypoint=49.2311%2C0.7236&mode=driving"
     )
     await expect(map.getByText("Point de départ : Bayeux", { exact: true })).toBeVisible()
+    await expect(appleBack).toHaveCount(0)
   })
 })

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { MAX_LINK_STOPS, dayRouteLink, wazeLink } from "@/lib/travel-book/nav-links"
+import { MAX_LINK_STOPS, dayRouteLink, legLink } from "@/lib/travel-book/nav-links"
 
 const point = (latitude: number, longitude: number) => ({ latitude, longitude })
 
@@ -87,10 +87,24 @@ describe("Waze", () => {
   it("has no day link: it guides to one place at a time", () => {
     expect(dayRouteLink("waze", STOPS, CAEN, true)).toBeNull()
   })
+})
 
-  it("navigates to one place", () => {
-    expect(wazeLink(point(49.2764, -0.7024))).toBe(
-      "https://waze.com/ul?ll=49.2764%2C-0.7024&navigate=yes"
+describe("legLink", () => {
+  const BAYEUX = point(49.2764, -0.7024)
+
+  it("navigates to one place with Waze", () => {
+    expect(legLink("waze", BAYEUX)).toBe("https://waze.com/ul?ll=49.2764%2C-0.7024&navigate=yes")
+  })
+
+  it("leaves the origin to Google Maps, so the guidance starts where the visitor is", () => {
+    expect(legLink("google", BAYEUX)).toBe(
+      "https://www.google.com/maps/dir/?api=1&destination=49.2764%2C-0.7024&travelmode=driving"
+    )
+  })
+
+  it("uses the address form every version of Apple Plans reads", () => {
+    expect(legLink("apple", BAYEUX)).toBe(
+      "https://maps.apple.com/?daddr=49.2764%2C-0.7024&dirflg=d"
     )
   })
 })

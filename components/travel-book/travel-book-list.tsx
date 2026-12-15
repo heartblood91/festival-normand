@@ -1,15 +1,20 @@
 "use client"
 
 import { useLocale, useTranslations } from "next-intl"
-import { AlertTriangle, Car, ExternalLink, House, X } from "lucide-react"
+import { AlertTriangle, Car, Clock, ExternalLink, House, X } from "lucide-react"
 import { Link } from "@/lib/i18n/routing"
 import { cn } from "@/lib/utils"
 import { BUTTON_QUIET, FIELD, ICON_BUTTON } from "@/lib/ui/classes"
 import { formatEventDate, formatEventDateRange, formatTime } from "@/lib/utils/format-date"
 import { dayLabel } from "@/lib/travel-book/favorites"
 import { isLocated, type DayPlan, type Leg, type Point } from "@/lib/travel-book/itinerary"
-import { formatDuration, type DayTimes, type RoadLeg } from "@/lib/travel-book/schedule"
-import { wazeLink } from "@/lib/travel-book/nav-links"
+import {
+  formatDuration,
+  type DayTimes,
+  type RoadLeg,
+  type StopVisit,
+} from "@/lib/travel-book/schedule"
+import { legLink } from "@/lib/travel-book/nav-links"
 import type { NavApp } from "@/lib/travel-book/trip-prefs"
 import type { RoutePlanState } from "@/lib/travel-book/use-route-plan"
 import { NAV_APP_NAME } from "@/components/travel-book/trip-setup"
@@ -30,7 +35,7 @@ type TravelBookListProps = {
   times?: (DayTimes | null)[]
   roads?: RoutePlanState["status"]
   navApp?: NavApp
-  /** The start point itself, for the way back with Waze. */
+  /** The start point itself, for the link back. */
   start?: Point | null
   /** The day ends back at the start point. */
   returnToStart?: boolean
@@ -77,51 +82,86 @@ const LegNote = ({ leg, previous }: { leg: Leg; previous: number }) => {
   )
 }
 
-/** The drive that reaches a stop, by road; a warning when it does not fit between two stops. */
-const RoadNote = ({ road, from, previous }: { road: RoadLeg; from: string; previous: number }) => {
+/** The drive that reaches a stop, by road, and when to set off. */
+const RoadNote = ({ road, from }: { road: RoadLeg; from: string }) => {
   const t = useTranslations("travelBook")
   const locale = useLocale()
   const duration = formatDuration(road.minutes, locale)
-  const tight = road.tight
   return (
-    <div data-testid="leg-road" className="mb-3">
-      <p className="text-ed-mute text-ev-meta flex items-center gap-2 font-sans">
-        <span aria-hidden="true" className="flex w-8 shrink-0 justify-center">
-          <Car className="size-4" />
-        </span>
-        <span>{t("legRoad", { duration, from, km: road.km })}</span>
-      </p>
-      {tight ? (
-        <p data-testid="leg-tight" className={cn(NOTE, TIGHT, "mt-2 mb-0")}>
-          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-300" aria-hidden="true" />
-          <span>
-            {tight.fromTime === tight.toTime
-              ? t("legRoadTightSame", { duration, n: previous, time: tight.toTime })
-              : t(tight.fromEnds ? "legRoadTightEnd" : "legRoadTightStart", {
-                  duration,
-                  n: previous,
-                  fromTime: tight.fromTime,
-                  toTime: tight.toTime,
-                })}
-          </span>
-        </p>
-      ) : null}
-    </div>
+    <p
+      data-testid="leg-road"
+      className="text-ed-mute text-ev-meta mb-3 flex items-center gap-2 font-sans"
+    >
+      <span aria-hidden="true" className="flex w-8 shrink-0 justify-center">
+        <Car className="size-4" />
+      </span>
+      <span>
+        {road.leaveAt
+          ? t("legLeave", { duration, from, km: road.km, time: road.leaveAt })
+          : t("legRoad", { duration, from, km: road.km })}
+      </span>
+    </p>
   )
 }
 
-/** A Waze link to one place: Waze has no multi-stop itinerary. */
-const WazeLink = ({ point, label, place }: { point: Point; label: string; place: string }) => {
+/** The time on site the day's plan leaves, or why there is little or none. */
+const VisitNote = ({ visit }: { visit: StopVisit }) => {
+  const t = useTranslations("travelBook")
+  const locale = useLocale()
+  if (visit.missed) {
+    return (
+      <p data-testid="visit-missed" className={cn(NOTE, TIGHT, "mt-2 mb-0")}>
+        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-300" aria-hidden="true" />
+        <span>{t("visitMissed", visit.missed)}</span>
+      </p>
+    )
+  }
+  const duration = visit.stay === null ? null : formatDuration(visit.stay, locale)
+  if (visit.short && visit.leave && duration) {
+    return (
+      <p data-testid="visit-short" className={cn(NOTE, TIGHT, "mt-2 mb-0")}>
+        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-300" aria-hidden="true" />
+        <span>{t("visitShort", { duration, from: visit.arrive, to: visit.leave })}</span>
+      </p>
+    )
+  }
+  return (
+    <p
+      data-testid="visit"
+      className="text-foreground text-ev-meta mt-2 flex items-center gap-2 font-sans"
+    >
+      <Clock className="text-primary size-4 shrink-0" aria-hidden="true" />
+      <span>
+        {visit.leave && duration
+          ? t("visitWindow", { duration, from: visit.arrive, to: visit.leave })
+          : t("visitFrom", { time: visit.arrive })}
+      </span>
+    </p>
+  )
+}
+
+/** Guidance to one place in the visitor's app, from wherever they open it: one link per leg. */
+const GoLink = ({
+  app,
+  point,
+  label,
+  place,
+}: {
+  app: NavApp
+  point: Point
+  label: string
+  place: string
+}) => {
   const t = useTranslations("travelBook")
   return (
     <a
-      href={wazeLink(point)}
+      href={legLink(app, point)}
       target="_blank"
       rel="noopener noreferrer"
       className={cn(BUTTON_QUIET, "print:hidden")}
     >
       {label}
-      <span className="sr-only"> {t("wazeNewWindow", { place })}</span>
+      <span className="sr-only"> {t("navNewWindow", { place })}</span>
       <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
     </a>
   )
@@ -190,7 +230,13 @@ export const TravelBookList = ({
             </p>
             {dayTimes?.leaveAt && startName ? (
               <p className="text-foreground text-ev-meta mt-1">
-                {t("dayLeave", { place: startName, time: dayTimes.leaveAt })}
+                {dayTimes.back?.at
+                  ? t("dayLeaveBack", {
+                      place: startName,
+                      time: dayTimes.leaveAt,
+                      at: dayTimes.back.at,
+                    })
+                  : t("dayLeave", { place: startName, time: dayTimes.leaveAt })}
               </p>
             ) : null}
             {navApp === "waze" && lastLocated ? (
@@ -227,6 +273,7 @@ export const TravelBookList = ({
               {day.stops.map(({ event, number, leg }) => {
                 const timing = stopTiming(event, locale)
                 const road = dayTimes?.arriving[event.id]
+                const visit = dayTimes?.visits[event.id]
                 const previous = number - 1
                 return (
                   <li
@@ -237,7 +284,6 @@ export const TravelBookList = ({
                     {road && !leg?.samePlace ? (
                       <RoadNote
                         road={road}
-                        previous={previous}
                         from={
                           road.fromStart && startName
                             ? startName
@@ -268,8 +314,14 @@ export const TravelBookList = ({
                         <p className="text-ed-bone text-ev-meta mt-1">
                           {[event.location, formatCity(event.city)].filter(Boolean).join(" · ")}
                         </p>
-                        {navApp === "waze" && isLocated(event) ? (
-                          <WazeLink point={event} label={t("wazeGo")} place={event.title} />
+                        {visit ? <VisitNote visit={visit} /> : null}
+                        {isLocated(event) ? (
+                          <GoLink
+                            app={navApp}
+                            point={event}
+                            label={t("navGo", { app })}
+                            place={event.title}
+                          />
                         ) : null}
                         {onMoveToDay && dayOf && event.visitDays.length > 1 ? (
                           <div className="mt-2 flex flex-col gap-1 print:hidden">
@@ -313,9 +365,8 @@ export const TravelBookList = ({
                 )
               })}
             </ol>
-            {/* Without road times, a Waze user still gets the link home. */}
-            {startName &&
-            (dayTimes?.back || (navApp === "waze" && returnToStart && lastLocated)) ? (
+            {/* Without road times, the link home is still there. */}
+            {startName && (dayTimes?.back || (returnToStart && lastLocated)) ? (
               <div
                 data-testid="day-back"
                 className="border-primary/15 text-ed-bone text-ev-meta flex items-start gap-4 border-t py-4 font-sans"
@@ -326,18 +377,28 @@ export const TravelBookList = ({
                 <div className="min-w-0 flex-1">
                   <p>
                     {dayTimes?.back
-                      ? t("backRoad", {
-                          place: startName,
-                          duration: formatDuration(dayTimes.back.minutes, locale),
-                          km: dayTimes.back.km,
-                        })
+                      ? dayTimes.back.leaveAt && dayTimes.back.at
+                        ? t("backLeave", {
+                            place: startName,
+                            time: dayTimes.back.leaveAt,
+                            at: dayTimes.back.at,
+                            duration: formatDuration(dayTimes.back.minutes, locale),
+                            km: dayTimes.back.km,
+                          })
+                        : t("backRoad", {
+                            place: startName,
+                            duration: formatDuration(dayTimes.back.minutes, locale),
+                            km: dayTimes.back.km,
+                          })
                       : t("backHome", { place: startName })}
-                    {dayTimes?.back?.at && dayTimes.back.after
-                      ? ` ${t("backAt", { after: dayTimes.back.after, at: dayTimes.back.at })}`
-                      : null}
                   </p>
-                  {navApp === "waze" && start ? (
-                    <WazeLink point={start} label={t("wazeBack")} place={startName} />
+                  {start ? (
+                    <GoLink
+                      app={navApp}
+                      point={start}
+                      label={t("navBack", { app })}
+                      place={startName}
+                    />
                   ) : null}
                 </div>
               </div>

@@ -5,6 +5,7 @@ type Point = { latitude: number; longitude: number }
 // Documented deep links: no key, no billing, they open the app on phones.
 const GOOGLE_BASE = "https://www.google.com/maps/dir/"
 const APPLE_BASE = "https://maps.apple.com/directions"
+const APPLE_LEGACY_BASE = "https://maps.apple.com/"
 const WAZE_BASE = "https://waze.com/ul"
 /** Google Maps accepts at most nine waypoints between the origin and the destination. */
 export const MAX_WAYPOINTS = 9
@@ -26,7 +27,7 @@ const coordinates = ({ latitude, longitude }: Point) =>
  * `back`, the route returns to the start point, so every stop becomes a waypoint. Without a
  * start point the origin is left out: the app then starts from the visitor's position, which
  * is what a visitor opening the link on the road needs. Waze guides to one place at a time:
- * it has no day link, see wazeLink.
+ * it has no day link, see legLink.
  */
 export const dayRouteLink = (
   app: NavApp,
@@ -57,6 +58,18 @@ export const dayRouteLink = (
   return { app, href: `${GOOGLE_BASE}?${params}`, stops: included.length }
 }
 
-/** Waze guidance to one place, from wherever the visitor opens it. */
-export const wazeLink = (point: Point) =>
-  `${WAZE_BASE}?${new URLSearchParams({ ll: coordinates(point), navigate: "yes" })}`
+/**
+ * Driving directions to one place, from wherever the visitor opens the link: one link per leg,
+ * opened when leaving the previous stop, starts the guidance right away. Apple Plans gets its
+ * long-standing address form, which every version of the app reads.
+ */
+export const legLink = (app: NavApp, point: Point) => {
+  const destination = coordinates(point)
+  if (app === "waze") {
+    return `${WAZE_BASE}?${new URLSearchParams({ ll: destination, navigate: "yes" })}`
+  }
+  if (app === "apple") {
+    return `${APPLE_LEGACY_BASE}?${new URLSearchParams({ daddr: destination, dirflg: "d" })}`
+  }
+  return `${GOOGLE_BASE}?${new URLSearchParams({ api: "1", destination, travelmode: "driving" })}`
+}
