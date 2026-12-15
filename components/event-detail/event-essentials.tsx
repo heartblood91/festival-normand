@@ -7,6 +7,7 @@ import { formatFullDateRange, formatTime } from "@/lib/utils/format-date"
 import { pricingDisplay, pricingLabelsFrom } from "@/lib/events/pricing"
 import type { EventDetail } from "@/lib/queries/events"
 import { fallbackLang } from "@/lib/i18n/db"
+import { formatCity } from "@/lib/text/title-case"
 
 type EventEssentialsProps = {
   event: Pick<
@@ -86,7 +87,7 @@ export const EventEssentials = async ({ event, locale, className }: EventEssenti
           icon={MapPin}
           label={t("where")}
           value={event.location}
-          detail={`${event.city} · ${tDepartments(event.department)}`}
+          detail={`${formatCity(event.city)} · ${tDepartments(event.department)}`}
           className="col-span-2 border-t py-4 lg:col-span-1 lg:border-t-0 lg:border-l lg:px-6"
         />
         <Cell

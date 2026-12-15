@@ -6,6 +6,7 @@ import { NEARBY_SUGGESTION_RADIUS_KM } from "@/lib/events/nearby"
 import { FavoriteButton } from "@/components/travel-book/favorite-button"
 import type { NeighbourEvent } from "@/lib/queries/events"
 import { fallbackLang } from "@/lib/i18n/db"
+import { formatCity } from "@/lib/text/title-case"
 
 type NearbySuggestionsProps = {
   items: NeighbourEvent[]
@@ -64,7 +65,7 @@ const NearbySuggestions = async ({
                   {item.title}
                 </span>
                 <span className="text-ed-mute text-ev-meta block">
-                  {item.city} · {t("events.distanceKm", { distance: item.distanceKm })}
+                  {formatCity(item.city)} · {t("events.distanceKm", { distance: item.distanceKm })}
                   {item.dateStart
                     ? ` · ${formatEventDateRange(item.dateStart, item.dateEnd, locale)}`
                     : null}

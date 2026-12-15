@@ -11,6 +11,7 @@ import type { Place } from "@/lib/geo/place-search"
 import { PlaceSearch } from "@/components/geo/place-search"
 import { EventMapWrapper } from "@/components/event-detail/event-map-wrapper"
 import type { NeighbourEvent } from "@/lib/queries/events"
+import { formatCity } from "@/lib/text/title-case"
 
 type GettingThereProps = {
   venue: {
@@ -155,7 +156,7 @@ export const GettingThere = ({
             {venue.location}
           </span>
           <span className="text-ed-bone text-ev-meta block">
-            {venue.postalCode} {venue.city}
+            {venue.postalCode} {formatCity(venue.city)}
           </span>
         </address>
         <div className="mt-5 flex flex-wrap gap-3">

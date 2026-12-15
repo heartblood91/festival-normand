@@ -10,6 +10,7 @@ import { dayLabel } from "@/lib/travel-book/favorites"
 import type { DayPlan, Leg } from "@/lib/travel-book/itinerary"
 import type { TravelBookEvent } from "@/lib/queries/travel-book"
 import { fallbackLang } from "@/lib/i18n/db"
+import { formatCity } from "@/lib/text/title-case"
 
 type TravelBookListProps = {
   days: DayPlan<TravelBookEvent>[]
@@ -146,7 +147,7 @@ export const TravelBookList = ({
                           </Link>
                         </p>
                         <p className="text-ed-bone text-ev-meta mt-1">
-                          {[event.location, event.city].filter(Boolean).join(" · ")}
+                          {[event.location, formatCity(event.city)].filter(Boolean).join(" · ")}
                         </p>
                         {onMoveToDay && dayOf && event.visitDays.length > 1 ? (
                           <div className="mt-2 flex flex-col gap-1 print:hidden">

@@ -8,6 +8,7 @@ import { isLocated, type DayPlan } from "@/lib/travel-book/itinerary"
 import type { StartPoint } from "@/lib/travel-book/start-point"
 import { MapBoundary } from "@/components/editorial/map-boundary"
 import type { TravelBookEvent } from "@/lib/queries/travel-book"
+import { formatCity } from "@/lib/text/title-case"
 
 const TravelBookMapCanvas = dynamic(
   () => import("./travel-book-map-canvas").then((mod) => ({ default: mod.TravelBookMapCanvas })),
@@ -51,7 +52,7 @@ export const TravelBookMap = ({ days, start, startName }: TravelBookMapProps) =>
           id: event.id,
           number,
           title: event.title,
-          city: event.city,
+          city: formatCity(event.city),
           slug: event.slug,
           latitude: event.latitude as number,
           longitude: event.longitude as number,

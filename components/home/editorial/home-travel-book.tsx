@@ -11,6 +11,7 @@ import { SectionHeading } from "@/components/editorial/primitives"
 import { EventThumb } from "@/components/editorial/event-thumb"
 import type { TravelBookEvent } from "@/lib/queries/travel-book"
 import { fallbackLang } from "@/lib/i18n/db"
+import { formatCity } from "@/lib/text/title-case"
 
 const PREVIEW_COUNT = 4
 
@@ -90,7 +91,10 @@ export const HomeTravelBook = () => {
                     <span lang={fallbackLang(event, "title")}>{event.title}</span>
                   </span>
                   <span className="text-ed-bone block truncate font-serif text-sm italic opacity-85">
-                    {[event.city, event.dateStart ? formatEventDate(event.dateStart, locale) : null]
+                    {[
+                      formatCity(event.city),
+                      event.dateStart ? formatEventDate(event.dateStart, locale) : null,
+                    ]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
