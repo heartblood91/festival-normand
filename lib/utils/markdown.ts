@@ -1,10 +1,22 @@
+// An "&" that does not already start an entity such as &amp; or &#39;.
+const BARE_AMPERSAND = /&(?!(?:[a-zA-Z][a-zA-Z0-9]{1,31}|#\d{1,7}|#x[0-9a-fA-F]{1,6});)/g
+const KEPT = /\u0000(\d+)\u0000/g
+
+const decodeEntities = (value: string) =>
+  value.replace(
+    /&(amp|quot|#39|nbsp);/g,
+    (_, name: string) => ({ amp: "&", quot: '"', "#39": "'", nbsp: "\u00a0" })[name] ?? ""
+  )
+
 export const markdownToHtml = (markdown: string): string => {
   if (!markdown) return ""
 
-  let html = markdown
+  // Form posts store CRLF line endings: without this no "\n\n" is found and every
+  // paragraph of a section is merged into one when the page is edited again.
+  let html = markdown.replace(/\r\n?/g, "\n")
 
-  // Escape HTML entities first
-  html = html.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+  // Escape HTML, but leave written entities alone so each save does not double them.
+  html = html.replace(BARE_AMPERSAND, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
 
   // Blockquotes (before other patterns)
   html = html.replace(/^> (.+)$/gm, "<blockquote>$1</blockquote>")
@@ -44,27 +56,34 @@ export const markdownToHtml = (markdown: string): string => {
     })
     .join("\n")
 
+  // Addresses and inline code are set aside before the emphasis rules, which used to
+  // read the underscores of sasha_x_y in a link as italics and break the link.
+  const kept: string[] = []
+  const keep = (value: string) => `\u0000${kept.push(value) - 1}\u0000`
+  const attribute = (value: string) => value.replace(/"/g, "&quot;")
+
+  html = html.replace(/`(.+?)`/g, (_, code: string) => keep(`<code>${code}</code>`))
+  html = html.replace(/!\[(.*?)\]\((.+?)\)/g, (_, alt: string, src: string) =>
+    keep(`<img src="${attribute(src)}" alt="${attribute(alt)}" />`)
+  )
+  html = html.replace(
+    /\[(.+?)\]\((.+?)\)/g,
+    (_, text: string, href: string) => `<a href="${keep(attribute(href))}">${text}</a>`
+  )
+  html = html.replace(/https?:\/\/[^\s<"\u0000]+/g, (url) => keep(url))
+
   // Bold
   html = html.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-  html = html.replace(/__(.+?)__/g, "<strong>$1</strong>")
+  html = html.replace(/(^|[^\p{L}\p{N}])__(.+?)__(?![\p{L}\p{N}])/gmu, "$1<strong>$2</strong>")
 
-  // Italic
+  // Italic (an underscore inside a word, as in snake_case, stays text)
   html = html.replace(/\*(.+?)\*/g, "<em>$1</em>")
-  html = html.replace(/_(.+?)_/g, "<em>$1</em>")
+  html = html.replace(/(^|[^\p{L}\p{N}_])_(.+?)_(?![\p{L}\p{N}_])/gmu, "$1<em>$2</em>")
 
   // Strikethrough
   html = html.replace(/~~(.+?)~~/g, "<s>$1</s>")
 
-  // Links
-  html = html.replace(/\[(.+?)\]\((.+?)\)/g, '<a href="$2">$1</a>')
-
-  // Images
-  html = html.replace(/!\[(.+?)\]\((.+?)\)/g, '<img src="$2" alt="$1" />')
-
-  // Inline code
-  html = html.replace(/`(.+?)`/g, "<code>$1</code>")
-
-  return html.trim()
+  return html.replace(KEPT, (_, index: string) => kept[Number(index)]).trim()
 }
 
 export const htmlToMarkdown = (html: string): string => {
@@ -185,7 +204,9 @@ export const htmlToMarkdown = (html: string): string => {
   markdown = markdown.replace(/[ \t]+$/gm, "")
   markdown = markdown.replace(/\n\n\n+/g, "\n\n")
 
-  return markdown.trim()
+  // The editor writes & as &amp; (in text and in link addresses): decode it, or every
+  // save adds one more "amp;". &lt; and &gt; stay encoded so text never becomes tags.
+  return decodeEntities(markdown).trim()
 }
 
 const normalizeHeading = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase()
