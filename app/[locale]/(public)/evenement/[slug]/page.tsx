@@ -238,7 +238,13 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
           className="mt-6 md:mt-8"
         />
 
-        <EventSection id="about-title" title={t("events.aboutTitle")} landmark={false}>
+        <EventSection
+          id="about-title"
+          title={t("events.aboutTitle")}
+          landmark={false}
+          // The actions above already end the hero: no second large gap before this rule.
+          className="mt-6 md:mt-8"
+        >
           <div className="lg:grid lg:grid-cols-12 lg:gap-x-12">
             <div
               lang={fallbackLang(event, "description")}

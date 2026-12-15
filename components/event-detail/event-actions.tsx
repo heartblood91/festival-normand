@@ -21,6 +21,9 @@ type EventActionsProps = {
   className?: string
 }
 
+// Tighter than the shared controls so both buttons fit side by side in the « Quand » column.
+const ACTION_FIT = "px-3.5 gap-1.5"
+
 /** Parcours button, Itinéraire and the status line that announces the parcours changes. */
 export const EventActions = ({
   eventId,
@@ -34,6 +37,7 @@ export const EventActions = ({
   const { ids } = useFavorites()
   const [status, setStatus] = useState("")
   const saved = ids.includes(eventId)
+  const pair = !archivedYear && directionsHref !== null
 
   const announce = (outcome: StopOutcome, count: number, persisted: boolean) => {
     // Said every time the browser refuses to keep the change, never a silent false "added".
@@ -44,59 +48,54 @@ export const EventActions = ({
     if (outcome === "dayFull") setStatus(t("travelBook.dayFull", { max: MAX_STOPS_PER_DAY }))
   }
 
-  // Same columns as the essentials strip above: each action starts where a fact starts.
+  // The buttons stay together and stop on the strip's first vertical rule: the « Quand » | « Où »
+  // line on a wide screen, the « Tarif » | « Accessibilité » line on a tablet, the full width on a
+  // phone. Side by side when they fit, one under the other otherwise.
   return (
     <div className={cn("mx-auto max-w-7xl px-4 md:px-6", className)}>
-      <div className={cn("grid gap-3 sm:grid-cols-2 sm:items-center sm:gap-x-0", ESSENTIALS_GRID)}>
-        {archivedYear ? (
-          <p
-            data-testid="archive-actions-notice"
-            className="text-ed-bone text-ev-meta flex items-start gap-2 font-sans sm:col-span-2 sm:pr-4 lg:col-span-2 lg:pr-6"
-          >
-            <Archive className="text-primary mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            {t("events.archiveActions", { year: archivedYear })}
-          </p>
-        ) : (
-          <div className="sm:pr-4 lg:pr-6">
+      {archivedYear ? (
+        <p
+          data-testid="archive-actions-notice"
+          className="text-ed-bone text-ev-meta mb-4 flex items-start gap-2 font-sans"
+        >
+          <Archive className="text-primary mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          {t("events.archiveActions", { year: archivedYear })}
+        </p>
+      ) : null}
+      <div className={cn("grid grid-cols-2 items-center gap-y-3", ESSENTIALS_GRID)}>
+        <div data-testid="event-actions" className="col-span-2 flex flex-wrap gap-2 sm:col-span-1">
+          {archivedYear ? null : (
             <FavoriteButton
               eventId={eventId}
               title={title}
               dateStart={dateStart}
               variant="action"
               onToggle={announce}
-              className="w-full sm:w-auto"
+              className={cn(ACTION_FIT, "grow")}
             />
-          </div>
-        )}
-        {directionsHref ? (
-          <div
-            className={cn(
-              archivedYear
-                ? "lg:border-l lg:border-transparent lg:px-6"
-                : "sm:border-l sm:border-transparent sm:pl-4 lg:px-6"
-            )}
-          >
+          )}
+          {directionsHref ? (
             <a
               href={directionsHref}
               target="_blank"
               rel="noopener noreferrer"
-              className={cn(BUTTON_SECONDARY, "w-full sm:w-auto")}
+              className={cn(BUTTON_SECONDARY, ACTION_FIT, pair ? "grow" : "xs:w-auto w-full")}
             >
               {t("events.directions")}
-              <ExternalLink className="size-5" aria-hidden="true" />
+              <ExternalLink className="size-4" aria-hidden="true" />
               <span className="sr-only"> {t("a11y.newTab")}</span>
             </a>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
         {saved ? (
-          <div className="justify-self-center sm:col-span-2 sm:justify-self-start lg:col-span-1 lg:border-l lg:border-transparent lg:px-6">
+          <div className="col-span-2 sm:col-span-1 sm:pl-4 lg:px-6">
             <Link href="/parcours" className={BUTTON_QUIET}>
               {t("travelBook.link")}
             </Link>
           </div>
         ) : null}
       </div>
-      <p role="status" className="text-ed-bone text-ev-meta mt-3 min-h-6">
+      <p role="status" className="text-ed-bone text-ev-meta mt-2 min-h-6">
         {status}
       </p>
     </div>
