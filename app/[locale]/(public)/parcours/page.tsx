@@ -7,6 +7,7 @@ import { getTravelBookEvents } from "@/lib/queries/travel-book"
 import { SHARE_PARAM, parseShareParam } from "@/lib/travel-book/share-url"
 import type { Locale } from "@/lib/i18n/config"
 import { localeAlternates } from "@/lib/seo/alternates"
+import { routingBaseUrl } from "@/lib/routing/osrm"
 
 type ParcoursPageProps = {
   params: Promise<{ locale: string }>
@@ -40,7 +41,7 @@ const ParcoursPage = async ({ params, searchParams }: ParcoursPageProps) => {
     return (
       <div className="font-sans">
         <ParcoursHeader title={t("title")} lede={t("lede")} />
-        <MyTravelBook />
+        <MyTravelBook roadTimes={routingBaseUrl() !== null} />
       </div>
     )
   }

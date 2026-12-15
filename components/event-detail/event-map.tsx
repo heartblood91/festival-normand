@@ -125,7 +125,7 @@ const EventMap = ({
     const map = mapInstanceRef.current
     if (!map || !visitor) return
     const marker = new maplibregl.Marker({
-      element: buildMarker(labels.visitor, "#38bdf8", 16, "#fff"),
+      element: buildMarker(labels.visitor, MAP_COLORS.visitor, 16, MAP_COLORS.white),
     })
       .setLngLat([visitor.longitude, visitor.latitude])
       .addTo(map)

@@ -252,6 +252,8 @@ html[data-text-size="150"] {
   --ed-cream: #f4ebd9;
   --ed-bone: #dcd4be;
   --ed-mute: #8a96b0;
+  /* The visitor on maps: their position and the parcours' start and return point. */
+  --ed-visitor: #38bdf8;
 }
 
 body {
@@ -346,6 +348,7 @@ html:not(.high-contrast) [data-archive] {
   --color-ed-cream: var(--ed-cream);
   --color-ed-bone: var(--ed-bone);
   --color-ed-mute: var(--ed-mute);
+  --color-ed-visitor: var(--ed-visitor);
   --color-ed-amber-soft: var(--ed-amber-soft);
   --color-ed-amber-deep: var(--ed-amber-deep);
   --color-ed-bg-deep: var(--ed-bg-deep);
@@ -513,10 +516,6 @@ html[data-reading="falc"] [data-falc-replaced] {
   outline: 2px solid var(--ed-cream);
   outline-offset: 2px;
   border-radius: 9999px;
-}
-/* The start point is a square: its focus ring follows the shape. */
-.pel-map-start:focus-visible {
-  border-radius: 8px;
 }
 
 /* Millennium skin easter eggs (components/skins/millennium): a Latin titulus stitched

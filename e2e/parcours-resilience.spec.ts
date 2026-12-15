@@ -4,6 +4,7 @@ import { hasDatabase, query } from "./helpers/db"
 
 const STOPS_KEY = "pel:travel-book"
 const DAYS_KEY = "pel:travel-book-days"
+const TRIP_KEY = "pel:travel-book-trip"
 const FALAISE = {
   slug: "visite-nocturne-chateau-falaise",
   title: "Visite nocturne du Château de Falaise",
@@ -42,6 +43,19 @@ const seedStorage = async (page: Page, ids: string[], days: Record<string, strin
 
 test.describe("Parcours when the browser or the network fails", () => {
   test.use({ viewport: { width: 1366, height: 900 } })
+  // The setup questions are answered: these tests are about the list.
+  test.beforeEach(({ page }) =>
+    page.addInitScript(
+      ([key, value]) => {
+        try {
+          if (window.localStorage.getItem(key) === null) window.localStorage.setItem(key, value)
+        } catch {
+          // Blocked storage: the setup shows, as it would for the visitor.
+        }
+      },
+      [TRIP_KEY, JSON.stringify({ returnToStart: false, navApp: "google" })] as const
+    )
+  )
 
   test("blocked site data keeps every page usable and says the parcours is not kept", async ({
     page,
@@ -72,6 +86,8 @@ test.describe("Parcours when the browser or the network fails", () => {
     await expect(parcoursLink(page)).toHaveAccessibleName("Mon parcours, 1 étape")
     await parcoursLink(page).click()
     await expect(page).toHaveURL(/\/fr\/parcours$/)
+    // The setup answers cannot be stored either: they hold for this visit.
+    await page.getByRole("button", { name: "Voir mon parcours" }).click()
     await expect(page.getByRole("link", { name: `Étape 1 : ${FALAISE.title}` })).toBeVisible()
 
     // The accessibility panel still applies a choice to the page.
