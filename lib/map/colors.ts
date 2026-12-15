@@ -9,4 +9,7 @@ export const MAP_COLORS = {
   bone: "#dcd4be",
   panel: "#121a30",
   panelBorder: "rgba(240,144,74,.35)",
+  /** The visitor (--ed-visitor): their position, and the parcours' start and return point. */
+  visitor: "#38bdf8",
+  white: "#ffffff",
 } as const

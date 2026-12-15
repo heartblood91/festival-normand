@@ -1,7 +1,8 @@
 import { distanceKm } from "@/lib/geo/distance"
 import { isInNormandyBounds } from "@/lib/geo/normandy"
 import type { TravelBookGroup } from "@/lib/travel-book/favorites"
-import { dayRouteLink, type DayRouteLink } from "@/lib/travel-book/google-maps"
+import { dayRouteLink, type DayRouteLink } from "@/lib/travel-book/nav-links"
+import { DEFAULT_TRIP_PREFS, type TripPrefs } from "@/lib/travel-book/trip-prefs"
 
 export type Point = { latitude: number; longitude: number }
 
@@ -109,25 +110,48 @@ export type TightLeg = {
 /** Between two stops of a day: same venue, a gap too short to drive, or nothing worth saying. */
 export type Leg = { samePlace: true; tight: null } | { samePlace: false; tight: TightLeg }
 
-const hhmm = (minutes: number) =>
-  `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`
+/** "HH:MM" of minutes after midnight; past midnight wraps to the next day's clock. */
+export const hhmm = (minutes: number) => {
+  const clock = ((Math.round(minutes) % 1440) + 1440) % 1440
+  return `${String(Math.floor(clock / 60)).padStart(2, "0")}:${String(clock % 60).padStart(2, "0")}`
+}
+
+export type TimeWindow = {
+  /** Minutes after midnight the visitor can leave the previous stop. */
+  leave: number
+  /** Minutes after midnight the next stop starts. */
+  arrive: number
+  /** True when `leave` is the previous stop's end, false when it is its start. */
+  fromEnds: boolean
+}
 
 /**
- * No travel time is ever shown: only Google Maps knows the roads and the traffic. This only
- * flags a gap that even an optimistic straight-line drive cannot fit, from the end of the
- * previous stop (its start when the end is unknown, past midnight or after this stop starts).
+ * Time to get from one stop to the next: from the end of the previous stop (its start when the
+ * end is unknown, past midnight or after the next stop starts) to the next stop's start.
+ * Null when either stop has no start time.
+ */
+export const timeWindow = (previous: RoutableStop, next: RoutableStop): TimeWindow | null => {
+  const begins = startMinutes(previous.timeStart)
+  const arrive = startMinutes(next.timeStart)
+  if (begins === null || arrive === null) return null
+  const ends = startMinutes(previous.timeEnd)
+  const fromEnds = ends !== null && ends > begins && ends <= arrive
+  return { leave: fromEnds ? ends : begins, arrive, fromEnds }
+}
+
+/**
+ * The fallback when no road times are available (routing off or down): this only flags a gap
+ * that even an optimistic straight-line drive cannot fit, from the end of the previous stop
+ * (its start when the end is unknown, past midnight or after this stop starts).
  */
 export const legBetween = (previous: RoutableStop, next: RoutableStop): Leg | null => {
   if (!isLocated(previous) || !isLocated(next)) return null
   const km = distanceKm(previous, next)
   if (km < SAME_PLACE_KM) return { samePlace: true, tight: null }
 
-  const begins = startMinutes(previous.timeStart)
-  const arrive = startMinutes(next.timeStart)
-  if (begins === null || arrive === null) return null
-  const ends = startMinutes(previous.timeEnd)
-  const fromEnds = ends !== null && ends > begins && ends <= arrive
-  const leave = fromEnds ? ends : begins
+  const window = timeWindow(previous, next)
+  if (!window) return null
+  const { leave, arrive, fromEnds } = window
   if ((km / OPTIMISTIC_SPEED_KMH) * 60 <= arrive - leave) return null
   return {
     samePlace: false,
@@ -156,10 +180,11 @@ export type DayPlan<T> = {
   route: DayRouteLink | null
 }
 
-/** Orders and numbers every day of a parcours grouped by date, with its Google Maps route. */
+/** Orders and numbers every day of a parcours grouped by date, with its navigation link. */
 export const planTravelBook = <T extends RoutableStop>(
   groups: TravelBookGroup<T>[],
-  start: Point | null
+  start: Point | null,
+  trip: TripPrefs = DEFAULT_TRIP_PREFS
 ): DayPlan<T>[] =>
   groups.map((group) => {
     const ordered = orderDayStops(group.events, start)
@@ -171,6 +196,6 @@ export const planTravelBook = <T extends RoutableStop>(
         number: index + 1,
         leg: index === 0 ? null : legBetween(ordered[index - 1], event),
       })),
-      route: dayRouteLink(ordered.filter(isLocated), start),
+      route: dayRouteLink(trip.navApp, ordered.filter(isLocated), start, trip.returnToStart),
     }
   })

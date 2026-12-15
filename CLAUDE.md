@@ -94,6 +94,12 @@ site-settings,quality,quality-agent,tourinsoft-changes,falc}.ts`) call `requireR
   checks `getAuthenticatedUser()` itself because the proxy skips `/api`.
 - `lib/actions/home-map.ts` and `lib/actions/travel-book.ts` are public visitor actions: they
   only read published events (`publicEventWhere`).
+- `lib/actions/route-plan.ts` is public too (theoretical road times of "Mon parcours"): it takes
+  event ids, routes only published events in Normandy, caps days and stops, rate-limits per
+  visitor address, and rounds the start point to about 100 m (the client rounds it too). The
+  routing server comes from `ROUTING_URL` (`lib/routing/osrm.ts`: http(s) only, time and size
+  caps, cache, one request per second); unset, the parcours shows no road time. The start point
+  is the only visitor data sent upstream: no name, no address.
 - `lib/actions/review-submit.ts` is public too (visitor reviews): honeypot, rate limit,
   only while the event's review window is open (`lib/reviews/window.ts`: first day to
   30 days after the last); reviews are stored PENDING. After the response, the AI

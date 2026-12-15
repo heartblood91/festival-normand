@@ -14,12 +14,29 @@ import { PlaceSearch } from "@/components/geo/place-search"
 type StartPointPickerProps = {
   start: StartPoint | null
   onChange: (point: StartPoint | null) => void
+  /** Heading of the block; the first setup question uses its own wording and level. */
+  title?: string
+  level?: "h2" | "h3"
+  /** Inside the setup questions: no rule of its own. */
+  framed?: boolean
+  /** Driving times are on: say where the start point goes. */
+  sendsStart?: boolean
+  /** Shown under the start point, such as the other trip settings. */
+  children?: ReactNode
 }
 
 const srOnly = (chunks: ReactNode) => <span className="sr-only">{chunks}</span>
 
 /** Where the visitor sets off from: a town or an address, the device position, or nothing. */
-export const StartPointPicker = ({ start, onChange }: StartPointPickerProps) => {
+export const StartPointPicker = ({
+  start,
+  onChange,
+  title,
+  level: Heading = "h2",
+  framed = true,
+  sendsStart = false,
+  children,
+}: StartPointPickerProps) => {
   const t = useTranslations("travelBook")
   const tGeo = useTranslations("filters")
   const titleId = useId()
@@ -94,14 +111,14 @@ export const StartPointPicker = ({ start, onChange }: StartPointPickerProps) => 
     <section
       aria-labelledby={titleId}
       className={cn(
-        "border-primary/20 border-b py-6 print:border-0 print:py-2",
+        framed && "border-primary/20 border-b py-6 print:border-0 print:py-2",
         start === null && "print:hidden"
       )}
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <h2 id={titleId} className="text-foreground font-sans text-lg font-semibold">
-          {t("startTitle")}
-        </h2>
+        <Heading id={titleId} className="text-foreground font-sans text-lg font-semibold">
+          {title ?? t("startTitle")}
+        </Heading>
         {name ? (
           <>
             <p className="text-ed-bone text-ev-data min-w-0 break-words">
@@ -129,6 +146,9 @@ export const StartPointPicker = ({ start, onChange }: StartPointPickerProps) => 
         ) : null}
       </div>
       {start === null ? <p className="text-ed-bone text-ev-meta mt-1">{t("startHint")}</p> : null}
+      {sendsStart && open ? (
+        <p className="text-ed-mute text-ev-meta mt-1 print:hidden">{t("startPrivacy")}</p>
+      ) : null}
       <div
         id={panelId}
         hidden={!open}
@@ -170,6 +190,7 @@ export const StartPointPicker = ({ start, onChange }: StartPointPickerProps) => 
           </p>
         ) : null}
       </div>
+      {children}
       <p role="status" className="sr-only">
         {status}
       </p>

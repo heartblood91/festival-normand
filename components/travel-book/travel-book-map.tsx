@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { isLocated, type DayPlan } from "@/lib/travel-book/itinerary"
 import type { StartPoint } from "@/lib/travel-book/start-point"
+import type { DayTimes } from "@/lib/travel-book/schedule"
 import { MapBoundary } from "@/components/editorial/map-boundary"
 import type { TravelBookEvent } from "@/lib/queries/travel-book"
 import { formatCity } from "@/lib/text/title-case"
@@ -25,7 +26,14 @@ type TravelBookMapProps = {
   start: StartPoint | null
   /** Name of the start point, as the list shows it. */
   startName: string | null
+  /** Theoretical road times of each day, aligned with `days`. */
+  times?: (DayTimes | null)[]
+  /** The day ends back at the start point. */
+  returnToStart?: boolean
 }
+
+const OSM_FIX_URL = "https://www.openstreetmap.org/fixthemap"
+const OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"
 
 /** "vendredi 21" from a "2027-05-21" day key, in the festival's time zone. */
 const shortDay = (key: string, locale: string) =>
@@ -36,16 +44,26 @@ const shortDay = (key: string, locale: string) =>
   }).format(new Date(`${key}T12:00:00Z`))
 
 /** One day at a time: pins carry the day's list numbers, so two days never mix their 1, 2, 3. */
-export const TravelBookMap = ({ days, start, startName }: TravelBookMapProps) => {
+export const TravelBookMap = ({
+  days,
+  start,
+  startName,
+  times,
+  returnToStart = false,
+}: TravelBookMapProps) => {
   const t = useTranslations("travelBook")
   const locale = useLocale()
   const groupName = useId()
   const [selected, setSelected] = useState<string | null>(null)
+  const startLabel = startName
+    ? t(returnToStart ? "mapStartReturn" : "mapStart", { place: startName })
+    : ""
 
   const mapped = days
-    .map((day) => ({
+    .map((day, index) => ({
       key: day.key,
       label: day.label,
+      paths: times?.[index]?.paths ?? [],
       stops: day.stops
         .filter(({ event }) => isLocated(event))
         .map(({ event, number }) => ({
@@ -63,6 +81,8 @@ export const TravelBookMap = ({ days, start, startName }: TravelBookMapProps) =>
 
   // A removed day falls back to the first one still on the map.
   const shown = mapped.find((day) => day.key === selected) ?? mapped[0]
+  const routed = shown.paths.length > 0
+  const routedBack = shown.paths.some((path) => path.back)
   const shorts = mapped.map((day) =>
     day.label ? shortDay(day.key, locale) : t("unknownDateShort")
   )
@@ -110,9 +130,15 @@ export const TravelBookMap = ({ days, start, startName }: TravelBookMapProps) =>
           stops={shown.stops}
           start={
             start && startName
-              ? { name: startName, latitude: start.latitude, longitude: start.longitude }
+              ? {
+                  name: startName,
+                  label: startLabel,
+                  latitude: start.latitude,
+                  longitude: start.longitude,
+                }
               : null
           }
+          paths={shown.paths}
         />
       </MapBoundary>
       <ul className="text-ed-bone text-ev-meta mt-3 flex flex-col gap-2 font-sans">
@@ -129,19 +155,53 @@ export const TravelBookMap = ({ days, start, startName }: TravelBookMapProps) =>
         </li>
         {start && startName ? (
           <li className="flex items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="border-ed-bg-deep bg-ed-cream text-ed-bg-deep flex size-6 shrink-0 items-center justify-center rounded-[5px] border-2"
-            >
-              <svg width="13" height="13" viewBox="0 0 24 24">
-                <path d="M5 21V3" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-                <path d="M6 4h13l-3.5 4.5L19 13H6z" fill="currentColor" />
-              </svg>
+            <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center">
+              <span className="bg-ed-visitor size-4 rounded-full border-[3px] border-white" />
             </span>
-            <span>{t("mapStart", { place: startName })}</span>
+            <span>{startLabel}</span>
+          </li>
+        ) : null}
+        {routed ? (
+          <li className="flex items-center gap-3">
+            <span aria-hidden="true" className="flex w-6 shrink-0 justify-center">
+              <span className="bg-primary h-1 w-6 rounded-full" />
+            </span>
+            <span>{t("mapRoute")}</span>
+          </li>
+        ) : null}
+        {routedBack ? (
+          <li className="flex items-center gap-3">
+            <span aria-hidden="true" className="flex w-6 shrink-0 justify-center">
+              <span className="border-ed-visitor h-0 w-6 border-t-[3px] border-dashed" />
+            </span>
+            <span>{t("mapRouteBack")}</span>
           </li>
         ) : null}
       </ul>
+      {routed ? (
+        <p className="text-ed-mute text-ev-label mt-3 font-sans">
+          {t("mapCredit")}{" "}
+          <a
+            href={OSM_FIX_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-foreground underline underline-offset-4"
+          >
+            {t("mapFix")}
+            <span className="sr-only"> {t("routeNewWindow")}</span>
+          </a>
+          {" · "}
+          <a
+            href={OSM_COPYRIGHT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-foreground underline underline-offset-4"
+          >
+            © OpenStreetMap
+            <span className="sr-only"> {t("routeNewWindow")}</span>
+          </a>
+        </p>
+      ) : null}
     </section>
   )
 }

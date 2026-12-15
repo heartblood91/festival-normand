@@ -14,22 +14,36 @@ import {
   resolveVisitDay,
 } from "@/lib/travel-book/favorites"
 import { useFavorites } from "@/lib/travel-book/use-favorites"
-import { planTravelBook } from "@/lib/travel-book/itinerary"
+import { isLocated, planTravelBook } from "@/lib/travel-book/itinerary"
 import { useStartPoint } from "@/lib/travel-book/use-start-point"
+import { useTripPrefs } from "@/lib/travel-book/use-trip-prefs"
+import { DEFAULT_TRIP_PREFS, type TripPrefs } from "@/lib/travel-book/trip-prefs"
+import { useRoutePlan, type RouteRequest } from "@/lib/travel-book/use-route-plan"
+import { dayTimes } from "@/lib/travel-book/schedule"
 import { TravelBookList } from "@/components/travel-book/travel-book-list"
 import { TravelBookMap } from "@/components/travel-book/travel-book-map"
 import { PrintButton, ShareTravelBook } from "@/components/travel-book/travel-book-actions"
 import { StartPointPicker } from "@/components/travel-book/start-point-picker"
+import { TripPrefsFields, TripSetup } from "@/components/travel-book/trip-setup"
 import type { TravelBookEvent } from "@/lib/queries/travel-book"
 
 const noop = () => () => {}
+// About 100 m: enough for a driving time, and the exact address never leaves the browser.
+const roundCoordinate = (value: number) => Number(value.toFixed(3))
+
+type MyTravelBookProps = {
+  /** A routing server is set: the parcours asks it for theoretical road times. */
+  roadTimes?: boolean
+}
 
 /** The visitor's own parcours, read from this browser's storage. */
-export const MyTravelBook = () => {
+export const MyTravelBook = ({ roadTimes = false }: MyTravelBookProps) => {
   const t = useTranslations("travelBook")
   const locale = useLocale()
   const { ids, days: storedDays, toggle, removeMany, setDay, rememberDays } = useFavorites()
   const { start, setStart } = useStartPoint()
+  const { prefs, setPrefs } = useTripPrefs()
+  const trip = prefs ?? DEFAULT_TRIP_PREFS
   // False during SSR and hydration: storage can only be read in the browser.
   const hydrated = useSyncExternalStore(
     noop,
@@ -89,7 +103,33 @@ export const MyTravelBook = () => {
         : [],
     [events, locale, storedDays]
   )
-  const plan = useMemo(() => planTravelBook(groups, start), [groups, start])
+  const plan = useMemo(() => planTravelBook(groups, start, trip), [groups, start, trip])
+  const routeRequest = useMemo((): RouteRequest | null => {
+    if (!roadTimes || !prefs) return null
+    const located = plan.map((day) =>
+      day.stops
+        .map(({ event }) => event)
+        .filter(isLocated)
+        .map((event) => event.id)
+    )
+    // A day needs two points to drive between: the start and a stop, or two stops.
+    if (!located.some((day) => day.length >= (start ? 1 : 2))) return null
+    return {
+      start: start
+        ? { latitude: roundCoordinate(start.latitude), longitude: roundCoordinate(start.longitude) }
+        : null,
+      returnToStart: prefs.returnToStart,
+      days: located,
+    }
+  }, [roadTimes, prefs, plan, start])
+  const routes = useRoutePlan(routeRequest)
+  const times = useMemo(
+    () =>
+      plan.map((day, index) =>
+        routes.status === "ready" ? dayTimes(day.stops, routes.days[index] ?? null) : null
+      ),
+    [plan, routes]
+  )
   const ordered = useMemo(() => plan.flatMap((day) => day.stops.map((stop) => stop.event)), [plan])
   const days = groups.filter((group) => group.label !== null).length
   const startName = start ? (start.label ?? t("startMyPosition")) : null
@@ -101,6 +141,11 @@ export const MyTravelBook = () => {
   const missing = missingIds.length
 
   const saveNote = (persisted: boolean) => (persisted ? "" : ` ${t("notPersisted")}`)
+
+  const finishSetup = (answers: TripPrefs) => {
+    focusAfterRemoval.current = "plan"
+    setPrefs(answers)
+  }
 
   const removeMissing = () => {
     const persisted = removeMany(missingIds)
@@ -132,9 +177,11 @@ export const MyTravelBook = () => {
     const element =
       target === "title"
         ? document.getElementById("parcours-title")
-        : document.querySelector<HTMLElement>(`[data-remove-stop="${CSS.escape(target)}"]`)
+        : target === "plan"
+          ? document.getElementById("parcours-day-0")
+          : document.querySelector<HTMLElement>(`[data-remove-stop="${CSS.escape(target)}"]`)
     element?.focus()
-  }, [key])
+  }, [key, prefs])
 
   // Server HTML, hydration and the wait for the events share this block, so the
   // page keeps its height until the real state is known (no layout shift).
@@ -193,21 +240,45 @@ export const MyTravelBook = () => {
           </button>
         </div>
       ) : null}
-      <StartPointPicker start={start} onChange={setStart} />
-      <div className="mt-8 lg:grid lg:grid-cols-12 lg:gap-x-12">
-        <div className="lg:col-span-5">
-          <TravelBookList
-            days={plan}
-            startName={startName}
-            onRemove={remove}
-            dayOf={(event) => resolveVisitDay(storedDays[event.id], event.visitDays)}
-            onMoveToDay={moveToDay}
-          />
-        </div>
-        <div className="mt-10 lg:sticky lg:top-[calc(var(--header-offset)+1.5rem)] lg:col-span-7 lg:mt-0 lg:self-start">
-          <TravelBookMap days={plan} start={start} startName={startName} />
-        </div>
-      </div>
+      {prefs === null ? (
+        <TripSetup
+          start={start}
+          onStartChange={setStart}
+          sendsStart={roadTimes}
+          onDone={finishSetup}
+        />
+      ) : (
+        <>
+          <StartPointPicker start={start} onChange={setStart} sendsStart={roadTimes}>
+            <TripPrefsFields prefs={prefs} onChange={setPrefs} hasStart={start !== null} />
+          </StartPointPicker>
+          <div className="mt-8 lg:grid lg:grid-cols-12 lg:gap-x-12">
+            <div className="lg:col-span-5">
+              <TravelBookList
+                days={plan}
+                startName={startName}
+                onRemove={remove}
+                dayOf={(event) => resolveVisitDay(storedDays[event.id], event.visitDays)}
+                onMoveToDay={moveToDay}
+                times={times}
+                roads={roadTimes ? routes.status : "off"}
+                navApp={trip.navApp}
+                start={start}
+                returnToStart={trip.returnToStart}
+              />
+            </div>
+            <div className="mt-10 lg:sticky lg:top-[calc(var(--header-offset)+1.5rem)] lg:col-span-7 lg:mt-0 lg:self-start">
+              <TravelBookMap
+                days={plan}
+                start={start}
+                startName={startName}
+                times={times}
+                returnToStart={trip.returnToStart}
+              />
+            </div>
+          </div>
+        </>
+      )}
     </>
   )
 

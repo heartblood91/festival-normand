@@ -1,13 +1,18 @@
 "use client"
 
 import { useLocale, useTranslations } from "next-intl"
-import { AlertTriangle, ExternalLink, X } from "lucide-react"
+import { AlertTriangle, Car, ExternalLink, House, X } from "lucide-react"
 import { Link } from "@/lib/i18n/routing"
 import { cn } from "@/lib/utils"
 import { BUTTON_QUIET, FIELD, ICON_BUTTON } from "@/lib/ui/classes"
 import { formatEventDate, formatEventDateRange, formatTime } from "@/lib/utils/format-date"
 import { dayLabel } from "@/lib/travel-book/favorites"
-import type { DayPlan, Leg } from "@/lib/travel-book/itinerary"
+import { isLocated, type DayPlan, type Leg, type Point } from "@/lib/travel-book/itinerary"
+import { formatDuration, type DayTimes, type RoadLeg } from "@/lib/travel-book/schedule"
+import { wazeLink } from "@/lib/travel-book/nav-links"
+import type { NavApp } from "@/lib/travel-book/trip-prefs"
+import type { RoutePlanState } from "@/lib/travel-book/use-route-plan"
+import { NAV_APP_NAME } from "@/components/travel-book/trip-setup"
 import type { TravelBookEvent } from "@/lib/queries/travel-book"
 import { fallbackLang } from "@/lib/i18n/db"
 import { formatCity } from "@/lib/text/title-case"
@@ -21,7 +26,18 @@ type TravelBookListProps = {
   /** Visit day of a stop, for events open several nights; with onMoveToDay, a day picker. */
   dayOf?: (event: TravelBookEvent) => string | null
   onMoveToDay?: (event: TravelBookEvent, day: string) => void
+  /** Theoretical road times of each day, aligned with `days`. */
+  times?: (DayTimes | null)[]
+  roads?: RoutePlanState["status"]
+  navApp?: NavApp
+  /** The start point itself, for the way back with Waze. */
+  start?: Point | null
+  /** The day ends back at the start point. */
+  returnToStart?: boolean
 }
+
+const NOTE = "text-ev-meta mb-3 flex items-start gap-2 font-sans"
+const TIGHT = "border-l-2 border-amber-400/70 bg-amber-950/30 py-2 pr-3 pl-2 text-amber-100"
 
 /** "14:30 – 17:00", prefixed with the dates when the event spans several days. */
 const stopTiming = (event: TravelBookEvent, locale: string) => {
@@ -54,13 +70,60 @@ const LegNote = ({ leg, previous }: { leg: Leg; previous: number }) => {
       ? t("legTightSame", { n: previous, time: toTime, km })
       : t(fromEnds ? "legTightEnd" : "legTightStart", { n: previous, fromTime, toTime, km })
   return (
-    <p
-      data-testid="leg-tight"
-      className="text-ev-meta mb-3 flex items-start gap-2 border-l-2 border-amber-400/70 bg-amber-950/30 py-2 pr-3 pl-2 font-sans text-amber-100"
-    >
+    <p data-testid="leg-tight" className={cn(NOTE, TIGHT)}>
       <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-300" aria-hidden="true" />
       <span>{message}</span>
     </p>
+  )
+}
+
+/** The drive that reaches a stop, by road; a warning when it does not fit between two stops. */
+const RoadNote = ({ road, from, previous }: { road: RoadLeg; from: string; previous: number }) => {
+  const t = useTranslations("travelBook")
+  const locale = useLocale()
+  const duration = formatDuration(road.minutes, locale)
+  const tight = road.tight
+  return (
+    <div data-testid="leg-road" className="mb-3">
+      <p className="text-ed-mute text-ev-meta flex items-center gap-2 font-sans">
+        <span aria-hidden="true" className="flex w-8 shrink-0 justify-center">
+          <Car className="size-4" />
+        </span>
+        <span>{t("legRoad", { duration, from, km: road.km })}</span>
+      </p>
+      {tight ? (
+        <p data-testid="leg-tight" className={cn(NOTE, TIGHT, "mt-2 mb-0")}>
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-300" aria-hidden="true" />
+          <span>
+            {tight.fromTime === tight.toTime
+              ? t("legRoadTightSame", { duration, n: previous, time: tight.toTime })
+              : t(tight.fromEnds ? "legRoadTightEnd" : "legRoadTightStart", {
+                  duration,
+                  n: previous,
+                  fromTime: tight.fromTime,
+                  toTime: tight.toTime,
+                })}
+          </span>
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+/** A Waze link to one place: Waze has no multi-stop itinerary. */
+const WazeLink = ({ point, label, place }: { point: Point; label: string; place: string }) => {
+  const t = useTranslations("travelBook")
+  return (
+    <a
+      href={wazeLink(point)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn(BUTTON_QUIET, "print:hidden")}
+    >
+      {label}
+      <span className="sr-only"> {t("wazeNewWindow", { place })}</span>
+      <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
+    </a>
   )
 }
 
@@ -70,16 +133,38 @@ export const TravelBookList = ({
   onRemove,
   dayOf,
   onMoveToDay,
+  times,
+  roads = "off",
+  navApp = "google",
+  start = null,
+  returnToStart = false,
 }: TravelBookListProps) => {
   const t = useTranslations("travelBook")
   const locale = useLocale()
-  const routed = days.some((day) => day.route !== null)
+  const app = t(NAV_APP_NAME[navApp])
+  const routed = days.some((day) => day.route !== null) || navApp === "waze"
+  const note =
+    roads === "ready" || roads === "loading"
+      ? t("roadNote")
+      : roads === "unavailable"
+        ? t("roadUnavailable")
+        : routed
+          ? t("routeNote")
+          : null
 
   return (
     <div>
-      {routed ? <p className="text-ed-mute text-ev-meta mb-6">{t("routeNote")}</p> : null}
+      {note ? <p className="text-ed-mute text-ev-meta mb-6">{note}</p> : null}
+      <p role="status" className="text-ed-mute text-ev-meta -mt-4 mb-6 empty:hidden print:hidden">
+        {roads === "loading" ? t("roadLoading") : ""}
+      </p>
       {days.map((day, index) => {
         const label = day.label ?? t("unknownDate")
+        const dayTimes = times?.[index] ?? null
+        const lastLocated = day.stops
+          .map(({ event }) => event)
+          .filter(isLocated)
+          .at(-1)
         return (
           <section
             key={day.key || "unknown"}
@@ -88,13 +173,29 @@ export const TravelBookList = ({
           >
             <h2
               id={`parcours-day-${index}`}
+              // Focus lands here once the setup questions are answered.
+              tabIndex={-1}
               className="text-foreground font-display text-[1.375rem] leading-tight font-medium first-letter:uppercase md:text-2xl print:break-after-avoid"
             >
               {label}
             </h2>
             <p className="text-ed-bone text-ev-meta mt-1">
               {t("count", { count: day.stops.length })}
+              {dayTimes
+                ? ` · ${t("dayDrive", {
+                    duration: formatDuration(dayTimes.total.minutes, locale),
+                    km: dayTimes.total.km,
+                  })}`
+                : null}
             </p>
+            {dayTimes?.leaveAt && startName ? (
+              <p className="text-foreground text-ev-meta mt-1">
+                {t("dayLeave", { place: startName, time: dayTimes.leaveAt })}
+              </p>
+            ) : null}
+            {navApp === "waze" && lastLocated ? (
+              <p className="text-ed-mute text-ev-meta mt-1 print:hidden">{t("wazeNote")}</p>
+            ) : null}
             {day.route ? (
               <div className="print:hidden">
                 <a
@@ -104,8 +205,11 @@ export const TravelBookList = ({
                   className={cn(BUTTON_QUIET, "mt-1")}
                 >
                   {startName
-                    ? t(day.label ? "dayRouteFrom" : "dayRouteUndatedFrom", { place: startName })
-                    : t(day.label ? "dayRoute" : "dayRouteUndated")}
+                    ? t(day.label ? "dayRouteFrom" : "dayRouteUndatedFrom", {
+                        place: startName,
+                        app,
+                      })
+                    : t(day.label ? "dayRoute" : "dayRouteUndated", { app })}
                   <span className="sr-only">
                     {" "}
                     {day.label ? t("dayRouteNewWindow", { day: day.label }) : t("routeNewWindow")}
@@ -114,7 +218,7 @@ export const TravelBookList = ({
                 </a>
                 {day.route.stops < day.stops.length ? (
                   <p className="text-ed-mute text-ev-meta">
-                    {t("routeCapped", { max: day.route.stops })}
+                    {t("routeCapped", { max: day.route.stops, app })}
                   </p>
                 ) : null}
               </div>
@@ -122,12 +226,27 @@ export const TravelBookList = ({
             <ol className="mt-3">
               {day.stops.map(({ event, number, leg }) => {
                 const timing = stopTiming(event, locale)
+                const road = dayTimes?.arriving[event.id]
+                const previous = number - 1
                 return (
                   <li
                     key={event.id}
                     className="border-primary/15 border-t py-4 first:border-t-0 print:break-inside-avoid"
                   >
-                    {leg ? <LegNote leg={leg} previous={number - 1} /> : null}
+                    {/* Road times win over the straight-line guess; a shared venue needs neither. */}
+                    {road && !leg?.samePlace ? (
+                      <RoadNote
+                        road={road}
+                        previous={previous}
+                        from={
+                          road.fromStart && startName
+                            ? startName
+                            : t("legFromStop", { n: previous })
+                        }
+                      />
+                    ) : leg && (leg.samePlace || !dayTimes) ? (
+                      <LegNote leg={leg} previous={previous} />
+                    ) : null}
                     <div className="flex items-start gap-4">
                       <span
                         aria-hidden="true"
@@ -149,6 +268,9 @@ export const TravelBookList = ({
                         <p className="text-ed-bone text-ev-meta mt-1">
                           {[event.location, formatCity(event.city)].filter(Boolean).join(" · ")}
                         </p>
+                        {navApp === "waze" && isLocated(event) ? (
+                          <WazeLink point={event} label={t("wazeGo")} place={event.title} />
+                        ) : null}
                         {onMoveToDay && dayOf && event.visitDays.length > 1 ? (
                           <div className="mt-2 flex flex-col gap-1 print:hidden">
                             <label
@@ -191,6 +313,35 @@ export const TravelBookList = ({
                 )
               })}
             </ol>
+            {/* Without road times, a Waze user still gets the link home. */}
+            {startName &&
+            (dayTimes?.back || (navApp === "waze" && returnToStart && lastLocated)) ? (
+              <div
+                data-testid="day-back"
+                className="border-primary/15 text-ed-bone text-ev-meta flex items-start gap-4 border-t py-4 font-sans"
+              >
+                <span aria-hidden="true" className="flex w-8 shrink-0 justify-center">
+                  <House className="text-ed-visitor mt-0.5 size-5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p>
+                    {dayTimes?.back
+                      ? t("backRoad", {
+                          place: startName,
+                          duration: formatDuration(dayTimes.back.minutes, locale),
+                          km: dayTimes.back.km,
+                        })
+                      : t("backHome", { place: startName })}
+                    {dayTimes?.back?.at && dayTimes.back.after
+                      ? ` ${t("backAt", { after: dayTimes.back.after, at: dayTimes.back.at })}`
+                      : null}
+                  </p>
+                  {navApp === "waze" && start ? (
+                    <WazeLink point={start} label={t("wazeBack")} place={startName} />
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
           </section>
         )
       })}

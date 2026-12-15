@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test"
+import { test, expect, type Locator, type Page } from "@playwright/test"
 import { pressUntilOn } from "./helpers/press"
 import { hasDatabase, query } from "./helpers/db"
 import { mockPlaceSearch, positionUnavailable } from "./helpers/place-search"
@@ -16,6 +16,7 @@ const FIXTURE_DAY = "2027-05-21"
 const STOPS_KEY = "pel:travel-book"
 const DAYS_KEY = "pel:travel-book-days"
 const START_KEY = "pel:travel-book-start"
+const TRIP_KEY = "pel:travel-book-trip"
 
 // Two days of the seed, every stop with a start time and a position.
 // Friday: Caen 20:00, then Falaise and Argentan both at 21:00.
@@ -31,6 +32,22 @@ const BEC = {
 }
 const BESSIN = { slug: "exposition-lumieres-bessin", title: "Exposition 'Lumières sur le Bessin'" }
 const SATURDAY = "2027-05-22"
+
+/**
+ * Answers the three setup questions ahead (no return, Google Maps), so the tests that are not
+ * about the setup reach the list and the map directly. A test can still store other answers.
+ */
+const skipTripSetup = (page: Page) =>
+  page.addInitScript(
+    ([key, value]) => {
+      try {
+        if (window.localStorage.getItem(key) === null) window.localStorage.setItem(key, value)
+      } catch {
+        // Blocked storage: the setup shows, as it would for the visitor.
+      }
+    },
+    [TRIP_KEY, JSON.stringify({ returnToStart: false, navApp: "google" })] as const
+  )
 
 const parcoursLink = (page: Page) =>
   page.getByRole("banner").getByRole("link", { name: /^Mon parcours/ })
@@ -91,12 +108,23 @@ const stopLinks = (page: Page, name: RegExp) =>
 const stopNames = (...stops: { title: string }[]) =>
   stops.map((stop, index) => `Étape ${index + 1} : ${stop.title}`)
 
-const saturdayRoute = (page: Page, from?: string) =>
+const saturdayRoute = (page: Page, from?: string, app = "Google Maps") =>
   dayOf(page, /samedi 22 mai/i).getByRole("link", {
-    name: `Itinéraire du jour ${from ? `depuis ${from} ` : ""}dans Google Maps (samedi 22 mai, nouvelle fenêtre)`,
+    name: `Itinéraire du jour ${from ? `depuis ${from} ` : ""}dans ${app} (samedi 22 mai, nouvelle fenêtre)`,
   })
 
+const pickBayeux = async (picker: Locator) => {
+  await picker.getByLabel("Ville ou adresse de départ").fill("Bayeux")
+  await picker.getByRole("button", { name: "Chercher" }).click()
+  await picker
+    .getByRole("list", { name: "Lieux trouvés" })
+    .getByRole("button", { name: /Bayeux/ })
+    .click()
+}
+
 test.describe("Mon parcours", () => {
+  test.beforeEach(({ page }) => skipTripSetup(page))
+
   test("an empty parcours points to the programme", async ({ page }) => {
     await page.goto("/fr/parcours")
     await expect(page.getByRole("heading", { level: 1, name: "Mon parcours" })).toBeVisible()
@@ -305,17 +333,18 @@ test.describe("Mon parcours", () => {
       const saturday = dayOf(page, /samedi 22 mai/i)
       await expect(stopLinks(page, /samedi 22 mai/i)).toHaveText(stopNames(BEC, PIROU, BESSIN))
 
-      // No invented drive time: Google Maps gives them; only an impossible gap is flagged.
+      // Without a routing server, no invented drive time: the navigation app gives them, and
+      // only an impossible gap is flagged.
       await expect(
         page.getByText(
-          "Les temps de route et les kilomètres par la route sont donnés par l'itinéraire Google Maps de chaque jour.",
+          "Votre application de navigation donne les temps de route et les kilomètres de chaque jour.",
           { exact: true }
         )
       ).toBeVisible()
       await expect(page.getByText(/≈|vol d'oiseau \(/)).toHaveCount(0)
       // Le Bec and Pirou both start at 14:00, far apart; Bayeux at 18:00 leaves enough time.
       await expect(saturday.getByTestId("leg-tight")).toHaveText(
-        /^Trajet serré : l'étape 1 et celle-ci commencent toutes deux à 14:00, à 1\d\d km à vol d'oiseau\. Vérifiez le temps de route dans Google Maps\.$/
+        /^Trajet serré : l'étape 1 et celle-ci commencent toutes deux à 14:00, à 1\d\d km à vol d'oiseau\. Vérifiez le temps de route dans votre application de navigation\.$/
       )
 
       // Without a start point Google Maps starts from wherever the visitor is.
@@ -343,14 +372,8 @@ test.describe("Mon parcours", () => {
       ).toHaveText(
         "Votre appareil n'a pas pu donner sa position : localisation désactivée, ou ni GPS ni Wi-Fi disponible. Cherchez plutôt une ville ou une adresse ci-dessous."
       )
-      const town = picker.getByLabel("Ville ou adresse de départ")
-      await expect(town).toBeFocused()
-      await town.fill("Bayeux")
-      await picker.getByRole("button", { name: "Chercher" }).click()
-      await picker
-        .getByRole("list", { name: "Lieux trouvés" })
-        .getByRole("button", { name: /Bayeux/ })
-        .click()
+      await expect(picker.getByLabel("Ville ou adresse de départ")).toBeFocused()
+      await pickBayeux(picker)
 
       await expect(picker.getByText("Départ : Bayeux", { exact: true })).toBeVisible()
       await expect(picker.getByRole("button", { name: "Changer le point de départ" })).toBeFocused()
@@ -420,5 +443,70 @@ test.describe("Mon parcours", () => {
   test("the old travel book URLs are gone", async ({ page }) => {
     expect((await page.goto("/fr/carnet"))?.status()).toBe(404)
     expect((await page.goto("/fr/carnet/3f0c2b1e-8d4a-4c6f-9b2e-1a2b3c4d5e6f"))?.status()).toBe(404)
+  })
+})
+
+test.describe("Mon parcours setup", () => {
+  test.skip(!hasDatabase(), "Needs DATABASE_URL to read the fixtures' ids")
+
+  test("three questions come before the map, and the answers stay changeable", async ({ page }) => {
+    test.setTimeout(120_000)
+    await positionUnavailable(page)
+    await mockPlaceSearch(page)
+    await seedTwoDays(page)
+
+    const setup = page.getByTestId("trip-setup")
+    await expect(
+      setup.getByRole("heading", { level: 2, name: "Avant d'afficher la carte" })
+    ).toBeVisible()
+    await expect(page.getByRole("region", { name: "Carte du parcours" })).toHaveCount(0)
+    // The return only makes sense from a start point.
+    await expect(setup.getByText(/^Indiquez d'abord un point de départ/)).toBeVisible()
+    await expect(setup.getByRole("radio", { name: /^Oui, je reviens/ })).toHaveCount(0)
+
+    await pickBayeux(setup.getByRole("region", { name: "1. D'où partez-vous ?" }))
+    await expect(setup.getByText("Départ : Bayeux", { exact: true })).toBeVisible()
+    await setup.getByRole("radio", { name: "Oui, je reviens à mon point de départ" }).check()
+    const waze = setup.getByRole("radio", { name: "Waze", exact: true })
+    await expect(waze).toHaveAccessibleDescription(
+      "Un lien par étape : Waze guide vers un seul lieu à la fois."
+    )
+    await waze.check()
+    await setup.getByRole("button", { name: "Voir mon parcours" }).click()
+
+    // Straight to the first day, with the answers kept in this browser.
+    await expect(setup).toHaveCount(0)
+    await expect(page.getByRole("heading", { level: 2, name: /vendredi 21 mai/i })).toBeFocused()
+    expect(
+      JSON.parse((await page.evaluate((key) => localStorage.getItem(key), TRIP_KEY)) ?? "null")
+    ).toEqual({ returnToStart: true, navApp: "waze" })
+
+    // Waze guides to one place at a time: a link per stop, and one to get back.
+    const saturday = dayOf(page, /samedi 22 mai/i)
+    await expect(saturday.getByRole("link", { name: /^Itinéraire/ })).toHaveCount(0)
+    await expect(saturday.getByRole("link", { name: /^Y aller avec Waze/ })).toHaveCount(3)
+    await expect(
+      saturday.getByRole("link", { name: `Y aller avec Waze (${PIROU.title}, nouvelle fenêtre)` })
+    ).toHaveAttribute("href", "https://waze.com/ul?ll=49.1636%2C-1.5631&navigate=yes")
+    await expect(
+      saturday.getByRole("link", { name: "Rentrer avec Waze (Bayeux, nouvelle fenêtre)" })
+    ).toHaveAttribute("href", "https://waze.com/ul?ll=49.2782%2C-0.7023&navigate=yes")
+    const map = page.getByRole("region", { name: "Carte du parcours" })
+    await expect(map.getByText("Départ et retour : Bayeux", { exact: true })).toBeVisible()
+
+    // The answers stay at hand above the parcours.
+    await page.getByRole("combobox", { name: "Application de navigation" }).selectOption("apple")
+    await expect(saturday.getByRole("link", { name: /^Y aller avec Waze/ })).toHaveCount(0)
+    await expect(saturdayRoute(page, "Bayeux", "Apple Plans")).toHaveAttribute(
+      "href",
+      "https://maps.apple.com/directions?source=49.2782%2C-0.7023&destination=49.2782%2C-0.7023&waypoint=49.1636%2C-1.5631&waypoint=49.2311%2C0.7236&waypoint=49.2764%2C-0.7024&mode=driving"
+    )
+
+    await page.getByRole("combobox", { name: "Fin de journée" }).selectOption("no")
+    await expect(saturdayRoute(page, "Bayeux", "Apple Plans")).toHaveAttribute(
+      "href",
+      "https://maps.apple.com/directions?source=49.2782%2C-0.7023&destination=49.2764%2C-0.7024&waypoint=49.1636%2C-1.5631&waypoint=49.2311%2C0.7236&mode=driving"
+    )
+    await expect(map.getByText("Point de départ : Bayeux", { exact: true })).toBeVisible()
   })
 })

@@ -1,6 +1,9 @@
 import { cleanPlaceLabel } from "@/lib/geo/place-search"
 
-/** Where the visitor sets off from. Kept in this browser only, never sent to the server. */
+/**
+ * Where the visitor sets off from, kept in this browser. Only its position rounded to about
+ * 100 m reaches the server, for the theoretical road times (lib/actions/route-plan.ts).
+ */
 export const START_POINT_STORAGE_KEY = "pel:travel-book-start"
 
 // Four decimals (about 10 m) are plenty for a driving estimate and keep less of a home address.
