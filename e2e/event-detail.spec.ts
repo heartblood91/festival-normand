@@ -1,11 +1,12 @@
 import { test, expect } from "@playwright/test"
+import { EVENT_LINK } from "./helpers/event-links"
 
 // Helper: navigate to an event detail page using the href from the first card.
 // Uses direct navigation (goto with href) because client-side clicks exhibit a
 // routing regression post locale-prefix migration on freshly-prefetched links.
 const openFirstEvent = async (page: import("@playwright/test").Page) => {
   await page.goto("/evenements")
-  const firstCard = page.locator('a[href*="/evenement/"]').first()
+  const firstCard = page.locator(EVENT_LINK).first()
   await expect(firstCard).toBeVisible()
   const href = await firstCard.getAttribute("href")
   expect(href).toBeTruthy()

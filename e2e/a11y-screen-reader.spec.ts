@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test"
 import { editorCredentials, loginAsEditor, MISSING_EDITOR } from "./helpers/admin"
 import { hasDatabase } from "./helpers/db"
 import { createEvent, deleteEvents } from "./helpers/event-fixture"
+import { EVENT_LINK } from "./helpers/event-links"
 
 // What a screen reader announces, beyond what axe checks: page language (RGAA 8.3),
 // landmarks and skip links (12.6, 12.7), definition lists (9.3) and link names (6.1).
@@ -68,7 +69,7 @@ test.describe("screen reader: event page", () => {
   // RGAA 8.7: MapLibre ships English control labels; they must follow the page language.
   test("sections are named and the map controls speak French", async ({ page }) => {
     await page.goto("/fr/evenements")
-    const href = await page.locator('a[href*="/evenement/"]').first().getAttribute("href")
+    const href = await page.locator(EVENT_LINK).first().getAttribute("href")
     await page.goto(href!)
     await expect(page.getByRole("region", { name: "Informations pratiques" })).toBeVisible()
     const around = page.getByRole("region", { name: "Y aller" })

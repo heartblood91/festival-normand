@@ -6,6 +6,7 @@ import {
   MISSING_EDITOR,
 } from "./helpers/admin"
 import { hasDatabase, query } from "./helpers/db"
+import { EVENT_LINK } from "./helpers/event-links"
 
 // Design audit follow-ups (docs/reports/design-audit.md): broken assets, unreadable
 // mobile labels, partner grid filler and the contact form when no mailer is configured.
@@ -62,7 +63,7 @@ test.describe("design: mobile legibility", () => {
     test.setTimeout(120_000)
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto("/fr/evenements")
-    const event = await page.locator('a[href*="/evenement/"]').first().getAttribute("href")
+    const event = await page.locator(EVENT_LINK).first().getAttribute("href")
     const problems: string[] = []
     for (const path of [
       "/fr",

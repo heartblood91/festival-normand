@@ -82,7 +82,8 @@ test.describe("Festival page", () => {
       )
       .toBeGreaterThanOrEqual(0)
 
-    await expect(page.getByTestId("page-actions")).toBeVisible()
+    // The side column keeps the next steps in view (the phone copy sits after the text).
+    await expect(page.getByRole("complementary").getByTestId("page-actions")).toBeVisible()
   })
 
   test("puts « Sur cette page » above the text on a phone", async ({ page }) => {

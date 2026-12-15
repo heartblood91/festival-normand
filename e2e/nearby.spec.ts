@@ -77,23 +77,37 @@ test.describe("programme: près de moi", () => {
   // Anonymous diagnostics: the admin sees in Statistiques whether locating works.
   test("a failed location is reported without any position", async ({ page }) => {
     await positionUnavailable(page)
+    // A beacon's body is not exposed to Playwright: keep a copy of what the page sends.
+    await page.addInitScript(() => {
+      const beacons: Blob[] = []
+      Object.assign(window, { __beacons: beacons })
+      const send = navigator.sendBeacon.bind(navigator)
+      navigator.sendBeacon = (url, data) => {
+        if (data instanceof Blob) beacons.push(data)
+        return send(url, data)
+      }
+    })
     await page.goto("/fr/evenements")
     await openPanel(page)
-    const report = page.waitForRequest(
-      (request) => request.url().endsWith("/api/geo-report") && request.method() === "POST"
+    const report = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/geo-report") && response.request().method() === "POST"
     )
     await page.getByRole("button", { name: "Utiliser ma position" }).click()
 
-    const sent = await report
-    expect(sent.postDataJSON()).toMatchObject({
+    // Accepted (204). Every test shares one local address, so a full run may reach the
+    // rate limit (429): the report itself is checked below either way.
+    expect([204, 429]).toContain((await report).status())
+    const sent = await page.evaluate(() =>
+      Promise.all((window as unknown as { __beacons: Blob[] }).__beacons.map((blob) => blob.text()))
+    )
+    expect(sent).toHaveLength(1)
+    expect(JSON.parse(sent[0])).toMatchObject({
       source: "nearby",
       outcome: "unavailable",
       message: "unavailable",
     })
-    expect(sent.postData()).not.toMatch(/latitude|longitude/)
-    // Accepted (204). Every test shares one local address, so a full run may reach the
-    // rate limit (429), which is only checked after the report was found valid.
-    expect([204, 429]).toContain((await sent.response())?.status())
+    expect(sent[0]).not.toMatch(/latitude|longitude|"lat"|"lng"/)
   })
 
   test.describe("with the device position", () => {

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test"
+import { EVENT_LINK } from "./helpers/event-links"
 
 test.describe("SEO: Sitemap", () => {
   test("sitemap.xml is accessible and contains expected URLs", async ({ page }) => {
@@ -97,7 +98,7 @@ test.describe("SEO: Meta tags", () => {
 
   test("event detail page has dynamic meta tags", async ({ page }) => {
     await page.goto("/evenements")
-    const firstEvent = page.locator('a[href*="/evenement/"]').first()
+    const firstEvent = page.locator(EVENT_LINK).first()
     await expect(firstEvent).toBeVisible()
     const href = await firstEvent.getAttribute("href")
 

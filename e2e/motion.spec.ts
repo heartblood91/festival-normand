@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test"
+import { EVENT_LINK } from "./helpers/event-links"
 
 // No scroll reveal, page fade or counting numbers (design audit T06); the map markers
 // keep their hover feedback, off under prefers-reduced-motion (RGAA 13.8).
@@ -78,7 +79,7 @@ test.describe("motion: allowed", () => {
 
   test("event cards have no glow, only the focus outline", async ({ page }) => {
     await page.goto("/fr/evenements?edition=all")
-    const card = page.locator('main a[href*="/evenement/"]').first()
+    const card = page.locator(`main ${EVENT_LINK}`).first()
     await card.hover()
     expect(await card.evaluate((element) => getComputedStyle(element).boxShadow)).toBe("none")
     await page.mouse.move(0, 0)

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test"
+import { EVENT_LINK } from "./helpers/event-links"
 
 test.describe("Events list page", () => {
   test("loads and displays the events page title", async ({ page }) => {
@@ -16,7 +17,7 @@ test.describe("Events list page", () => {
 
   test("event cards show titles", async ({ page }) => {
     await page.goto("/evenements")
-    const firstCard = page.locator('a[href*="/evenement/"]').first()
+    const firstCard = page.locator(EVENT_LINK).first()
     await expect(firstCard.locator("h3")).toBeVisible()
     await expect(firstCard.locator("h3")).not.toHaveText("")
   })
@@ -214,7 +215,7 @@ test.describe("Events list page", () => {
 
   test("event card links navigate to event detail", async ({ page }) => {
     await page.goto("/evenements")
-    const firstCard = page.locator('a[href*="/evenement/"]').first()
+    const firstCard = page.locator(EVENT_LINK).first()
     const href = await firstCard.getAttribute("href")
     expect(href).toMatch(/\/evenement\//)
   })
