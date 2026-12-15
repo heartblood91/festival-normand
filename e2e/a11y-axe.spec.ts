@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright"
 import { test, expect, type Page } from "@playwright/test"
 import { editorCredentials, loginAsEditor, MISSING_EDITOR } from "./helpers/admin"
+import { EVENT_LINK } from "./helpers/event-links"
 
 // RGAA 4.1 maps onto WCAG 2.1 A/AA: only those rules gate the build.
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]
@@ -99,7 +100,7 @@ test.describe("axe: public pages", () => {
       }) => {
         test.setTimeout(240_000)
         await page.setViewportSize(viewport)
-        const event = await firstHref(page, `/${locale}/evenements`, 'a[href*="/evenement/"]')
+        const event = await firstHref(page, `/${locale}/evenements`, EVENT_LINK)
         const news = await firstHref(page, `/${locale}/actualites`, 'a[href*="/actualite/"]')
         const paths = [...PUBLIC_PATHS.map((path) => `/${locale}${path}`), event, news].filter(
           (path): path is string => !!path

@@ -8,6 +8,16 @@ export const MOCK_ALT = {
   en: "Stone facade lit at night by golden projections",
 }
 
+// Easy-to-read (FALC) version of any event; `sentence` identifies it on the page.
+export const MOCK_FALC = {
+  sentence: "Vous pouvez visiter le lieu avec un guide.",
+  html:
+    "<p>Le soir, des lumières éclairent le monument.</p>" +
+    "<p>Vous pouvez visiter le lieu avec un guide.</p>" +
+    "<p><strong>Informations pratiques</strong></p>" +
+    "<ul><li><strong>Prix :</strong> gratuit</li></ul>",
+}
+
 // Words a review comment carries to get a clear verdict from the moderation mock.
 export const REVIEW_MARKERS = { approve: "[e2e-ia-publie]", spam: "[e2e-ia-spam]" }
 

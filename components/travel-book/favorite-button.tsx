@@ -24,7 +24,7 @@ type FavoriteButtonProps = {
   variant?: "icon" | "action"
   className?: string
   /** Lets the event page announce the outcome in its status line. */
-  onToggle?: (outcome: StopOutcome, count: number) => void
+  onToggle?: (outcome: StopOutcome, count: number, persisted: boolean) => void
 }
 
 export const FavoriteButton = ({
@@ -49,15 +49,18 @@ export const FavoriteButton = ({
   const Icon = saved ? MapPinCheck : MapPinPlus
 
   const onClick = () => {
-    const { outcome, count } = toggle(eventId, day)
-    onToggle?.(outcome, count)
-    // Cards have no status line of their own: a refusal is explained in a toast.
-    if (!onToggle && (outcome === "full" || outcome === "dayFull")) {
+    const { outcome, count, persisted } = toggle(eventId, day)
+    onToggle?.(outcome, count, persisted)
+    if (onToggle) return
+    // Cards have no status line of their own: a refusal or an unsaved change gets a toast.
+    if (outcome === "full" || outcome === "dayFull") {
       toast(
         outcome === "full"
           ? t("full", { max: MAX_STOPS })
           : t("dayFull", { max: MAX_STOPS_PER_DAY })
       )
+    } else if (!persisted) {
+      toast(t("notPersisted"))
     }
   }
 

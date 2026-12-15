@@ -1,13 +1,14 @@
 "use client"
 
 import { useEffect, useRef } from "react"
-import mapboxgl from "mapbox-gl"
-import "mapbox-gl/dist/mapbox-gl.css"
-import { mapboxLocale } from "@/lib/map/mapbox-locale"
-import { mapboxToken } from "@/lib/map/token"
+import maplibregl from "maplibre-gl"
+import "maplibre-gl/dist/maplibre-gl.css"
+import { mapLocale } from "@/lib/map/map-locale"
+import { MAP_STYLE, setupMapLabels } from "@/lib/map/style"
 import { MAP_COLORS } from "@/lib/map/colors"
 import { buildMarker, popupHtml } from "@/lib/map/markers"
 import { distanceKm } from "@/lib/geo/distance"
+import { formatCity } from "@/lib/text/title-case"
 
 // Beyond this the venue framing is kept; the status line still gives the distance.
 const VISITOR_FRAME_MAX_KM = 150
@@ -47,24 +48,22 @@ const EventMap = ({
   visitor = null,
 }: EventMapProps) => {
   const mapRef = useRef<HTMLDivElement>(null)
-  const mapInstanceRef = useRef<mapboxgl.Map | null>(null)
+  const mapInstanceRef = useRef<maplibregl.Map | null>(null)
 
   useEffect(() => {
     if (!mapRef.current || mapInstanceRef.current) return
 
-    mapboxgl.accessToken = mapboxToken()
-
-    const map = new mapboxgl.Map({
+    const map = new maplibregl.Map({
       container: mapRef.current,
-      style: "mapbox://styles/mapbox/dark-v11",
+      style: MAP_STYLE,
       center: [longitude, latitude],
       zoom: 11,
       cooperativeGestures: true,
-      attributionControl: true,
-      locale: mapboxLocale(locale),
+      locale: mapLocale(locale),
     })
 
-    map.addControl(new mapboxgl.NavigationControl(), "top-right")
+    map.addControl(new maplibregl.NavigationControl(), "top-right")
+    map.once("style.load", () => setupMapLabels(map, locale))
 
     const addNeighbour = (n: Neighbour, el: HTMLDivElement) => {
       const href = `/${locale}/evenement/${n.slug}`
@@ -72,11 +71,11 @@ const EventMap = ({
         e.stopPropagation()
         window.location.href = href
       })
-      new mapboxgl.Marker({ element: el })
+      new maplibregl.Marker({ element: el })
         .setLngLat([n.longitude, n.latitude])
         .setPopup(
-          new mapboxgl.Popup({ offset: 18, closeButton: false }).setHTML(
-            popupHtml(n.title, `${n.city} · ${n.distanceKm} km`, href)
+          new maplibregl.Popup({ offset: 18, closeButton: false }).setHTML(
+            popupHtml(n.title, `${formatCity(n.city)} · ${n.distanceKm} km`, href)
           )
         )
         .addTo(map)
@@ -95,12 +94,12 @@ const EventMap = ({
     )
 
     // Current event: the biggest marker, cream inside an amber ring, so it reads apart from the suggestions
-    new mapboxgl.Marker({
+    new maplibregl.Marker({
       element: buildMarker(`${title} — ${labels.venue}`, MAP_COLORS.cream, 30, MAP_COLORS.amber),
     })
       .setLngLat([longitude, latitude])
       .setPopup(
-        new mapboxgl.Popup({ offset: 22, closeButton: false }).setHTML(
+        new maplibregl.Popup({ offset: 22, closeButton: false }).setHTML(
           popupHtml(title, labels.venue)
         )
       )
@@ -108,7 +107,7 @@ const EventMap = ({
 
     // Frame the event and its suggestions; the rest of the region stays reachable by zooming out
     if (suggestions.length > 0) {
-      const bounds = new mapboxgl.LngLatBounds([longitude, latitude], [longitude, latitude])
+      const bounds = new maplibregl.LngLatBounds([longitude, latitude], [longitude, latitude])
       suggestions.forEach((n) => bounds.extend([n.longitude, n.latitude]))
       map.fitBounds(bounds, { padding: 50, maxZoom: 12, duration: 0 })
     }
@@ -125,13 +124,13 @@ const EventMap = ({
   useEffect(() => {
     const map = mapInstanceRef.current
     if (!map || !visitor) return
-    const marker = new mapboxgl.Marker({
+    const marker = new maplibregl.Marker({
       element: buildMarker(labels.visitor, "#38bdf8", 16, "#fff"),
     })
       .setLngLat([visitor.longitude, visitor.latitude])
       .addTo(map)
     if (distanceKm(visitor, { latitude, longitude }) <= VISITOR_FRAME_MAX_KM) {
-      const bounds = new mapboxgl.LngLatBounds([longitude, latitude], [longitude, latitude])
+      const bounds = new maplibregl.LngLatBounds([longitude, latitude], [longitude, latitude])
       bounds.extend([visitor.longitude, visitor.latitude])
       map.fitBounds(bounds, {
         padding: 60,

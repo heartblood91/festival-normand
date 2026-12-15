@@ -2,6 +2,8 @@ import { Prisma } from "@prisma/client"
 import { cachedQuery } from "@/lib/cache"
 import { prisma } from "@/lib/prisma"
 import { activeThemeWhere } from "@/lib/themes/active"
+import { editionYearRange } from "@/lib/festival/edition"
+import { publicEventWhere } from "@/lib/queries/visibility"
 import { isSkinKey, type SkinKey } from "@/lib/skins/registry"
 import type { SkinTextsInput } from "@/lib/skins/texts"
 
@@ -10,6 +12,8 @@ export type ActiveSkin = {
   themeSlug: string
   logo: string | null
   texts: SkinTextsInput
+  /** The theme lists public events this edition: only then may the ribbon promise events. */
+  hasEvents: boolean
 }
 
 const isMissingColumn = (error: unknown) =>
@@ -24,6 +28,11 @@ export const getActiveSkin = async (year: number): Promise<ActiveSkin | null> =>
   cachedQuery(
     async () => {
       try {
+        // Same filter as the theme page, so the ribbon never promises an empty list.
+        const eventsWhere = {
+          ...(await publicEventWhere()),
+          dateStart: editionYearRange({ year }),
+        }
         const themes = await prisma.theme.findMany({
           where: { skin: { not: null }, ...activeThemeWhere(year) },
           orderBy: [{ order: "asc" }, { nameFr: "asc" }],
@@ -37,6 +46,7 @@ export const getActiveSkin = async (year: number): Promise<ActiveSkin | null> =>
             ribbonDatesEn: true,
             ribbonCtaFr: true,
             ribbonCtaEn: true,
+            _count: { select: { events: { where: eventsWhere } } },
           },
         })
         const theme = themes.find((candidate) => isSkinKey(candidate.skin))
@@ -53,6 +63,7 @@ export const getActiveSkin = async (year: number): Promise<ActiveSkin | null> =>
                 ribbonCtaFr: theme.ribbonCtaFr,
                 ribbonCtaEn: theme.ribbonCtaEn,
               },
+              hasEvents: theme._count.events > 0,
             }
           : null
       } catch (error) {
@@ -61,5 +72,5 @@ export const getActiveSkin = async (year: number): Promise<ActiveSkin | null> =>
       }
     },
     ["active-skin", String(year)],
-    { revalidate: 300, tags: ["themes"] }
+    { revalidate: 300, tags: ["events", "themes"] }
   )()

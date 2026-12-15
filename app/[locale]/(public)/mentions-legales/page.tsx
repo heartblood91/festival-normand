@@ -44,7 +44,7 @@ const MentionsLegalesPage = async ({ params }: MentionsLegalesPageProps) => {
     notFound()
   }
 
-  return <ClassicPage title={page.title} content={page.content} />
+  return <ClassicPage title={page.title} content={page.content} frFallbacks={page.frFallbacks} />
 }
 
 export default MentionsLegalesPage

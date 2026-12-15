@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test"
 import { editorCredentials, loginAsEditor, MISSING_EDITOR, republishEvent } from "./helpers/admin"
 import { gotoForKeyboard, tabTo } from "./helpers/keyboard"
 import { smallTargets } from "./helpers/targets"
+import { EVENT_LINK } from "./helpers/event-links"
 
 // RGAA 7.3 / 12.13: every flow works without a mouse. Touch targets: 44px on touch screens
 // (WCAG 2.5.5), 24px with a mouse (WCAG 2.5.8).
@@ -39,7 +40,7 @@ test.describe("keyboard: visitor flows", () => {
     await expect(page).toHaveURL(/date=/)
     await expect(night).toHaveAttribute("aria-pressed", "true")
 
-    const card = page.locator('main a[href*="/evenement/"]').first()
+    const card = page.locator(`main ${EVENT_LINK}`).first()
     // A database without events that night: lift the filter, again from the keyboard.
     if ((await card.count()) === 0) {
       await tabTo(page, night)
@@ -75,7 +76,8 @@ test.describe("keyboard: visitor flows", () => {
     // The department forms are external: never load them from a test.
     await context.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => route.abort())
     await gotoForKeyboard(page, "/fr/inscription")
-    await tabTo(page, page.getByRole("link", { name: /Choisissez votre département/ }))
+    // « Sur cette page » comes first in the tab order and leads to the same list.
+    await tabTo(page, page.getByRole("link", { name: /Choisissez votre département/ }).first())
     await page.keyboard.press("Enter")
     await expect(page).toHaveURL(/#/)
     const departments = page.getByRole("region", { name: "Choisissez votre département" })

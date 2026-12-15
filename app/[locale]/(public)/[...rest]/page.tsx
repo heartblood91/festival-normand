@@ -37,7 +37,7 @@ export const generateMetadata = async (props: CmsPageProps): Promise<Metadata> =
 const CmsPage = async (props: CmsPageProps) => {
   const page = await findPage(props)
   if (!page) notFound()
-  return <ClassicPage title={page.title} content={page.content} />
+  return <ClassicPage title={page.title} content={page.content} frFallbacks={page.frFallbacks} />
 }
 
 export default CmsPage

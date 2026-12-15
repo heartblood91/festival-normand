@@ -117,6 +117,7 @@ const describeEvent = async (pass: Pass, eventId: string, retryFailedBefore: Dat
     where: { id: eventId },
     select: {
       titleFr: true,
+      descriptionFr: true,
       location: true,
       city: true,
       coverImage: true,
@@ -131,7 +132,12 @@ const describeEvent = async (pass: Pass, eventId: string, retryFailedBefore: Dat
     },
   })
   if (!event) return
-  const context = altContext({ title: event.titleFr, place: event.location, commune: event.city })
+  const context = altContext({
+    title: event.titleFr,
+    place: event.location,
+    commune: event.city,
+    description: event.descriptionFr,
+  })
   let cover = isBlank(event.coverImageAltFr)
     ? null
     : {

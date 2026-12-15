@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react"
 import dynamic from "next/dynamic"
 import { MapBoundary } from "@/components/editorial/map-boundary"
-import { MapConsentGate } from "@/components/editorial/map-consent"
 import type { NeighbourEvent } from "@/lib/queries/events"
 
 const PLACEHOLDER_CLASS = "bg-ed-bg-soft h-[300px] w-full md:h-[420px]"
@@ -27,7 +26,7 @@ type EventMapWrapperProps = {
   visitor?: { latitude: number; longitude: number } | null
 }
 
-// Mapbox GL weighs seconds of main-thread work on a phone: it only loads as the map nears the viewport.
+// MapLibre GL weighs seconds of main-thread work on a phone: it only loads as the map nears the viewport.
 const LazyEventMap = (props: EventMapWrapperProps) => {
   const placeholder = useRef<HTMLDivElement>(null)
   const [near, setNear] = useState(false)
@@ -56,9 +55,7 @@ const LazyEventMap = (props: EventMapWrapperProps) => {
 
 const EventMapWrapper = (props: EventMapWrapperProps) => (
   <MapBoundary>
-    <MapConsentGate className={PLACEHOLDER_CLASS}>
-      <LazyEventMap {...props} />
-    </MapConsentGate>
+    <LazyEventMap {...props} />
   </MapBoundary>
 )
 

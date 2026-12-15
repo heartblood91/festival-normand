@@ -1,6 +1,6 @@
 import { Link } from "@/lib/i18n/routing"
 import { getLocale, getTranslations } from "next-intl/server"
-import { Accessibility, HandHeart, Ticket } from "lucide-react"
+import { Accessibility, HandHeart, MapPin, Ticket } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { formatEventDateRange, formatFullDateRange, formatTime } from "@/lib/utils/format-date"
 import { formatCity } from "@/lib/text/title-case"
@@ -9,10 +9,13 @@ import { DEFAULT_EVENT_IMAGE } from "@/lib/events/default-image"
 import { EventThumb } from "@/components/editorial/event-thumb"
 import { FavoriteButton } from "@/components/travel-book/favorite-button"
 import { isPassPatrimoineUrl } from "@/lib/pass-patrimoine/url"
-import type { EventListItem } from "@/lib/queries/events"
+import { archivedEditionYear } from "@/lib/festival/programme-edition"
+import { getCurrentEdition } from "@/lib/queries/edition"
+import { getGenericCoverUrls, type EventCardItem } from "@/lib/queries/events"
+import { fallbackLang } from "@/lib/i18n/db"
 
 type EventListCardProps = {
-  event: EventListItem
+  event: EventCardItem
   className?: string
   priority?: boolean
   /** Pass Patrimoine switched on in the site settings. */
@@ -30,11 +33,21 @@ const EventListCard = async ({
 }: EventListCardProps) => {
   const locale = await getLocale()
   const t = await getTranslations()
+  const { year } = await getCurrentEdition()
+  // Past editions are for inspiration: their events cannot join a parcours.
+  const archived = archivedEditionYear(event.dateStart, year) !== null
   const place = [event.location?.trim(), formatCity(event.city)].filter(Boolean).join(", ")
   const date = showYear
     ? formatFullDateRange(event.dateStart, event.dateEnd, locale)
     : formatEventDateRange(event.dateStart, event.dateEnd, locale)
   const time = formatTime(event.timeStart ?? undefined)
+  // Same choice as the event page: a photo of the place before any festival poster.
+  const generic = await getGenericCoverUrls()
+  const cover =
+    [event.coverImage, ...event.images].find((url) => url && !generic.includes(url)) ??
+    event.coverImage ??
+    DEFAULT_EVENT_IMAGE
+  const poster = generic.includes(cover)
 
   // The favourite button is a sibling of the link: a button inside a link is invalid.
   return (
@@ -45,7 +58,8 @@ const EventListCard = async ({
       >
         <div className="relative">
           <EventThumb
-            coverImage={event.coverImage ?? DEFAULT_EVENT_IMAGE}
+            coverImage={cover}
+            fit={poster ? "contain" : "cover"}
             category={event.category}
             title={event.title}
             seed={event.slug}
@@ -65,10 +79,22 @@ const EventListCard = async ({
         </div>
 
         <div className="flex flex-col gap-1.5 pt-4">
-          <h3 className={cn(HEADING_3, "group-hover:text-primary transition-colors")}>
+          <h3
+            lang={fallbackLang(event, "title")}
+            className={cn(HEADING_3, "group-hover:text-primary transition-colors")}
+          >
             {event.title}
           </h3>
           {place ? <p className="text-ev-meta text-ed-bone font-sans">{place}</p> : null}
+          {typeof event.distanceKm === "number" ? (
+            <p
+              data-testid="event-card-distance"
+              className="text-ev-meta text-primary flex items-center gap-1.5 font-sans font-medium"
+            >
+              <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+              {t("events.cardDistance", { distance: event.distanceKm })}
+            </p>
+          ) : null}
           <p className="text-ev-meta text-ed-mute font-sans first-letter:uppercase">
             {date}
             {time ? ` · ${time}` : ""}
@@ -94,12 +120,14 @@ const EventListCard = async ({
           </p>
         </div>
       </Link>
-      <FavoriteButton
-        eventId={event.id}
-        title={event.title}
-        dateStart={event.dateStart}
-        className="absolute top-2 right-2"
-      />
+      {archived ? null : (
+        <FavoriteButton
+          eventId={event.id}
+          title={event.title}
+          dateStart={event.dateStart}
+          className="absolute top-2 right-2"
+        />
+      )}
     </div>
   )
 }

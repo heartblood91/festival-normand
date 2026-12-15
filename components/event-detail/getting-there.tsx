@@ -6,9 +6,12 @@ import { ExternalLink, LoaderCircle, LocateFixed } from "lucide-react"
 import { BUTTON_QUIET, BUTTON_SECONDARY } from "@/lib/ui/classes"
 import { distanceKm } from "@/lib/geo/distance"
 import { errorKeyForCode, requestPositionWithRetry, type GeoErrorKey } from "@/lib/geo/position"
+import { reportGeolocation } from "@/lib/geo/report"
+import type { Place } from "@/lib/geo/place-search"
+import { PlaceSearch } from "@/components/geo/place-search"
 import { EventMapWrapper } from "@/components/event-detail/event-map-wrapper"
-import { hasMapboxToken } from "@/lib/map/token"
 import type { NeighbourEvent } from "@/lib/queries/events"
+import { formatCity } from "@/lib/text/title-case"
 
 type GettingThereProps = {
   venue: {
@@ -31,7 +34,13 @@ type GettingThereProps = {
 type LocateState =
   | { status: "idle" }
   | { status: "locating" }
-  | { status: "located"; position: { latitude: number; longitude: number }; distance: number }
+  | {
+      status: "located"
+      position: { latitude: number; longitude: number }
+      distance: number
+      /** Set when the visitor typed a town instead of sharing the device position. */
+      place?: string
+    }
   | { status: "error"; key: GeoErrorKey }
 
 /** Map, address, Itinéraire and "Me situer"; the position stays in memory, never stored. */
@@ -49,8 +58,7 @@ export const GettingThere = ({
   const [state, setState] = useState<LocateState>({ status: "idle" })
   const { latitude, longitude } = venue
   const located = latitude !== null && longitude !== null
-  // Without a Mapbox token the map is left out; the distance from "Me situer" still works.
-  const hasMap = located && hasMapboxToken()
+  const hasMap = located
 
   // The map rebuilds itself when labels change: a new object on each render would reset it.
   const labels = useMemo(
@@ -61,12 +69,13 @@ export const GettingThere = ({
   const locate = async () => {
     if (!located || state.status === "locating") return
     if (!("geolocation" in navigator)) {
+      void reportGeolocation({ source: "getting-there", outcome: "unsupported" })
       setState({ status: "error", key: "geoNotSupported" })
       return
     }
     setState({ status: "locating" })
     try {
-      const { coords } = await requestPositionWithRetry()
+      const { coords } = await requestPositionWithRetry("getting-there")
       const position = { latitude: coords.latitude, longitude: coords.longitude }
       setState({
         status: "located",
@@ -79,28 +88,49 @@ export const GettingThere = ({
     }
   }
 
+  // Fallback when the device cannot locate itself: distance from a town the visitor types.
+  const choosePlace = (place: Place) => {
+    if (!located) return
+    const position = { latitude: place.latitude, longitude: place.longitude }
+    setState({
+      status: "located",
+      position,
+      distance: distanceKm(position, { latitude, longitude }),
+      place: place.label,
+    })
+    locateRef.current?.focus()
+  }
+
   const hide = () => {
     setState({ status: "idle" })
     // The hide button disappears: keep the focus on the button that brings the position back.
     locateRef.current?.focus()
   }
 
+  const roundedDistance =
+    state.status !== "located"
+      ? 0
+      : state.distance < 10
+        ? Math.round(state.distance * 10) / 10
+        : Math.round(state.distance)
   const statusText =
     state.status === "idle"
       ? t("events.locateHint")
       : state.status === "locating"
         ? t("events.locating")
-        : state.status === "located"
-          ? state.distance < 1
-            ? t("events.distanceUnderOneKm")
-            : t("events.distanceFromYou", {
-                distance:
-                  state.distance < 10
-                    ? Math.round(state.distance * 10) / 10
-                    : Math.round(state.distance),
-              })
-          : ""
-  const errorText = state.status === "error" ? t(`filters.${state.key}`) : ""
+        : state.status !== "located"
+          ? ""
+          : state.place
+            ? state.distance < 1
+              ? t("events.distanceUnderOneKmFromPlace", { place: state.place })
+              : t("events.distanceFromPlace", { distance: roundedDistance, place: state.place })
+            : state.distance < 1
+              ? t("events.distanceUnderOneKm")
+              : t("events.distanceFromYou", { distance: roundedDistance })
+  const errorText =
+    state.status === "error"
+      ? `${t(`filters.${state.key}`)} ${t("filters.nearbyFallbackHint")}`
+      : ""
   const locating = state.status === "locating"
 
   return (
@@ -126,7 +156,7 @@ export const GettingThere = ({
             {venue.location}
           </span>
           <span className="text-ed-bone text-ev-meta block">
-            {venue.postalCode} {venue.city}
+            {venue.postalCode} {formatCity(venue.city)}
           </span>
         </address>
         <div className="mt-5 flex flex-wrap gap-3">
@@ -172,6 +202,13 @@ export const GettingThere = ({
             <p role="alert" className="text-ev-meta text-red-300 empty:hidden">
               {errorText}
             </p>
+            {state.status === "error" ? (
+              <PlaceSearch
+                onSelect={choosePlace}
+                label={t("filters.nearbyTown")}
+                className="mt-4"
+              />
+            ) : null}
           </>
         ) : null}
         {children}

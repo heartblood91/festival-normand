@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test"
 import { editorCredentials, loginAsEditor, MISSING_EDITOR } from "./helpers/admin"
 import { hasDatabase } from "./helpers/db"
 import { createEvent, deleteEvents } from "./helpers/event-fixture"
-import { NO_MAP, showMap, showMapButton } from "./helpers/map"
+import { EVENT_LINK } from "./helpers/event-links"
 
 // What a screen reader announces, beyond what axe checks: page language (RGAA 8.3),
 // landmarks and skip links (12.6, 12.7), definition lists (9.3) and link names (6.1).
@@ -66,16 +66,14 @@ test.describe("screen reader: landmarks and skip links", () => {
 })
 
 test.describe("screen reader: event page", () => {
-  // RGAA 8.7: Mapbox ships English control labels; they must follow the page language.
+  // RGAA 8.7: MapLibre ships English control labels; they must follow the page language.
   test("sections are named and the map controls speak French", async ({ page }) => {
     await page.goto("/fr/evenements")
-    const href = await page.locator('a[href*="/evenement/"]').first().getAttribute("href")
+    const href = await page.locator(EVENT_LINK).first().getAttribute("href")
     await page.goto(href!)
     await expect(page.getByRole("region", { name: "Informations pratiques" })).toBeVisible()
     const around = page.getByRole("region", { name: "Y aller" })
     await expect(around).toBeVisible()
-    test.skip((await showMapButton(around).count()) === 0, NO_MAP)
-    await showMap(around)
     // The map only loads as it nears the viewport.
     await around.scrollIntoViewIfNeeded()
     await expect(around.getByRole("button", { name: "Zoomer", exact: true })).toBeVisible({
@@ -208,7 +206,7 @@ const checkGallery = async (page: Page, event: { slug: string; total: number }) 
   await next.click()
   await expect(gallery.getByRole("status")).toHaveText(`Photo ${expected} of ${event.total}`)
   await expect(
-    gallery.getByRole("button", { name: `Photo ${expected} of ${event.total}` })
+    gallery.getByRole("button", { name: `Photo ${expected} of ${event.total}`, exact: true })
   ).toHaveAttribute("aria-current", "true")
   await expect(gallery.locator("text=/ sur /")).toHaveCount(0)
 }

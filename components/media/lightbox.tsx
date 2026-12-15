@@ -13,6 +13,8 @@ export type LightboxPhoto = {
   key: string
   url: string
   alt: string
+  /** "fr" when an English page shows the French description of the photo. */
+  lang?: string
   title?: string | null
   credit?: string | null
 }
@@ -104,6 +106,7 @@ export const Lightbox = ({ photos, index, onIndexChange }: LightboxProps) => {
                 key={photo.key}
                 src={photo.url}
                 alt={photo.alt}
+                lang={photo.lang}
                 fill
                 sizes="100vw"
                 className="motion-safe:animate-pel-fade-in object-contain"

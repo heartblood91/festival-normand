@@ -9,7 +9,13 @@ vi.mock("@/lib/prisma", () => ({
   prisma: prismaMock,
 }))
 
-import { getEvents, getEventBySlug, getNeighbourEvents } from "@/lib/queries/events"
+import {
+  getEvents,
+  getEventBySlug,
+  getNeighbourEvents,
+  getProgrammeCities,
+} from "@/lib/queries/events"
+import { programmeEditionWhere } from "@/lib/festival/programme-edition"
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -283,6 +289,28 @@ describe("getEvents", () => {
       expect(result.nearestDistanceKm).toBeLessThan(50)
     })
 
+    it("gives each event its whole-km distance only when sorting by distance", async () => {
+      const bayeux = {
+        ...caenEvent,
+        id: "evt-bayeux",
+        slug: "bayeux",
+        latitude: 49.2765,
+        longitude: -0.7046,
+      }
+      prismaMock.event.findMany.mockResolvedValue([bayeux, caenEvent])
+      prismaMock.event.count.mockResolvedValue(2)
+
+      const nearby = await getEvents({ lat: 49.18, lng: -0.37 }, "fr")
+      expect(nearby.events.map((e) => [e.slug, e.distanceKm])).toEqual([
+        [caenEvent.slug, 1],
+        ["bayeux", 27],
+      ])
+      expect(nearby.events[0]).not.toHaveProperty("distance")
+
+      const plain = await getEvents({}, "fr")
+      expect(plain.events.every((e) => e.distanceKm === null)).toBe(true)
+    })
+
     it("does not flag outsideRadius when user has not opted into geolocation", async () => {
       prismaMock.event.findMany.mockResolvedValue([caenEvent])
       prismaMock.event.count.mockResolvedValue(1)
@@ -423,8 +451,20 @@ describe("getEventBySlug", () => {
           select: { id: true, name: true, url: true, logo: true },
         },
       },
-      omit: { socialLinksCheckedAt: true },
+      omit: { socialLinksCheckedAt: true, descriptionFalcSourceHash: true },
     })
+  })
+
+  it("keeps the easy-to-read (FALC) version in French only", async () => {
+    prismaMock.event.findFirst.mockResolvedValue({
+      ...mockEventDetail,
+      descriptionFalc: "<p>Texte facile à lire.</p>",
+    })
+
+    expect((await getEventBySlug("illumination-abbaye", "fr"))?.descriptionFalc).toBe(
+      "<p>Texte facile à lire.</p>"
+    )
+    expect((await getEventBySlug("illumination-abbaye", "en"))?.descriptionFalc).toBeNull()
   })
 
   it("returns null for non-existent slug", async () => {
@@ -458,7 +498,7 @@ describe("getEventBySlug", () => {
           select: { id: true, name: true, url: true, logo: true },
         },
       },
-      omit: { socialLinksCheckedAt: true },
+      omit: { socialLinksCheckedAt: true, descriptionFalcSourceHash: true },
     })
   })
 })
@@ -580,5 +620,37 @@ describe("getNeighbourEvents", () => {
         }),
       })
     )
+  })
+})
+
+describe("getProgrammeCities", () => {
+  it("suggests each town of the browsed programme once, with its best spelling", async () => {
+    prismaMock.event.groupBy.mockResolvedValue([
+      { city: "BAYEUX", _count: { _all: 9 } },
+      { city: "Bayeux", _count: { _all: 5 } },
+      { city: "ALENCON", _count: { _all: 2 } },
+      { city: "Alençon", _count: { _all: 1 } },
+    ])
+
+    expect(await getProgrammeCities({ edition: "current" })).toEqual(["Alençon", "Bayeux"])
+  })
+
+  it("only reads published events of the edition and filters browsed, not the search", async () => {
+    prismaMock.event.groupBy.mockResolvedValue([])
+
+    await getProgrammeCities({
+      edition: "current",
+      department: "ORNE",
+      search: "Caen",
+      page: 3,
+      lat: 49.18,
+      lng: -0.37,
+    })
+
+    const { where } = prismaMock.event.groupBy.mock.calls.at(-1)![0]
+    expect(where).toMatchObject({ published: true, department: "ORNE" })
+    // Default edition (no saved row): 2027.
+    expect(where.AND).toEqual([programmeEditionWhere("current", 2027)])
+    expect(prismaMock.$queryRawUnsafe).not.toHaveBeenCalled()
   })
 })

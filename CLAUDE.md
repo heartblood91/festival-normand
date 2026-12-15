@@ -74,7 +74,7 @@ Public site (night palette, tokens in `app/globals.css`):
 
 - All admin server actions (`lib/actions/{events,news,partners,pages,edition,department-settings,
 ai-publish,translate,registration-links,text-correction,surveys,gallery,reviews,community,
-site-settings,quality,quality-agent,tourinsoft-changes}.ts`) call `requireRole("EDITOR")`
+site-settings,quality,quality-agent,tourinsoft-changes,falc}.ts`) call `requireRole("EDITOR")`
   first — `"use server"` exposes them as public HTTP endpoints, so the guard is
   the real authorization boundary (the proxy, `proxy.ts`, only protects page navigation).
   `lib/actions/users.ts` and `lib/actions/recovery.ts` require `ADMIN`, and their pages
@@ -131,6 +131,18 @@ site-settings,quality,quality-agent,tourinsoft-changes}.ts`) call `requireRole("
   `…SetByEditor` locks). The sync never overwrites it: a new upstream value becomes a PENDING
   `TourinsoftChange` the editor accepts or keeps. Any admin path that writes a tracked field
   must mark it (`planEditorSave` in the form action, `markEditorEdited` elsewhere).
+- Easy-to-read French versions (FALC, `Event.descriptionFalc`): `lib/actions/falc.ts` only proposes a
+  text (prompt and parsing in `lib/ai/falc.ts`, not a `"use server"` file); it is stored when the
+  editor saves the event, after `cleanFalcHtml` (`lib/events/falc.ts`: `p`, `ul`/`li`, `strong`
+  only) and rendered through `MarkdownContent`. The field is editor-owned: the Tourinsoft sync and
+  the batch jobs never generate or write it. The event page holds both texts and CSS shows one
+  (`data-reading="falc"` on `<html>`), because the page is static.
+- `app/api/geo-report` is public on purpose: visitors' browsers report whether locating them
+  worked (`lib/geo/report.ts`, sent by `requestPositionWithRetry`). It refuses cross-site
+  requests (`Sec-Fetch-Site`) and bodies over 1 KB, validates with zod, then rate-limits by
+  client address. It stores only a daily counter (`GeolocationReport`: source, outcome,
+  permission, browser and OS families) and never keeps the address, the user agent or a
+  position; failures are also logged with `console.warn`. Read in `/admin/stats`.
 - `app/api/upload` checks `getAuthenticatedUser()` and returns 401 for anonymous
   callers before touching storage.
 - `app/media/[key]` is public on purpose: it streams uploaded images from the private

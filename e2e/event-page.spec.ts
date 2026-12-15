@@ -2,6 +2,9 @@ import { test, expect, type Page } from "@playwright/test"
 import { hasDatabase } from "./helpers/db"
 import { pressUntilOn } from "./helpers/press"
 import { createEvent, deleteEvents } from "./helpers/event-fixture"
+import { mockPlaceSearch } from "./helpers/place-search"
+import { editorCredentials, loginAsEditor, MISSING_EDITOR } from "./helpers/admin"
+import { DEFAULT_EVENT_IMAGE } from "@/lib/events/default-image"
 
 const PHOTOS = [
   "/images/seed/chateau-falaise.jpg",
@@ -47,6 +50,58 @@ test.describe("Event page v2", () => {
       page.getByRole("region", { name: "Informations pratiques" }).locator("dt")
     ).toHaveText(["Quand", "Où", "Tarif", "Accessibilité"])
     await expect(essential(page, "Accessibilité")).toHaveText("Non renseignée")
+  })
+
+  test("a festival poster as cover yields to the real photos and stays out of the gallery", async ({
+    page,
+  }) => {
+    const title = `Affiche e2e ${Date.now()}`
+    const event = await create({ startInDays: 20, title, images: [DEFAULT_EVENT_IMAGE, ...PHOTOS] })
+    await page.goto(event.url)
+    const hero = page.locator("article figure").first().locator("img")
+    await expect(hero).toHaveAttribute("src", /chateau-falaise/)
+    await expect(page.getByTestId("event-illustration")).toHaveCount(0)
+    const gallery = page.getByRole("region", { name: "Galerie photos" })
+    await expect(gallery.getByRole("status")).toHaveText("Photo 2 sur 3")
+    await expect(gallery.locator("img[src*='4c704134']")).toHaveCount(0)
+
+    // The programme card makes the same choice.
+    await page.goto(`/fr/evenements?search=${encodeURIComponent(title)}`)
+    const card = page.locator(`a[href$="/evenement/${event.slug}"] img`)
+    await expect(card).toHaveAttribute("src", /chateau-falaise/)
+  })
+
+  test("the editor preview makes the same photo choice", async ({ page }) => {
+    test.skip(!editorCredentials(), MISSING_EDITOR)
+    const event = await create({ startInDays: 20, images: [DEFAULT_EVENT_IMAGE, ...PHOTOS] })
+    await loginAsEditor(page)
+    await page.goto(`/fr/admin/preview/event/${event.id}`)
+    await expect(page.locator("article figure img").first()).toHaveAttribute(
+      "src",
+      /chateau-falaise/
+    )
+    await expect(page.locator("article img[src*='4c704134']")).toHaveCount(0)
+  })
+
+  test("without a photo of its own, the poster shows whole, small and decorative", async ({
+    page,
+  }) => {
+    const event = await create({ startInDays: 20 })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(event.url)
+    await expect(page.locator("article figure")).toHaveCount(0)
+    const illustration = page.getByTestId("event-illustration")
+    const poster = illustration.locator("img")
+    await expect(poster).toHaveAttribute("alt", "")
+    await expect(poster).toHaveCSS("object-fit", "contain")
+    expect((await illustration.boundingBox())!.height).toBeLessThanOrEqual(120)
+    await expect(page.getByRole("region", { name: "Galerie photos" })).toHaveCount(0)
+
+    // A short screen (landscape phone, 200 % zoom) goes straight to the title and the dates.
+    await page.setViewportSize({ width: 683, height: 384 })
+    await expect(illustration).toBeHidden()
+    const title = page.getByRole("heading", { level: 1 })
+    expect((await title.boundingBox())!.y).toBeLessThan(384)
   })
 
   test("at 1366×768 a two-line title and the whole essentials line fit above the fold", async ({
@@ -138,7 +193,9 @@ test.describe("Event page v2", () => {
     const gallery = page.getByRole("region", { name: "Galerie photos" })
     // Photo 1 is the hero: the gallery starts on photo 2.
     await expect(gallery.getByRole("status")).toHaveText("Photo 2 sur 3")
-    const open = gallery.getByRole("button", { name: /^Agrandir : / })
+    // Untitled photos all fall back to the event name: the position tells them apart.
+    const open = gallery.getByRole("button", { name: /^Agrandir la photo \d sur 3 : / })
+    await expect(open).toHaveAccessibleName(/^Agrandir la photo 2 sur 3 : /)
     await open.focus()
     await page.keyboard.press("Enter")
 
@@ -175,7 +232,7 @@ test.describe("Event page v2", () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto(event.url)
     const gallery = page.getByRole("region", { name: "Galerie photos" })
-    const stage = gallery.getByRole("button", { name: /^Agrandir : / })
+    const stage = gallery.getByRole("button", { name: /^Agrandir la photo \d sur 3 : / })
     await expect(gallery.getByRole("status")).toHaveText("Photo 2 sur 3")
     await expect(async () => {
       await stage.dispatchEvent("pointerdown", { pointerType: "touch", clientX: 300, clientY: 200 })
@@ -203,8 +260,9 @@ test.describe("Event page v2", () => {
     await expect(status).toHaveText("Retiré de votre parcours.")
   })
 
-  test("explains a refused location", async ({ page }) => {
+  test("explains a refused location and offers a town instead", async ({ page }) => {
     const event = await create({ startInDays: 20 })
+    await mockPlaceSearch(page)
     // A stub, so the test does not depend on how the browser treats an ungranted permission.
     await page.addInitScript(() => {
       navigator.geolocation.getCurrentPosition = (_success, error) =>
@@ -215,9 +273,21 @@ test.describe("Event page v2", () => {
     const locate = section.getByRole("button", { name: "Me situer" })
     await locate.click()
     await expect(section.getByRole("alert")).toHaveText(
-      "Vous avez refusé la géolocalisation. Autorisez-la dans les paramètres de votre navigateur, puis réessayez."
+      "La localisation est refusée pour ce site. Vous pouvez l'autoriser dans les réglages du navigateur. Indiquez plutôt votre ville ou votre code postal ci-dessous."
     )
     await expect(locate).not.toHaveAttribute("aria-disabled", "true")
+
+    await section.getByLabel("Ville ou code postal").fill("Bayeux")
+    await section.getByRole("button", { name: "Chercher" }).click()
+    await section
+      .getByRole("list", { name: "Lieux trouvés" })
+      .getByRole("button", { name: /Bayeux/ })
+      .click()
+    // Caen to Bayeux: about 26 km as the crow flies.
+    await expect(section.getByRole("status")).toHaveText(
+      /^Le lieu est à 2\d km à vol d'oiseau de Bayeux\.$/
+    )
+    await expect(locate).toBeFocused()
   })
 
   test.describe("Me situer", () => {
@@ -279,7 +349,7 @@ test.describe("Event page without a working map", () => {
   test("a map that cannot start leaves the rest of the page usable", async ({ page }) => {
     const event = await createEvent({ startInDays: 20 })
     try {
-      // No WebGL: Mapbox throws while starting, as on old devices or without a token.
+      // No WebGL: MapLibre throws while starting, as on old devices.
       await page.addInitScript(() => {
         HTMLCanvasElement.prototype.getContext = () => null
       })

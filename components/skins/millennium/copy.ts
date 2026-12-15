@@ -10,19 +10,26 @@ const COPY = {
     title: "Millénaire de Guillaume le Conquérant",
     dates: "1027 – 2027",
     cta: "Les événements du millénaire",
+    discover: "Découvrir le millénaire",
   },
   en: {
     title: "Millennium of William the Conqueror",
     dates: "1027 – 2027",
     cta: "Millennium events",
+    discover: "Discover the millennium",
   },
 } as const
 
-export const millenniumCopy = (locale: Locale, texts: SkinTexts = EMPTY_SKIN_TEXTS) => {
+/** Without published events the default link text invites to discover the theme instead. */
+export const millenniumCopy = (
+  locale: Locale,
+  texts: SkinTexts = EMPTY_SKIN_TEXTS,
+  hasEvents = true
+) => {
   const copy = COPY[locale] ?? COPY.fr
   return {
     title: texts.title ?? copy.title,
     dates: texts.dates ?? copy.dates,
-    cta: texts.cta ?? copy.cta,
+    cta: texts.cta ?? (hasEvents ? copy.cta : copy.discover),
   }
 }

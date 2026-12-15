@@ -26,6 +26,7 @@ const millennium = {
   themeSlug: "millenaire",
   logo: null,
   texts: NO_TEXTS,
+  hasEvents: true,
 }
 
 describe("SkinSlot", () => {
@@ -43,6 +44,26 @@ describe("SkinSlot", () => {
     expect(html).toContain("Millennium events")
     expect(html).toContain('alt=""')
     expect(html).toContain('src="/themes/millennium-emblem.svg"')
+  })
+
+  // Audit C05: the ribbon must not promise events that the theme page does not list yet.
+  it("invites to discover the theme while it has no published event", () => {
+    const empty = { ...millennium, hasEvents: false }
+    const fr = renderToStaticMarkup(<SkinSlot skin={empty} slot="beforeHeader" locale="fr" />)
+    const en = renderToStaticMarkup(<SkinSlot skin={empty} slot="beforeHeader" locale="en" />)
+    expect(fr).toContain("Découvrir le millénaire")
+    expect(fr).not.toContain("Les événements du millénaire")
+    expect(en).toContain("Discover the millennium")
+  })
+
+  it("keeps the editor's link text even without events", () => {
+    const skin = {
+      ...millennium,
+      hasEvents: false,
+      texts: { ...NO_TEXTS, ribbonCtaFr: "Le programme du millénaire" },
+    }
+    const html = renderToStaticMarkup(<SkinSlot skin={skin} slot="beforeHeader" locale="fr" />)
+    expect(html).toContain("Le programme du millénaire")
   })
 
   it("shows the logo chosen in the theme form instead of the example", () => {

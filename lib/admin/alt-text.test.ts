@@ -55,6 +55,18 @@ describe("altContext", () => {
     )
     expect(altContext({})).toBe("")
   })
+
+  it("adds the opening of the presentation as plain text, cut on a word", () => {
+    const description = `<p>Construit au <strong>XIIe siècle</strong> : le prieuré &amp; son cloître.</p><p>${"pierre ".repeat(80)}</p>`
+    const context = altContext({ title: "Nuit au prieuré", description })
+    const presentation = context.split("\n")[1]
+    expect(presentation).toMatch(
+      /^Présentation : Construit au XIIe siècle : le prieuré & son cloître\. pierre/
+    )
+    expect(presentation.endsWith("pierre…")).toBe(true)
+    expect(presentation.length).toBeLessThanOrEqual("Présentation : ".length + 401)
+    expect(altContext({ title: "Nuit", description: "  " })).toBe("Événement : Nuit")
+  })
 })
 
 describe("resolveImageUrl", () => {

@@ -3,6 +3,7 @@ import { Link } from "@/lib/i18n/routing"
 import { cn } from "@/lib/utils"
 import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "@/lib/ui/classes"
 import { groupTravelBook, stopDay } from "@/lib/travel-book/favorites"
+import { planTravelBook } from "@/lib/travel-book/itinerary"
 import { TravelBookList } from "@/components/travel-book/travel-book-list"
 import { TravelBookMap } from "@/components/travel-book/travel-book-map"
 import { ImportTravelBook, PrintButton } from "@/components/travel-book/travel-book-actions"
@@ -40,7 +41,9 @@ export const SharedTravelBook = async ({ events, missing, invalid }: SharedTrave
   }
 
   const groups = groupTravelBook(events, "date", locale)
-  const ordered = groups.flatMap((group) => group.events)
+  // A share link carries the stops only: each visitor sets their own start point.
+  const plan = planTravelBook(groups, null)
+  const ordered = plan.flatMap((day) => day.stops.map((stop) => stop.event))
   const days = groups.filter((group) => group.label !== null).length
 
   return (
@@ -62,10 +65,10 @@ export const SharedTravelBook = async ({ events, missing, invalid }: SharedTrave
       ) : null}
       <div className="mt-8 lg:grid lg:grid-cols-12 lg:gap-x-12">
         <div className="lg:col-span-5">
-          <TravelBookList groups={groups} />
+          <TravelBookList days={plan} startName={null} />
         </div>
         <div className="mt-10 lg:sticky lg:top-[calc(var(--header-offset)+1.5rem)] lg:col-span-7 lg:mt-0 lg:self-start">
-          <TravelBookMap stops={ordered} />
+          <TravelBookMap days={plan} start={null} startName={null} />
         </div>
       </div>
     </div>

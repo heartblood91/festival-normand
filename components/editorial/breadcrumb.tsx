@@ -4,7 +4,8 @@ import { ChevronRight } from "lucide-react"
 import { Link } from "@/lib/i18n/routing"
 import { cn } from "@/lib/utils"
 
-type BreadcrumbItem = { href?: string; label: string }
+/** `lang` marks a label shown in another language than the page (untranslated title). */
+type BreadcrumbItem = { href?: string; label: string; lang?: string }
 
 type BreadcrumbProps = {
   /** Trail after « Accueil »; the last item is the current page. */
@@ -36,7 +37,11 @@ const Breadcrumb = ({ items, className }: BreadcrumbProps) => {
               ) : null}
               {current ? (
                 <li className="min-w-0">
-                  <span aria-current="page" className="text-ed-bone block truncate">
+                  <span
+                    aria-current="page"
+                    lang={item.lang}
+                    className="text-ed-bone block truncate"
+                  >
                     {item.label}
                   </span>
                 </li>

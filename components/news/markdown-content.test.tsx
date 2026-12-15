@@ -5,6 +5,7 @@ import { MarkdownContent } from "@/components/news/markdown-content"
 import fr from "@/lib/i18n/messages/fr.json"
 import en from "@/lib/i18n/messages/en.json"
 import { htmlToMarkdown } from "@/lib/utils/markdown"
+import { headingIdsByLine, markdownHeadings } from "@/lib/utils/markdown-headings"
 
 const render = (content: string, locale: "fr" | "en" = "fr") =>
   renderToStaticMarkup(
@@ -121,5 +122,30 @@ describe("MarkdownContent sanitizing", () => {
   it("drops inline styles", () => {
     const html = render('<div style="position:fixed;inset:0">Plein écran</div>')
     expect(html).not.toContain("position")
+  })
+})
+
+describe("MarkdownContent heading anchors", () => {
+  const renderAnchored = (content: string) =>
+    renderToStaticMarkup(
+      <NextIntlClientProvider locale="fr" messages={fr}>
+        <MarkdownContent
+          content={content}
+          headingIds={headingIdsByLine(markdownHeadings(content))}
+        />
+      </NextIntlClientProvider>
+    )
+
+  it("gives h2 and h3 the ids of the page's table of contents", () => {
+    const html = renderAnchored(
+      "Intro avec <u>du HTML</u>.\n\n# Éditeur\n\nTexte.\n\n<p>Bloc brut</p>\n\n### **Calvados**\n\n## Éditeur"
+    )
+    expect(html).toContain('<h2 id="editeur"')
+    expect(html).toContain('<h3 id="calvados"')
+    expect(html).toContain('<h2 id="editeur-2"')
+  })
+
+  it("renders headings without ids when no table of contents is given", () => {
+    expect(render("## Éditeur")).not.toContain("id=")
   })
 })

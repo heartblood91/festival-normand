@@ -23,7 +23,7 @@ const Section = ({ id, title, lede, action, className, children }: SectionProps)
             {title}
           </h2>
           {lede ? (
-            <p className="text-ed-bone text-ev-body mt-3 max-w-[65ch] text-pretty">{lede}</p>
+            <p className="text-ed-bone text-ev-body mt-3 max-w-4xl text-pretty">{lede}</p>
           ) : null}
         </div>
         {action ? <div className="mt-4 shrink-0 md:mt-0">{action}</div> : null}

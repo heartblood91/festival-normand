@@ -23,6 +23,21 @@ describe("eventSchema", () => {
     expect(result.success).toBe(true)
   })
 
+  it("trims spaces around the titles, non-breaking ones included", () => {
+    const result = eventSchema.safeParse({
+      ...validData,
+      titleFr: "  Festival de Lumières\u00a0",
+      titleEn: "\tLights Festival ",
+    })
+    expect(result.success && result.data.titleFr).toBe("Festival de Lumières")
+    expect(result.success && result.data.titleEn).toBe("Lights Festival")
+  })
+
+  it("rejects a title that is only spaces around two letters", () => {
+    const result = eventSchema.safeParse({ ...validData, titleFr: "  ab  " })
+    expect(result.success).toBe(false)
+  })
+
   it("rejects title shorter than 3 characters", () => {
     const result = eventSchema.safeParse({ ...validData, titleFr: "ab" })
     expect(result.success).toBe(false)

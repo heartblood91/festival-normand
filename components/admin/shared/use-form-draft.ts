@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import {
+  browserDraftStorage,
   clearDraft,
   hasChanges,
   leavesForm,
@@ -69,14 +70,14 @@ export const useFormDraft = ({
     clearTimeout(timer.current)
     timer.current = setTimeout(() => {
       if (saved.current) return
-      if (isDirty) writeDraft(localStorage, storageKey, current, Date.now())
-      else if (!pendingDraft.current) clearDraft(localStorage, storageKey)
+      if (isDirty) writeDraft(browserDraftStorage, storageKey, current, Date.now())
+      else if (!pendingDraft.current) clearDraft(browserDraftStorage, storageKey)
     }, AUTOSAVE_DELAY_MS)
   }, [snapshot, storageKey])
 
   useEffect(() => {
     initial.current = snapshot()
-    const stored = readDraft(localStorage, storageKey, Date.now())
+    const stored = readDraft(browserDraftStorage, storageKey, Date.now())
     if (stored && hasChanges(initial.current, stored.values)) {
       pendingDraft.current = true
       setDraft(stored)
@@ -122,7 +123,7 @@ export const useFormDraft = ({
       }
       if (!leavesForm(target, window.location.href)) return
       if (window.confirm(LEAVE_MESSAGE)) {
-        clearDraft(localStorage, storageKey)
+        clearDraft(browserDraftStorage, storageKey)
         return
       }
       event.preventDefault()
@@ -155,7 +156,7 @@ export const useFormDraft = ({
 
   const discardDraft = useCallback(() => {
     pendingDraft.current = false
-    clearDraft(localStorage, storageKey)
+    clearDraft(browserDraftStorage, storageKey)
     setDraft(null)
   }, [storageKey])
 
@@ -163,7 +164,7 @@ export const useFormDraft = ({
   const markSaved = useCallback(() => {
     saved.current = true
     clearTimeout(timer.current)
-    clearDraft(localStorage, storageKey)
+    clearDraft(browserDraftStorage, storageKey)
     setDirty(false)
   }, [storageKey])
 

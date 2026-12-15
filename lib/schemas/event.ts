@@ -5,13 +5,16 @@ import { isFundraisingImageUrl, isFundraisingUrl } from "@/lib/fundraising/fonda
 import { normalizePassPatrimoineUrl } from "@/lib/pass-patrimoine/url"
 import { PRICING_TYPES } from "@/lib/events/pricing"
 
+export const FALC_MAX_LENGTH = 20_000
+
 export const eventSchema = z
   .object({
     titleFr: z
       .string()
+      .trim()
       .min(3, "Le titre doit contenir au moins 3 caractères")
       .max(200, "Le titre ne peut pas dépasser 200 caractères"),
-    titleEn: z.string().optional().or(z.literal("")),
+    titleEn: z.string().trim().optional().or(z.literal("")),
     slug: z
       .string()
       .min(3, "Le slug doit contenir au moins 3 caractères")
@@ -22,6 +25,12 @@ export const eventSchema = z
       ),
     descriptionFr: z.string().min(10, "La description doit contenir au moins 10 caractères"),
     descriptionEn: z.string().optional().or(z.literal("")),
+    // Absent when the form has no FALC field: the stored version is kept.
+    descriptionFalc: z
+      .string()
+      .max(FALC_MAX_LENGTH, "La version facile à lire est trop longue")
+      .optional(),
+    descriptionFalcUpToDate: z.boolean().default(false),
     location: z.string().min(2, "Le lieu doit contenir au moins 2 caractères"),
     city: z.string().min(2, "La ville doit contenir au moins 2 caractères"),
     postalCode: z

@@ -3,9 +3,7 @@ import { Link } from "@/lib/i18n/routing"
 import type { Locale } from "@/lib/i18n/config"
 import { DEPARTMENTS, departmentName } from "@/lib/festival/departments"
 import { Section } from "@/components/editorial/section"
-import { NormandyMap } from "@/components/editorial/normandy-map"
 import { HomeMap } from "@/components/home/editorial/home-map"
-import { hasMapboxToken } from "@/lib/map/token"
 
 type NormandySectionProps = {
   byDepartment: Record<string, number>
@@ -32,16 +30,7 @@ const NormandySection = async ({ byDepartment }: NormandySectionProps) => {
       lede={t("editorial.mapSection.text")}
     >
       <div className="grid items-start gap-10 lg:grid-cols-[1fr_22rem]">
-        {/* The drawn outline stays as a fallback when no Mapbox token is configured. */}
-        {hasMapboxToken() ? (
-          <HomeMap />
-        ) : (
-          <NormandyMap
-            departments={departments}
-            label={t("editorial.mapSection.mapLabel")}
-            className="h-auto w-full"
-          />
-        )}
+        <HomeMap />
         <div>
           {withEvents.length > 0 ? (
             <ul className="divide-primary/15 border-primary/15 divide-y border-y">

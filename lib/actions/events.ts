@@ -22,6 +22,7 @@ import {
   TRACKED_SELECT,
 } from "@/lib/tourinsoft/changes"
 import { eventSchema, type EventFormData } from "@/lib/schemas/event"
+import { planFalcSave } from "@/lib/events/falc"
 import { searchEventIds } from "@/lib/search"
 import type { AdminEventListItem } from "@/lib/types/admin"
 import {
@@ -144,6 +145,7 @@ export const createEvent = async (formData: FormData): Promise<EventActionResult
         slug: data.slug,
         descriptionFr: data.descriptionFr,
         descriptionEn: data.descriptionEn || null,
+        ...falcData(data, null),
         location: data.location,
         city: data.city,
         postalCode: data.postalCode,
@@ -246,7 +248,13 @@ export const updateEvent = async (id: string, formData: FormData): Promise<Event
     // Check if publishing state changed
     const current = await prisma.event.findUnique({
       where: { id },
-      select: { published: true, coverImage: true, ...TRACKED_SELECT },
+      select: {
+        published: true,
+        coverImage: true,
+        descriptionFalc: true,
+        descriptionFalcSourceHash: true,
+        ...TRACKED_SELECT,
+      },
     })
     const isPublishing = !current?.published && data.published
     const isUnpublishing = current?.published && !data.published
@@ -297,6 +305,7 @@ export const updateEvent = async (id: string, formData: FormData): Promise<Event
         slug: data.slug,
         descriptionFr: data.descriptionFr,
         descriptionEn: data.descriptionEn || null,
+        ...falcData(data, current),
         location: data.location,
         city: data.city,
         postalCode: data.postalCode,
@@ -362,6 +371,14 @@ export const updateEvent = async (id: string, formData: FormData): Promise<Event
     }
   }
 }
+
+const falcData = (data: EventFormData, current: Parameters<typeof planFalcSave>[0]["current"]) =>
+  planFalcSave({
+    submitted: data.descriptionFalc,
+    upToDate: data.descriptionFalcUpToDate,
+    descriptionFr: data.descriptionFr,
+    current,
+  })
 
 // The form marks a text the AI wrote and the editor left as is.
 const altByAi = (formData: FormData, data: EventFormData) =>
@@ -505,6 +522,12 @@ const extractFormData = (formData: FormData) => ({
   slug: (formData.get("slug") as string) ?? "",
   descriptionFr: (formData.get("descriptionFr") as string) ?? "",
   descriptionEn: (formData.get("descriptionEn") as string) ?? "",
+  ...(formData.has("descriptionFalc")
+    ? {
+        descriptionFalc: String(formData.get("descriptionFalc")),
+        descriptionFalcUpToDate: formData.get("descriptionFalcUpToDate") === "true",
+      }
+    : {}),
   location: (formData.get("location") as string) ?? "",
   city: (formData.get("city") as string) ?? "",
   postalCode: (formData.get("postalCode") as string) ?? "",

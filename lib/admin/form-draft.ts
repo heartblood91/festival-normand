@@ -1,6 +1,16 @@
 /** Minimal Storage surface, so tests can pass an in-memory store. */
 export type DraftStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">
 
+/**
+ * The browser's localStorage, looked up on each call: reading `window.localStorage` itself
+ * throws a SecurityError when site data is blocked, and the helpers below catch it.
+ */
+export const browserDraftStorage: DraftStorage = {
+  getItem: (key) => window.localStorage.getItem(key),
+  setItem: (key, value) => window.localStorage.setItem(key, value),
+  removeItem: (key) => window.localStorage.removeItem(key),
+}
+
 export type FormDraft = { savedAt: number; values: Record<string, string> }
 
 export const DRAFT_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
