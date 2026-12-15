@@ -1,6 +1,6 @@
 "use client"
 
-import type { ReactNode } from "react"
+import { useMemo, type ReactNode } from "react"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import rehypeRaw from "rehype-raw"
@@ -208,21 +208,61 @@ const readingComponents: Components = {
   ),
 }
 
+// Long pages: h2 and h3 get the anchor their "On this page" link points to.
+const anchoredComponents = (headingIds: Readonly<Record<number, string>>): Components => {
+  const idOf = (node: { position?: { start: { line: number } } } | undefined) =>
+    node?.position ? headingIds[node.position.start.line] : undefined
+  return {
+    ...components,
+    h1: ({ children, node }) => (
+      <h2 id={idOf(node)} className={cn(HEADING_2, "mt-12 mb-4")}>
+        {children}
+      </h2>
+    ),
+    h2: ({ children, node }) => (
+      <h2 id={idOf(node)} className={cn(HEADING_2, "mt-12 mb-4")}>
+        {children}
+      </h2>
+    ),
+    h3: ({ children, node }) => (
+      <h3 id={idOf(node)} className={cn(HEADING_3, "mt-8 mb-3")}>
+        {children}
+      </h3>
+    ),
+  }
+}
+
 type MarkdownContentProps = {
   content: string
   /** "fr" when an English page shows the French text because no translation exists. */
   lang?: string
   /** "reading" is the event page body, whose headings sit under a section h2. */
   variant?: "default" | "reading"
+  /** Anchor ids by source line, from `markdownHeadings` (default variant only). */
+  headingIds?: Readonly<Record<number, string>>
 }
 
-const MarkdownContent = ({ content, lang, variant = "default" }: MarkdownContentProps) => {
+const MarkdownContent = ({
+  content,
+  lang,
+  variant = "default",
+  headingIds,
+}: MarkdownContentProps) => {
+  const rendered = useMemo(
+    () =>
+      variant === "reading"
+        ? readingComponents
+        : headingIds
+          ? anchoredComponents(headingIds)
+          : components,
+    [variant, headingIds]
+  )
   return (
     <div lang={lang} className="max-w-none break-words">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema]]}
-        components={variant === "reading" ? readingComponents : components}
+        components={rendered}
       >
         {content}
       </ReactMarkdown>

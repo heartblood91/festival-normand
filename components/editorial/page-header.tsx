@@ -34,7 +34,7 @@ const PageHeader = ({
     </h1>
     {meta ? <p className="text-ed-bone text-ev-meta mt-3">{meta}</p> : null}
     {lede ? (
-      <div className="text-ed-bone text-ev-body mt-4 max-w-[65ch] text-pretty md:text-lg/[1.7]">
+      <div className="text-ed-bone text-ev-body mt-4 max-w-4xl text-pretty md:text-lg/[1.7]">
         {lede}
       </div>
     ) : null}

@@ -50,11 +50,18 @@ const InscriptionPage = async ({ params }: InscriptionPageProps) => {
     notFound()
   }
 
+  const t = await getTranslations({ locale, namespace: "registration" })
+
   return (
     <ClassicPage
       title={page.title}
       content={page.content}
       frFallbacks={page.frFallbacks}
+      hideRegister
+      leadHeadings={[
+        { id: "registration-steps-heading", text: t("stepsTitle"), level: 2 },
+        { id: "registration-links-heading", text: t("byDepartmentTitle"), level: 2 },
+      ]}
       lead={
         <>
           <RegistrationSteps />

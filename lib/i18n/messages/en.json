@@ -706,6 +706,9 @@
     "bannerCta": "Discover the Pass",
     "bannerClose": "Hide the Pass Patrimoine banner"
   },
+  "pageAside": {
+    "onThisPage": "On this page"
+  },
   "pagination": {
     "label": "Result pages",
     "previous": "Previous page",

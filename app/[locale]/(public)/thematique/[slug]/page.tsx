@@ -110,7 +110,7 @@ const ThemePage = async (props: ThemePageProps) => {
       >
         {theme.description && isHtmlDescription(theme.description) ? (
           // Same rendering as rich-text event descriptions, pages and news.
-          <div className="max-w-[65ch]">
+          <div className="max-w-[70ch]">
             <MarkdownContent
               content={htmlToMarkdown(theme.description)}
               lang={fallbackLang(theme, "description")}
@@ -143,7 +143,7 @@ const ThemePage = async (props: ThemePageProps) => {
       ) : (
         // No event of the edition yet: say so, say when, and lead to the programme.
         <div className={cn(CONTAINER, "pb-16")}>
-          <p className="text-ed-bone text-ev-body max-w-[65ch]">
+          <p className="text-ed-bone text-ev-body max-w-4xl">
             {getEditionMode(edition) === "upcoming"
               ? t("themePage.emptyUpcoming", { dates: editionDateRange(edition, locale) })
               : t("themePage.empty")}

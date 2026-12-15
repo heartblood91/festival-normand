@@ -706,6 +706,9 @@
     "bannerCta": "Découvrir le Pass",
     "bannerClose": "Masquer le bandeau du Pass Patrimoine"
   },
+  "pageAside": {
+    "onThisPage": "Sur cette page"
+  },
   "pagination": {
     "label": "Pages de résultats",
     "previous": "Page précédente",
