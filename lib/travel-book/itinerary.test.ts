@@ -1,10 +1,9 @@
 import { describe, it, expect } from "vitest"
 import {
-  estimateTravel,
+  legBetween,
   orderDayStops,
   planTravelBook,
   startMinutes,
-  sumEstimates,
 } from "@/lib/travel-book/itinerary"
 import { groupTravelBook } from "@/lib/travel-book/favorites"
 
@@ -114,45 +113,43 @@ describe("orderDayStops", () => {
   })
 })
 
-describe("estimateTravel", () => {
-  it("drives the straight line × 1.3 at 50 km/h, in 5-minute steps and whole km", () => {
-    // 26.3 km as the crow flies.
-    expect(estimateTravel(PLACES.bayeux, PLACES.caen)).toEqual({
-      km: 34,
-      minutes: 40,
+describe("legBetween", () => {
+  const timed = (place: Place, timeStart: string, timeEnd: string | null = null) => ({
+    ...stop(place, timeStart, place),
+    timeEnd,
+  })
+
+  it("says nothing when even a fast drive fits, or when a time is missing", () => {
+    // Caen to Falaise: 34 km as the crow flies, 26 min at 80 km/h.
+    expect(legBetween(timed("caen", "20:00"), timed("falaise", "21:00"))).toBeNull()
+    expect(legBetween(timed("caen", "20:00", "20:30"), timed("falaise", "21:00"))).toBeNull()
+    expect(legBetween(stop("caen", null, "caen"), timed("falaise", "20:05"))).toBeNull()
+    expect(legBetween(stop("caen", "20:00", null), timed("falaise", "20:05"))).toBeNull()
+  })
+
+  it("flags a gap too short from the end of the previous stop", () => {
+    expect(legBetween(timed("caen", "19:30", "20:45"), timed("falaise", "21:00"))).toEqual({
       samePlace: false,
-    })
-    expect(estimateTravel(PLACES.bayeux, PLACES.pirou)).toEqual({
-      km: 83,
-      minutes: 100,
-      samePlace: false,
+      tight: { km: 34, fromTime: "20:45", fromEnds: true, toTime: "21:00" },
     })
   })
 
-  it("never shows less than 5 minutes and 1 km for a short drive", () => {
-    const nearby = { latitude: PLACES.caen.latitude + 0.005, longitude: PLACES.caen.longitude }
-    expect(estimateTravel(PLACES.caen, nearby)).toEqual({ km: 1, minutes: 5, samePlace: false })
+  it("counts from the start when the previous stop has no end, ends later or past midnight", () => {
+    const tight = { km: 34, fromTime: "20:50", fromEnds: false, toTime: "21:00" }
+    expect(legBetween(timed("caen", "20:50"), timed("falaise", "21:00"))?.tight).toEqual(tight)
+    expect(legBetween(timed("caen", "20:50", "23:00"), timed("falaise", "21:00"))?.tight).toEqual(
+      tight
+    )
+    expect(legBetween(timed("caen", "20:50", "01:00"), timed("falaise", "21:00"))?.tight).toEqual(
+      tight
+    )
   })
 
-  it("recognises two stops at the same venue", () => {
-    expect(estimateTravel(PLACES.bayeux, PLACES.bessin)).toEqual({
-      km: 0,
-      minutes: 0,
+  it("recognises two stops at the same venue, whatever their times", () => {
+    expect(legBetween(timed("bayeux", "20:00"), timed("bessin", "20:00"))).toEqual({
       samePlace: true,
+      tight: null,
     })
-  })
-})
-
-describe("sumEstimates", () => {
-  it("adds the legs as displayed", () => {
-    expect(
-      sumEstimates([
-        { km: 34, minutes: 40, samePlace: false },
-        { km: 0, minutes: 0, samePlace: true },
-        { km: 45, minutes: 55, samePlace: false },
-      ])
-    ).toEqual({ km: 79, minutes: 95, samePlace: false })
-    expect(sumEstimates([])).toBeNull()
   })
 })
 
@@ -170,21 +167,36 @@ describe("planTravelBook", () => {
     event("undated", null, null, null),
   ]
 
-  it("numbers each day from 1 and estimates the legs from the start point", () => {
+  it("numbers each day from 1 and starts the day routes at the start point", () => {
     const plan = planTravelBook(groupTravelBook(events, "date", "fr"), PLACES.bayeux)
     expect(
       plan.map((day) => day.stops.map(({ event: item, number }) => `${number}:${item.id}`))
     ).toEqual([["1:caen", "2:falaise"], ["1:pirou", "2:bessin"], ["1:undated"]])
     const [friday, saturday, undated] = plan
-    expect(friday.stops.map((item) => item.leg?.minutes)).toEqual([40, 55])
-    expect(friday.total).toEqual({ km: 79, minutes: 95, samePlace: false })
-    expect(saturday.stops[1].leg).toEqual({ km: 83, minutes: 100, samePlace: false })
+    // One hour is enough for Caen to Falaise; four hours for Pirou to Bayeux.
+    expect(friday.stops.map((item) => item.leg)).toEqual([null, null])
+    expect(saturday.stops.map((item) => item.leg)).toEqual([null, null])
     expect(friday.route?.href).toContain("origin=49.2782%2C-0.7023")
-    expect(undated).toMatchObject({ label: null, total: null, route: null })
+    expect(undated).toMatchObject({ label: null, route: null })
     expect(undated.stops[0].leg).toBeNull()
   })
 
-  it("has no first leg without a start point, and no leg after a stop without a position", () => {
+  it("warns between two far stops starting together", () => {
+    const plan = planTravelBook(
+      groupTravelBook(
+        [
+          event("bec", "2027-05-22", "14:00", "bec"),
+          event("pirou", "2027-05-22", "14:00", "pirou"),
+        ],
+        "date",
+        "fr"
+      ),
+      null
+    )
+    expect(plan[0].stops[1].leg?.tight).toMatchObject({ fromTime: "14:00", toTime: "14:00" })
+  })
+
+  it("has no first leg, and no leg after a stop without a position", () => {
     const plan = planTravelBook(
       groupTravelBook(
         [

@@ -1,19 +1,19 @@
 "use client"
 
 import { useLocale, useTranslations } from "next-intl"
-import { ExternalLink, X } from "lucide-react"
+import { AlertTriangle, ExternalLink, X } from "lucide-react"
 import { Link } from "@/lib/i18n/routing"
 import { cn } from "@/lib/utils"
 import { BUTTON_QUIET, FIELD, ICON_BUTTON } from "@/lib/ui/classes"
 import { formatEventDate, formatEventDateRange, formatTime } from "@/lib/utils/format-date"
 import { dayLabel } from "@/lib/travel-book/favorites"
-import type { DayPlan, TravelEstimate } from "@/lib/travel-book/itinerary"
+import type { DayPlan, Leg } from "@/lib/travel-book/itinerary"
 import type { TravelBookEvent } from "@/lib/queries/travel-book"
 import { fallbackLang } from "@/lib/i18n/db"
 
 type TravelBookListProps = {
   days: DayPlan<TravelBookEvent>[]
-  /** Name of the start point the first legs come from; null without one. */
+  /** Name of the start point the day routes leave from; null without one. */
   startName: string | null
   /** Only the visitor's own parcours can remove stops. */
   onRemove?: (event: TravelBookEvent) => void
@@ -21,8 +21,6 @@ type TravelBookListProps = {
   dayOf?: (event: TravelBookEvent) => string | null
   onMoveToDay?: (event: TravelBookEvent, day: string) => void
 }
-
-type Translate = ReturnType<typeof useTranslations<"travelBook">>
 
 /** "14:30 – 17:00", prefixed with the dates when the event spans several days. */
 const stopTiming = (event: TravelBookEvent, locale: string) => {
@@ -34,54 +32,33 @@ const stopTiming = (event: TravelBookEvent, locale: string) => {
   return [days, hours].filter(Boolean).join(" · ")
 }
 
-/** "25 min", "1 h 05", "2 h". */
-const shortDuration = (t: Translate, minutes: number) => {
-  const hours = Math.floor(minutes / 60)
-  const rest = minutes % 60
-  if (hours === 0) return t("durationMinutes", { minutes })
-  if (rest === 0) return t("durationHoursOnly", { hours })
-  return t("durationHours", { hours, minutes: String(rest).padStart(2, "0") })
-}
-
-/** "1 heure 5 minutes", for screen readers. */
-const longDuration = (t: Translate, minutes: number) => {
-  const hours = Math.floor(minutes / 60)
-  const rest = minutes % 60
-  return [
-    hours > 0 ? t("durationLongHours", { count: hours }) : "",
-    rest > 0 || hours === 0 ? t("durationLongMinutes", { count: rest }) : "",
-  ]
-    .filter(Boolean)
-    .join(" ")
-}
-
-const Leg = ({
-  leg,
-  from,
-  fromStart,
-}: {
-  leg: TravelEstimate
-  from: string
-  fromStart: boolean
-}) => {
+const LegNote = ({ leg, previous }: { leg: Leg; previous: number }) => {
   const t = useTranslations("travelBook")
-  const visible = leg.samePlace
-    ? t("legSamePlace")
-    : t("legShort", { duration: shortDuration(t, leg.minutes), km: leg.km })
+  if (leg.samePlace) {
+    return (
+      <p className="text-ed-mute text-ev-meta mb-3 flex items-center gap-2 font-sans">
+        <span aria-hidden="true" className="flex w-8 shrink-0 justify-center">
+          <span className="bg-primary/40 h-4 w-px" />
+        </span>
+        <span aria-hidden="true">{t("legSamePlace")}</span>
+        <span className="sr-only">
+          {t("legSamePlaceSr", { from: t("legFromStop", { n: previous }) })}
+        </span>
+      </p>
+    )
+  }
+  const { km, fromTime, fromEnds, toTime } = leg.tight
+  const message =
+    fromTime === toTime
+      ? t("legTightSame", { n: previous, time: toTime, km })
+      : t(fromEnds ? "legTightEnd" : "legTightStart", { n: previous, fromTime, toTime, km })
   return (
-    <p className="text-ed-mute text-ev-meta mb-3 flex items-center gap-2 font-sans">
-      <span aria-hidden="true" className="flex w-8 shrink-0 justify-center">
-        <span className="bg-primary/40 h-4 w-px" />
-      </span>
-      <span aria-hidden="true">
-        {visible}
-        {fromStart ? ` ${t("legFromStart", { place: from })}` : null}
-      </span>
-      <span className="sr-only">
-        {leg.samePlace
-          ? t("legSamePlaceSr", { from })
-          : t("legSr", { duration: longDuration(t, leg.minutes), from, km: leg.km })}
-      </span>
+    <p
+      data-testid="leg-tight"
+      className="text-ev-meta mb-3 flex items-start gap-2 border-l-2 border-amber-400/70 bg-amber-950/30 py-2 pr-3 pl-2 font-sans text-amber-100"
+    >
+      <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-300" aria-hidden="true" />
+      <span>{message}</span>
     </p>
   )
 }
@@ -95,13 +72,11 @@ export const TravelBookList = ({
 }: TravelBookListProps) => {
   const t = useTranslations("travelBook")
   const locale = useLocale()
-  const estimated = days.some((day) => day.total !== null)
+  const routed = days.some((day) => day.route !== null)
 
   return (
     <div>
-      {estimated ? (
-        <p className="text-ed-mute text-ev-meta mb-6 max-w-[65ch]">{t("estimateNote")}</p>
-      ) : null}
+      {routed ? <p className="text-ed-mute text-ev-meta mb-6">{t("routeNote")}</p> : null}
       {days.map((day, index) => {
         const label = day.label ?? t("unknownDate")
         return (
@@ -118,20 +93,6 @@ export const TravelBookList = ({
             </h2>
             <p className="text-ed-bone text-ev-meta mt-1">
               {t("count", { count: day.stops.length })}
-              {day.total ? (
-                <>
-                  <span aria-hidden="true">
-                    {" · "}
-                    {t("dayTotal", {
-                      duration: shortDuration(t, day.total.minutes),
-                      km: day.total.km,
-                    })}
-                  </span>
-                  <span className="sr-only">
-                    {` ${t("dayTotalSr", { duration: longDuration(t, day.total.minutes), km: day.total.km })}`}
-                  </span>
-                </>
-              ) : null}
             </p>
             {day.route ? (
               <div className="print:hidden">
@@ -141,7 +102,9 @@ export const TravelBookList = ({
                   rel="noopener noreferrer"
                   className={cn(BUTTON_QUIET, "mt-1")}
                 >
-                  {day.label ? t("dayRoute") : t("dayRouteUndated")}
+                  {startName
+                    ? t(day.label ? "dayRouteFrom" : "dayRouteUndatedFrom", { place: startName })
+                    : t(day.label ? "dayRoute" : "dayRouteUndated")}
                   <span className="sr-only">
                     {" "}
                     {day.label ? t("dayRouteNewWindow", { day: day.label }) : t("routeNewWindow")}
@@ -158,19 +121,12 @@ export const TravelBookList = ({
             <ol className="mt-3">
               {day.stops.map(({ event, number, leg }) => {
                 const timing = stopTiming(event, locale)
-                const fromStart = number === 1
                 return (
                   <li
                     key={event.id}
                     className="border-primary/15 border-t py-4 first:border-t-0 print:break-inside-avoid"
                   >
-                    {leg ? (
-                      <Leg
-                        leg={leg}
-                        fromStart={fromStart}
-                        from={fromStart ? (startName ?? "") : t("legFromStop", { n: number - 1 })}
-                      />
-                    ) : null}
+                    {leg ? <LegNote leg={leg} previous={number - 1} /> : null}
                     <div className="flex items-start gap-4">
                       <span
                         aria-hidden="true"

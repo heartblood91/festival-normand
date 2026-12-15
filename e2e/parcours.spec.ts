@@ -91,9 +91,9 @@ const stopLinks = (page: Page, name: RegExp) =>
 const stopNames = (...stops: { title: string }[]) =>
   stops.map((stop, index) => `Étape ${index + 1} : ${stop.title}`)
 
-const saturdayRoute = (page: Page) =>
+const saturdayRoute = (page: Page, from?: string) =>
   dayOf(page, /samedi 22 mai/i).getByRole("link", {
-    name: "Itinéraire du jour dans Google Maps (samedi 22 mai, nouvelle fenêtre)",
+    name: `Itinéraire du jour ${from ? `depuis ${from} ` : ""}dans Google Maps (samedi 22 mai, nouvelle fenêtre)`,
   })
 
 test.describe("Mon parcours", () => {
@@ -305,16 +305,18 @@ test.describe("Mon parcours", () => {
       const saturday = dayOf(page, /samedi 22 mai/i)
       await expect(stopLinks(page, /samedi 22 mai/i)).toHaveText(stopNames(BEC, PIROU, BESSIN))
 
-      await expect(page.getByText(/^Temps de route estimés à vol d'oiseau/)).toBeVisible()
-      await expect(saturday.getByText("≈ 4 h 20 · 216 km", { exact: true })).toBeVisible()
+      // No invented drive time: Google Maps gives them; only an impossible gap is flagged.
       await expect(
-        saturday.getByText(
-          "Environ 4 heures 20 minutes de route depuis l'étape 1, 216 kilomètres.",
+        page.getByText(
+          "Les temps de route et les kilomètres par la route sont donnés par l'itinéraire Google Maps de chaque jour.",
           { exact: true }
         )
-      ).toBeAttached()
-      await expect(saturday.getByText("≈ 1 h 40 · 83 km", { exact: true })).toBeVisible()
-      await expect(saturday.getByText("≈ 6 h · 299 km de route")).toBeVisible()
+      ).toBeVisible()
+      await expect(page.getByText(/≈|vol d'oiseau \(/)).toHaveCount(0)
+      // Le Bec and Pirou both start at 14:00, far apart; Bayeux at 18:00 leaves enough time.
+      await expect(saturday.getByTestId("leg-tight")).toHaveText(
+        /^Trajet serré : l'étape 1 et celle-ci commencent toutes deux à 14:00, à 1\d\d km à vol d'oiseau\. Vérifiez le temps de route dans Google Maps\.$/
+      )
 
       // Without a start point Google Maps starts from wherever the visitor is.
       const route = saturdayRoute(page)
@@ -363,15 +365,8 @@ test.describe("Mon parcours", () => {
       await expect(stopLinks(page, /vendredi 21 mai/i)).toHaveText(
         stopNames(CAEN, FALAISE, ARGENTAN)
       )
-      await expect(
-        dayOf(page, /samedi 22 mai/i).getByText("≈ 1 h 40 · 83 km depuis Bayeux", { exact: true })
-      ).toBeVisible()
-      await expect(
-        dayOf(page, /vendredi 21 mai/i).getByText("≈ 40 min · 34 km depuis Bayeux", {
-          exact: true,
-        })
-      ).toBeVisible()
-      await expect(saturdayRoute(page)).toHaveAttribute(
+      // The day routes now leave from Bayeux, and say so.
+      await expect(saturdayRoute(page, "Bayeux")).toHaveAttribute(
         "href",
         "https://www.google.com/maps/dir/?api=1&origin=49.2782%2C-0.7023&destination=49.2764%2C-0.7024&waypoints=49.1636%2C-1.5631%7C49.2311%2C0.7236&travelmode=driving"
       )

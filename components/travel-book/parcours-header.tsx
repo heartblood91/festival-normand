@@ -8,6 +8,6 @@ export const ParcoursHeader = ({ title, lede }: { title: string; lede?: string }
     >
       {title}
     </h1>
-    {lede ? <p className="text-ed-bone text-ev-body mt-4 max-w-[65ch]">{lede}</p> : null}
+    {lede ? <p className="text-ed-bone text-ev-body mt-4">{lede}</p> : null}
   </header>
 )

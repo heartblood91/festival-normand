@@ -126,9 +126,7 @@ export const StartPointPicker = ({ start, onChange }: StartPointPickerProps) => 
           </>
         ) : null}
       </div>
-      {start === null ? (
-        <p className="text-ed-bone text-ev-meta mt-1 max-w-[65ch]">{t("startHint")}</p>
-      ) : null}
+      {start === null ? <p className="text-ed-bone text-ev-meta mt-1">{t("startHint")}</p> : null}
       <div
         id={panelId}
         hidden={!open}
@@ -162,7 +160,7 @@ export const StartPointPicker = ({ start, onChange }: StartPointPickerProps) => 
       </div>
       <div role="status">
         {error && open ? (
-          <p className="mt-3 flex max-w-[65ch] items-start gap-2 border border-red-400/40 bg-red-950/60 px-3 py-2 font-sans text-sm text-red-100">
+          <p className="mt-3 flex items-start gap-2 border border-red-400/40 bg-red-950/60 px-3 py-2 font-sans text-sm text-red-100">
             <AlertCircle className="mt-0.5 size-4 shrink-0 text-red-300" aria-hidden="true" />
             <span>
               {tGeo(error)} {t("startFallback")}

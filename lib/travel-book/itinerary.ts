@@ -8,15 +8,16 @@ export type Point = { latitude: number; longitude: number }
 export type RoutableStop = {
   id: string
   timeStart: string | null
+  timeEnd?: string | null
   latitude: number | null
   longitude: number | null
 }
 
-/** Roads are longer than the straight line: about 30 % in the Normandy countryside. */
-export const ROAD_FACTOR = 1.3
-/** Average speed between villages, towns and slow access roads. */
-export const ROAD_SPEED_KMH = 50
-const MINUTE_STEP = 5
+/**
+ * Faster than any real drive between two venues, measured on the straight line: when even this
+ * does not fit between two stops, the gap is surely too short. Only used to warn, never shown.
+ */
+export const OPTIMISTIC_SPEED_KMH = 80
 /** Two stops closer than this share a venue: no drive between them. */
 const SAME_PLACE_KM = 0.3
 
@@ -95,49 +96,56 @@ export const orderDayStops = <T extends RoutableStop>(stops: T[], start: Point |
   return [...shortest, ...unplaceable]
 }
 
-export type TravelEstimate = {
-  /** Rounded road kilometres; 0 when both stops share a venue. */
+export type TightLeg = {
+  /** Whole straight-line kilometres between the two stops. */
   km: number
-  /** Rounded to 5-minute steps; 0 when both stops share a venue. */
-  minutes: number
-  samePlace: boolean
+  /** "HH:MM" the previous stop ends, or starts when its end is unknown or overlaps this one. */
+  fromTime: string
+  fromEnds: boolean
+  /** "HH:MM" this stop starts. */
+  toTime: string
 }
+
+/** Between two stops of a day: same venue, a gap too short to drive, or nothing worth saying. */
+export type Leg = { samePlace: true; tight: null } | { samePlace: false; tight: TightLeg }
+
+const hhmm = (minutes: number) =>
+  `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`
 
 /**
- * A rough drive between two points: straight line × ROAD_FACTOR at ROAD_SPEED_KMH, in
- * 5-minute steps and whole kilometres. Never a routing service: no key, no cost, no tracking.
+ * No travel time is ever shown: only Google Maps knows the roads and the traffic. This only
+ * flags a gap that even an optimistic straight-line drive cannot fit, from the end of the
+ * previous stop (its start when the end is unknown, past midnight or after this stop starts).
  */
-export const estimateTravel = (from: Point, to: Point): TravelEstimate => {
-  const straight = distanceKm(from, to)
-  if (straight < SAME_PLACE_KM) return { km: 0, minutes: 0, samePlace: true }
-  const road = straight * ROAD_FACTOR
-  const minutes = Math.round(((road / ROAD_SPEED_KMH) * 60) / MINUTE_STEP) * MINUTE_STEP
+export const legBetween = (previous: RoutableStop, next: RoutableStop): Leg | null => {
+  if (!isLocated(previous) || !isLocated(next)) return null
+  const km = distanceKm(previous, next)
+  if (km < SAME_PLACE_KM) return { samePlace: true, tight: null }
+
+  const begins = startMinutes(previous.timeStart)
+  const arrive = startMinutes(next.timeStart)
+  if (begins === null || arrive === null) return null
+  const ends = startMinutes(previous.timeEnd)
+  const fromEnds = ends !== null && ends > begins && ends <= arrive
+  const leave = fromEnds ? ends : begins
+  if ((km / OPTIMISTIC_SPEED_KMH) * 60 <= arrive - leave) return null
   return {
-    km: Math.max(1, Math.round(road)),
-    minutes: Math.max(MINUTE_STEP, minutes),
     samePlace: false,
+    tight: {
+      km: Math.max(1, Math.round(km)),
+      fromTime: hhmm(leave),
+      fromEnds,
+      toTime: hhmm(arrive),
+    },
   }
 }
-
-/** Adds the legs as shown, so the day's total matches the figures the visitor reads. */
-export const sumEstimates = (legs: TravelEstimate[]): TravelEstimate | null =>
-  legs.length === 0
-    ? null
-    : legs.reduce(
-        (total, leg) => ({
-          km: total.km + leg.km,
-          minutes: total.minutes + leg.minutes,
-          samePlace: total.samePlace && leg.samePlace,
-        }),
-        { km: 0, minutes: 0, samePlace: true }
-      )
 
 export type PlannedStop<T> = {
   event: T
   /** Restarts at 1 every day, as on the map. */
   number: number
-  /** Drive from the previous stop, or from the start point for the first stop. */
-  leg: TravelEstimate | null
+  /** What to say between the previous stop and this one; null for the first stop. */
+  leg: Leg | null
 }
 
 export type DayPlan<T> = {
@@ -145,30 +153,24 @@ export type DayPlan<T> = {
   /** Day label; null for the stops without a date. */
   label: string | null
   stops: PlannedStop<T>[]
-  total: TravelEstimate | null
   route: DayRouteLink | null
 }
 
-/** Orders, numbers and estimates every day of a parcours grouped by date. */
+/** Orders and numbers every day of a parcours grouped by date, with its Google Maps route. */
 export const planTravelBook = <T extends RoutableStop>(
   groups: TravelBookGroup<T>[],
   start: Point | null
 ): DayPlan<T>[] =>
   groups.map((group) => {
     const ordered = orderDayStops(group.events, start)
-    const stops = ordered.map((event, index) => {
-      const previous = index === 0 ? start : ordered[index - 1]
-      const leg =
-        previous && isLocated(event) && (index === 0 || isLocated(ordered[index - 1]))
-          ? estimateTravel(previous as Point, event)
-          : null
-      return { event, number: index + 1, leg }
-    })
     return {
       key: group.key,
       label: group.label,
-      stops,
-      total: sumEstimates(stops.flatMap((stop) => (stop.leg ? [stop.leg] : []))),
+      stops: ordered.map((event, index) => ({
+        event,
+        number: index + 1,
+        leg: index === 0 ? null : legBetween(ordered[index - 1], event),
+      })),
       route: dayRouteLink(ordered.filter(isLocated), start),
     }
   })
