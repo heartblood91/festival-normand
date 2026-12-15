@@ -4,10 +4,11 @@ import { useEffect, useRef } from "react"
 import maplibregl from "maplibre-gl"
 import "maplibre-gl/dist/maplibre-gl.css"
 import { mapLocale } from "@/lib/map/map-locale"
-import { MAP_STYLE } from "@/lib/map/style"
+import { MAP_STYLE, setupMapLabels } from "@/lib/map/style"
 import { MAP_COLORS } from "@/lib/map/colors"
 import { buildMarker, popupHtml } from "@/lib/map/markers"
 import { distanceKm } from "@/lib/geo/distance"
+import { formatCity } from "@/lib/text/title-case"
 
 // Beyond this the venue framing is kept; the status line still gives the distance.
 const VISITOR_FRAME_MAX_KM = 150
@@ -52,7 +53,6 @@ const EventMap = ({
   useEffect(() => {
     if (!mapRef.current || mapInstanceRef.current) return
 
-
     const map = new maplibregl.Map({
       container: mapRef.current,
       style: MAP_STYLE,
@@ -63,6 +63,7 @@ const EventMap = ({
     })
 
     map.addControl(new maplibregl.NavigationControl(), "top-right")
+    map.once("style.load", () => setupMapLabels(map, locale))
 
     const addNeighbour = (n: Neighbour, el: HTMLDivElement) => {
       const href = `/${locale}/evenement/${n.slug}`
@@ -74,7 +75,7 @@ const EventMap = ({
         .setLngLat([n.longitude, n.latitude])
         .setPopup(
           new maplibregl.Popup({ offset: 18, closeButton: false }).setHTML(
-            popupHtml(n.title, `${n.city} · ${n.distanceKm} km`, href)
+            popupHtml(n.title, `${formatCity(n.city)} · ${n.distanceKm} km`, href)
           )
         )
         .addTo(map)

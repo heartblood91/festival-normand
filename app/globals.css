@@ -671,20 +671,24 @@ html[data-reading="falc"] [data-falc-replaced] {
 .maplibregl-popup-tip {
   border-top-color: #121a30 !important;
 }
-/* Attribution stays visible (OpenStreetMap licence) but wears the site palette */
-.maplibregl-ctrl.maplibregl-ctrl-attrib {
+/* Attribution stays visible (OpenStreetMap licence) but wears the site palette.
+   MapLibre sets 12px on the map; the site keeps text at 13px or more.
+   maplibre-gl.css loads after this file with the same specificity (its white
+   « compact » pill), hence the .maplibregl-map prefix. */
+.maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib {
   background: rgba(10, 15, 30, 0.85);
   color: #dcd4be;
+  font-size: 13px;
 }
-.maplibregl-ctrl-attrib a {
+.maplibregl-map .maplibregl-ctrl-attrib a {
   color: #dcd4be;
 }
-.maplibregl-ctrl-attrib a:hover,
-.maplibregl-ctrl-attrib a:focus-visible {
+.maplibregl-map .maplibregl-ctrl-attrib a:hover,
+.maplibregl-map .maplibregl-ctrl-attrib a:focus-visible {
   color: #f0904a;
 }
-.maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-button,
-.maplibregl-ctrl-attrib-button {
+.maplibregl-map .maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-button,
+.maplibregl-map .maplibregl-ctrl-attrib-button {
   background-color: #dcd4be;
   border-radius: 50%;
 }

@@ -5,7 +5,7 @@ import maplibregl from "maplibre-gl"
 import "maplibre-gl/dist/maplibre-gl.css"
 import { useLocale, useTranslations } from "next-intl"
 import { mapLocale } from "@/lib/map/map-locale"
-import { MAP_STYLE } from "@/lib/map/style"
+import { MAP_STYLE, setupMapLabels } from "@/lib/map/style"
 import { MAP_COLORS } from "@/lib/map/colors"
 import { buildMarker, buildStartMarker, popupHtml } from "@/lib/map/markers"
 
@@ -47,6 +47,7 @@ export const TravelBookMapCanvas = ({ stops, start }: TravelBookMapCanvasProps) 
       locale: mapLocale(locale),
     })
     map.addControl(new maplibregl.NavigationControl(), "top-right")
+    map.once("style.load", () => setupMapLabels(map, locale))
 
     const pins = new Map<string, MapStop[]>()
     for (const stop of current)

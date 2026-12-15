@@ -6,7 +6,7 @@ import maplibregl from "maplibre-gl"
 import type { FeatureCollection, Point } from "geojson"
 import "maplibre-gl/dist/maplibre-gl.css"
 import { mapLocale } from "@/lib/map/map-locale"
-import { MAP_FONT_BOLD, MAP_STYLE } from "@/lib/map/style"
+import { MAP_FONT_BOLD, MAP_STYLE, setupMapLabels } from "@/lib/map/style"
 import { MAP_COLORS } from "@/lib/map/colors"
 import { formatEventDate } from "@/lib/utils/format-date"
 import type { MapEventItem } from "@/lib/queries/events"
@@ -116,6 +116,7 @@ const EventsMap = ({
     })
 
     map.addControl(new maplibregl.NavigationControl(), "top-right")
+    map.once("style.load", () => setupMapLabels(map, locale))
 
     const popupProps = (event: (typeof validEvents)[number]): PopupProps => ({
       title: event.title,
