@@ -8,6 +8,7 @@ import { mapLocale } from "@/lib/map/map-locale"
 import { MAP_STYLE, setupMapLabels } from "@/lib/map/style"
 import { MAP_COLORS } from "@/lib/map/colors"
 import { buildMarker, buildStartMarker, popupHtml } from "@/lib/map/markers"
+import { popupOffsets, spreadOffsets } from "@/lib/map/spread"
 import type { LngLat } from "@/lib/routing/osrm"
 
 export type MapStop = {
@@ -75,6 +76,37 @@ const addRouteLayers = (map: maplibregl.Map) => {
 
 const samePlace = (stop: MapStop) => `${stop.latitude.toFixed(5)},${stop.longitude.toFixed(5)}`
 
+type PlacedMarker = { marker: maplibregl.Marker; popup: maplibregl.Popup; popupRadius: number }
+
+const placeMarker = (
+  map: maplibregl.Map,
+  element: HTMLElement,
+  [longitude, latitude]: LngLat,
+  popupRadius: number,
+  html: string
+): PlacedMarker => {
+  const popup = new maplibregl.Popup({ offset: popupRadius, closeButton: false }).setHTML(html)
+  const marker = new maplibregl.Marker({ element })
+    .setLngLat([longitude, latitude])
+    .setPopup(popup)
+    .addTo(map)
+  return { marker, popup, popupRadius }
+}
+
+/** Sets apart the pins the current zoom draws on top of each other, popups included. */
+const spreadMarkers = (map: maplibregl.Map, placed: PlacedMarker[]) => {
+  const offsets = spreadOffsets(
+    placed.map(({ marker }) => {
+      const { x, y } = map.project(marker.getLngLat())
+      return { x, y, width: marker.getElement().offsetWidth }
+    })
+  )
+  placed.forEach(({ marker, popup, popupRadius }, index) => {
+    marker.setOffset(offsets[index])
+    popup.setOffset(popupOffsets(popupRadius, offsets[index]))
+  })
+}
+
 // Titles come from editors and Tourinsoft: popupHtml escapes them.
 export const TravelBookMapCanvas = ({ stops, start, paths }: TravelBookMapCanvasProps) => {
   const t = useTranslations("travelBook")
@@ -105,17 +137,19 @@ export const TravelBookMapCanvas = ({ stops, start, paths }: TravelBookMapCanvas
       showPaths(map)
     })
 
-    // Added first: a stop near the start point stays on top, and the keyboard meets the start
-    // before stop 1.
+    const placed: PlacedMarker[] = []
+    // Added first: the keyboard meets the start before stop 1, and a stop next to it is set
+    // to its right.
     if (start) {
-      new maplibregl.Marker({ element: buildStartMarker(start.label) })
-        .setLngLat([start.longitude, start.latitude])
-        .setPopup(
-          new maplibregl.Popup({ offset: 22, closeButton: false }).setHTML(
-            popupHtml(t("startTitle"), start.name)
-          )
+      placed.push(
+        placeMarker(
+          map,
+          buildStartMarker(start.label),
+          [start.longitude, start.latitude],
+          22,
+          popupHtml(t("startTitle"), start.name)
         )
-        .addTo(map)
+      )
     }
 
     const pins = new Map<string, MapStop[]>()
@@ -137,18 +171,21 @@ export const TravelBookMapCanvas = ({ stops, start, paths }: TravelBookMapCanvas
               group.map((stop) => `${stop.number}. ${stop.title}`).join(" / "),
               first.city ?? ""
             )
-      new maplibregl.Marker({
-        element: buildMarker(
-          group.map((stop) => stop.title).join(" ; "),
-          MAP_COLORS.amber,
-          size,
-          MAP_COLORS.cream,
-          label
-        ),
-      })
-        .setLngLat([first.longitude, first.latitude])
-        .setPopup(new maplibregl.Popup({ offset: size / 2 + 6, closeButton: false }).setHTML(popup))
-        .addTo(map)
+      placed.push(
+        placeMarker(
+          map,
+          buildMarker(
+            group.map((stop) => stop.title).join(" ; "),
+            MAP_COLORS.amber,
+            size,
+            MAP_COLORS.cream,
+            label
+          ),
+          [first.longitude, first.latitude],
+          size / 2 + 6,
+          popup
+        )
+      )
     }
 
     if (pins.size + (start ? 1 : 0) > 1) {
@@ -162,6 +199,8 @@ export const TravelBookMapCanvas = ({ stops, start, paths }: TravelBookMapCanvas
         duration: 0,
       })
     }
+    spreadMarkers(map, placed)
+    map.on("zoom", () => spreadMarkers(map, placed))
     return map
   })
 
