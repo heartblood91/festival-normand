@@ -6,6 +6,7 @@ import { ExternalLink, LoaderCircle, LocateFixed } from "lucide-react"
 import { BUTTON_QUIET, BUTTON_SECONDARY } from "@/lib/ui/classes"
 import { distanceKm } from "@/lib/geo/distance"
 import { errorKeyForCode, requestPositionWithRetry, type GeoErrorKey } from "@/lib/geo/position"
+import { reportGeolocation } from "@/lib/geo/report"
 import type { Place } from "@/lib/geo/place-search"
 import { PlaceSearch } from "@/components/geo/place-search"
 import { EventMapWrapper } from "@/components/event-detail/event-map-wrapper"
@@ -67,12 +68,13 @@ export const GettingThere = ({
   const locate = async () => {
     if (!located || state.status === "locating") return
     if (!("geolocation" in navigator)) {
+      void reportGeolocation({ source: "getting-there", outcome: "unsupported" })
       setState({ status: "error", key: "geoNotSupported" })
       return
     }
     setState({ status: "locating" })
     try {
-      const { coords } = await requestPositionWithRetry()
+      const { coords } = await requestPositionWithRetry("getting-there")
       const position = { latitude: coords.latitude, longitude: coords.longitude }
       setState({
         status: "located",

@@ -1,3 +1,10 @@
+import {
+  outcomeForCode,
+  reportGeolocation,
+  type GeoOutcome,
+  type GeoSource,
+} from "@/lib/geo/report"
+
 export const FIRST_TIMEOUT_MS = 15_000
 export const RETRY_TIMEOUT_MS = 25_000
 // Accept a position cached up to 5 minutes ago to dodge GPS warm-up failures
@@ -17,11 +24,22 @@ export const errorKeyForCode = (code: number): GeoErrorKey => {
   return "geoError"
 }
 
-export const requestPositionWithRetry = (): Promise<GeolocationPosition> =>
-  new Promise((resolve, reject) => {
+/**
+ * Asks the device for its position, once more on a transient failure, and reports the
+ * outcome anonymously (no position) so the admin can see whether locating works.
+ */
+export const requestPositionWithRetry = (source: GeoSource): Promise<GeolocationPosition> => {
+  const startedAt = performance.now()
+  const done = (outcome: GeoOutcome, message?: string) =>
+    void reportGeolocation({ source, outcome, durationMs: performance.now() - startedAt, message })
+
+  return new Promise((resolve, reject) => {
     const tryOnce = (timeout: number, isRetry: boolean) => {
       navigator.geolocation.getCurrentPosition(
-        resolve,
+        (position) => {
+          done(isRetry ? "ok-retry" : "ok")
+          resolve(position)
+        },
         (error) => {
           // Retry once on transient failures (timeout / position unavailable)
           // with a longer deadline. Permission denied is final.
@@ -29,6 +47,7 @@ export const requestPositionWithRetry = (): Promise<GeolocationPosition> =>
             tryOnce(RETRY_TIMEOUT_MS, true)
             return
           }
+          done(outcomeForCode(error.code), error.message)
           reject(error)
         },
         { enableHighAccuracy: false, timeout, maximumAge: POSITION_MAX_AGE_MS }
@@ -36,3 +55,4 @@ export const requestPositionWithRetry = (): Promise<GeolocationPosition> =>
     }
     tryOnce(FIRST_TIMEOUT_MS, false)
   })
+}

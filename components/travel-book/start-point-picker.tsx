@@ -6,6 +6,7 @@ import { AlertCircle, Crosshair, Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { BUTTON_QUIET, BUTTON_SECONDARY } from "@/lib/ui/classes"
 import { errorKeyForCode, requestPositionWithRetry, type GeoErrorKey } from "@/lib/geo/position"
+import { reportGeolocation } from "@/lib/geo/report"
 import type { Place } from "@/lib/geo/place-search"
 import { toStartPoint, type StartPoint } from "@/lib/travel-book/start-point"
 import { PlaceSearch } from "@/components/geo/place-search"
@@ -59,12 +60,13 @@ export const StartPointPicker = ({ start, onChange }: StartPointPickerProps) => 
   const locate = async () => {
     setError(null)
     if (!("geolocation" in navigator)) {
+      void reportGeolocation({ source: "start", outcome: "unsupported" })
       fail("geoNotSupported")
       return
     }
     setLocating(true)
     try {
-      const { coords } = await requestPositionWithRetry()
+      const { coords } = await requestPositionWithRetry("start")
       const point = toStartPoint(coords)
       if (point) choose(point)
       else fail("geoError")

@@ -6,6 +6,7 @@ import { AlertCircle, Check, ChevronDown, Crosshair, Loader2, MapPin, X } from "
 import { cn } from "@/lib/utils"
 import { BUTTON_SECONDARY, CHIP_SELECTED, FILTER_CHIP } from "@/lib/ui/classes"
 import { errorKeyForCode, requestPositionWithRetry, type GeoErrorKey } from "@/lib/geo/position"
+import { reportGeolocation } from "@/lib/geo/report"
 import { cleanPlaceLabel, type Place } from "@/lib/geo/place-search"
 import { formatApproximateCoordinate } from "@/lib/geo/approximate"
 import { readNearby } from "@/lib/festival/programme-url"
@@ -60,13 +61,14 @@ const NearbyButton = () => {
   const locate = async () => {
     setError(null)
     if (!("geolocation" in navigator)) {
+      void reportGeolocation({ source: "nearby", outcome: "unsupported" })
       setError("geoNotSupported")
       searchRef.current?.focus()
       return
     }
     setLocating(true)
     try {
-      const { coords } = await requestPositionWithRetry()
+      const { coords } = await requestPositionWithRetry("nearby")
       go(coords)
     } catch (caught) {
       setError(errorKeyForCode((caught as GeolocationPositionError).code ?? 0))

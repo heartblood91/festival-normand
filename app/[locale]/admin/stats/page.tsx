@@ -11,6 +11,7 @@ import {
   isPostHogStatsConfigured,
 } from "@/lib/analytics/posthog-stats"
 import { getLastTourinsoftRun } from "@/lib/tourinsoft/sync"
+import { GEO_REPORT_DAYS, getGeoReportStats } from "@/lib/geo/geo-reports"
 import { BarList, DailyColumns, StatTile } from "@/components/admin/stats/stat-charts"
 import { SyncStatusCard } from "@/components/admin/sync-status-card"
 
@@ -37,6 +38,19 @@ const EVENT_PATH = /^\/(fr|en)\/evenement\/([\w-]+)\/?$/
 const NEVER_PUBLISHED = { published: false, publishedAt: null, unpublishedAt: null }
 const UNPUBLISHED = { published: false, unpublishedAt: { not: null } }
 
+const GEO_OUTCOME_LABELS: Record<string, string> = {
+  ok: "Position trouvée",
+  "ok-retry": "Position trouvée au 2e essai",
+  denied: "Refusée par le visiteur",
+  unavailable: "Position introuvable (GPS, Wi-Fi ou localisation de l'appareil)",
+  timeout: "Délai dépassé",
+  unsupported: "Navigateur sans géolocalisation",
+  error: "Autre erreur",
+}
+
+const plural = (count: number, word: string) =>
+  `${numberFormat.format(count)} ${word}${count > 1 ? "s" : ""}`
+
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <section className="rounded-xl border border-white/10 bg-white/5 p-4 md:p-6">
     <h2 className="mb-4 font-serif text-lg font-bold text-white">{title}</h2>
@@ -48,10 +62,11 @@ const AdminStatsRoute = async () => {
   await requireAdminPage()
   const user = await requireRole("EDITOR")
   const t = await getTranslations()
-  const [site, audience, lastSyncRun, volumes] = await Promise.all([
+  const [site, audience, lastSyncRun, geolocation, volumes] = await Promise.all([
     getSiteStats(),
     getAudienceStats(),
     getLastTourinsoftRun(),
+    getGeoReportStats(),
     // Content volumes, formerly on the dashboard (audit: counters belong here).
     Promise.all([
       prisma.event.count({ where: { published: true } }),
@@ -225,6 +240,61 @@ const AdminStatsRoute = async () => {
                 : "La mesure d'audience n'est pas encore activée. Un administrateur peut la configurer."}
           </p>
         )}
+      </Section>
+
+      <Section title={`Localisation des visiteurs, ${GEO_REPORT_DAYS} derniers jours`}>
+        <div className="grid gap-6" data-testid="stats-geolocation">
+          <p className="text-muted-foreground text-sm">
+            Chaque essai de « Utiliser ma position » (programme), « Me localiser » (parcours) et «
+            Me situer » (page d&apos;un événement) est compté, sans adresse IP ni position.
+          </p>
+          {geolocation.attempts > 0 ? (
+            <>
+              <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <StatTile label="Essais" value={numberFormat.format(geolocation.attempts)} />
+                <StatTile
+                  label="Position trouvée"
+                  value={percent(geolocation.succeeded, geolocation.attempts)}
+                  detail={plural(geolocation.succeeded, "essai")}
+                />
+                <StatTile
+                  label="Refusée par le visiteur"
+                  value={numberFormat.format(geolocation.denied)}
+                />
+                <StatTile
+                  label="Autorisée, mais position introuvable"
+                  value={numberFormat.format(geolocation.unavailableWhileGranted)}
+                  detail="L'appareil ne sait pas où il est : localisation coupée dans ses réglages, ou ordinateur sans Wi-Fi ni GPS. Ce n'est pas une panne du site."
+                />
+              </dl>
+              <div className="grid gap-6 lg:grid-cols-2">
+                <div>
+                  <h3 className="mb-3 font-medium text-white">Résultats</h3>
+                  <BarList
+                    max={geolocation.attempts}
+                    rows={geolocation.byOutcome.map((row) => ({
+                      label: GEO_OUTCOME_LABELS[row.outcome] ?? row.outcome,
+                      value: row.count,
+                    }))}
+                  />
+                </div>
+                <div>
+                  <h3 className="mb-3 font-medium text-white">Navigateurs et systèmes</h3>
+                  <BarList
+                    rows={geolocation.byDevice.map((device) => ({
+                      label: `${device.browser} · ${device.os}`,
+                      value: device.attempts,
+                      detail: `(${percent(device.succeeded, device.attempts)} trouvées)`,
+                    }))}
+                    formatValue={(value) => plural(value, "essai")}
+                  />
+                </div>
+              </div>
+            </>
+          ) : (
+            <p className="text-sm text-white">Aucun essai enregistré sur cette période.</p>
+          )}
+        </div>
       </Section>
 
       <Section title="Contenus">

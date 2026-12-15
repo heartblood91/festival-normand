@@ -74,6 +74,28 @@ test.describe("programme: près de moi", () => {
     await expect(toggle).toBeFocused()
   })
 
+  // Anonymous diagnostics: the admin sees in Statistiques whether locating works.
+  test("a failed location is reported without any position", async ({ page }) => {
+    await positionUnavailable(page)
+    await page.goto("/fr/evenements")
+    await openPanel(page)
+    const report = page.waitForRequest(
+      (request) => request.url().endsWith("/api/geo-report") && request.method() === "POST"
+    )
+    await page.getByRole("button", { name: "Utiliser ma position" }).click()
+
+    const sent = await report
+    expect(sent.postDataJSON()).toMatchObject({
+      source: "nearby",
+      outcome: "unavailable",
+      message: "unavailable",
+    })
+    expect(sent.postData()).not.toMatch(/latitude|longitude/)
+    // Accepted (204). Every test shares one local address, so a full run may reach the
+    // rate limit (429), which is only checked after the report was found valid.
+    expect([204, 429]).toContain((await sent.response())?.status())
+  })
+
   test.describe("with the device position", () => {
     test.use({
       geolocation: { latitude: 49.182763, longitude: -0.370679 },

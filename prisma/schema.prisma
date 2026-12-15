@@ -733,3 +733,22 @@ model AiUsage {
   @@index([feature, createdAt])
   @@map("ai_usage")
 }
+
+/// Anonymous daily count of device location attempts (« Près de moi », start point, distance),
+/// to tell whether geolocation works for visitors. No address, position or user agent is kept.
+model GeolocationReport {
+  day        DateTime @db.Date
+  /// nearby | start | getting-there
+  source     String
+  /// ok | ok-retry | denied | unavailable | timeout | unsupported | error
+  outcome    String
+  /// granted | prompt | denied | unknown, read after the attempt.
+  permission String
+  browser    String
+  os         String
+  count      Int      @default(0)
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@id([day, source, outcome, permission, browser, os])
+  @@map("geolocation_reports")
+}
