@@ -262,8 +262,8 @@ const AdminStatsRoute = async () => {
                   value={numberFormat.format(geolocation.denied)}
                 />
                 <StatTile
-                  label="Autorisée, mais position introuvable"
-                  value={numberFormat.format(geolocation.unavailableWhileGranted)}
+                  label="Position introuvable"
+                  value={numberFormat.format(geolocation.unavailable)}
                   detail="L'appareil ne sait pas où il est : localisation coupée dans ses réglages, ou ordinateur sans Wi-Fi ni GPS. Ce n'est pas une panne du site."
                 />
               </dl>

@@ -61,8 +61,8 @@ export type GeoReportStats = {
   attempts: number
   succeeded: number
   denied: number
-  /** Allowed by the visitor, yet the device could not tell where it is. */
-  unavailableWhileGranted: number
+  /** The device could not tell where it is (error code 2), whatever the permission said. */
+  unavailable: number
   byOutcome: { outcome: string; count: number }[]
   byDevice: ({ browser: string; os: string } & Tally)[]
 }
@@ -78,20 +78,18 @@ export const getGeoReportStats = async (
   const since = new Date(parisToday(now).getTime() - (days - 1) * DAY_MS)
   const rows = await prisma.geolocationReport.findMany({
     where: { day: { gte: since } },
-    select: { outcome: true, permission: true, browser: true, os: true, count: true },
+    select: { outcome: true, browser: true, os: true, count: true },
   })
 
   const byOutcome = new Map<string, number>()
   const byDevice = new Map<string, { browser: string; os: string } & Tally>()
-  const stats = { attempts: 0, succeeded: 0, denied: 0, unavailableWhileGranted: 0 }
+  const stats = { attempts: 0, succeeded: 0, denied: 0, unavailable: 0 }
   for (const row of rows) {
     const success = SUCCESS.includes(row.outcome)
     stats.attempts += row.count
     if (success) stats.succeeded += row.count
     if (row.outcome === "denied") stats.denied += row.count
-    if (row.outcome === "unavailable" && row.permission === "granted") {
-      stats.unavailableWhileGranted += row.count
-    }
+    if (row.outcome === "unavailable") stats.unavailable += row.count
     byOutcome.set(row.outcome, (byOutcome.get(row.outcome) ?? 0) + row.count)
     const deviceKey = `${row.browser}\u0000${row.os}`
     const device = byDevice.get(deviceKey) ?? {

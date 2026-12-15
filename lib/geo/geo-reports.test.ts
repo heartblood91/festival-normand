@@ -62,7 +62,7 @@ describe("getGeoReportStats", () => {
       attempts: 12,
       succeeded: 6,
       denied: 2,
-      unavailableWhileGranted: 3,
+      unavailable: 4,
     })
     expect(stats.byOutcome).toEqual([
       { outcome: "ok", count: 5 },
