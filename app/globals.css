@@ -4,6 +4,207 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Text size ("Accessibilité" panel, lib/a11y): the page text grows by 125 or 150 % of the
+   browser's own size, and every breakpoint grows with it, so a larger text gets the layout of a
+   narrower screen (fewer columns) instead of overflowing. Media queries in rem follow the
+   browser size, not the page's: hence one copy of each breakpoint per text size. :where() keeps
+   the specificity of the default variants. */
+html[data-text-size="125"] {
+  font-size: 125%;
+}
+html[data-text-size="150"] {
+  font-size: 150%;
+}
+
+/* Small phones (320 px) keep two columns at the default size; a larger text stacks them. */
+@custom-variant xs {
+  @media (width >= 20rem) {
+    &:where(:root:not([data-text-size]), :root:not([data-text-size]) *) {
+      @slot;
+    }
+  }
+  @media (width >= 25rem) {
+    &:where([data-text-size="125"], [data-text-size="125"] *) {
+      @slot;
+    }
+  }
+  @media (width >= 30rem) {
+    &:where([data-text-size="150"], [data-text-size="150"] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant sm {
+  @media (width >= 40rem) {
+    &:where(:root:not([data-text-size]), :root:not([data-text-size]) *) {
+      @slot;
+    }
+  }
+  @media (width >= 50rem) {
+    &:where([data-text-size="125"], [data-text-size="125"] *) {
+      @slot;
+    }
+  }
+  @media (width >= 60rem) {
+    &:where([data-text-size="150"], [data-text-size="150"] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant max-sm {
+  @media (width < 40rem) {
+    &:where(:root:not([data-text-size]), :root:not([data-text-size]) *) {
+      @slot;
+    }
+  }
+  @media (width < 50rem) {
+    &:where([data-text-size="125"], [data-text-size="125"] *) {
+      @slot;
+    }
+  }
+  @media (width < 60rem) {
+    &:where([data-text-size="150"], [data-text-size="150"] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant md {
+  @media (width >= 48rem) {
+    &:where(:root:not([data-text-size]), :root:not([data-text-size]) *) {
+      @slot;
+    }
+  }
+  @media (width >= 60rem) {
+    &:where([data-text-size="125"], [data-text-size="125"] *) {
+      @slot;
+    }
+  }
+  @media (width >= 72rem) {
+    &:where([data-text-size="150"], [data-text-size="150"] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant max-md {
+  @media (width < 48rem) {
+    &:where(:root:not([data-text-size]), :root:not([data-text-size]) *) {
+      @slot;
+    }
+  }
+  @media (width < 60rem) {
+    &:where([data-text-size="125"], [data-text-size="125"] *) {
+      @slot;
+    }
+  }
+  @media (width < 72rem) {
+    &:where([data-text-size="150"], [data-text-size="150"] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant lg {
+  @media (width >= 64rem) {
+    &:where(:root:not([data-text-size]), :root:not([data-text-size]) *) {
+      @slot;
+    }
+  }
+  @media (width >= 80rem) {
+    &:where([data-text-size="125"], [data-text-size="125"] *) {
+      @slot;
+    }
+  }
+  @media (width >= 96rem) {
+    &:where([data-text-size="150"], [data-text-size="150"] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant max-lg {
+  @media (width < 64rem) {
+    &:where(:root:not([data-text-size]), :root:not([data-text-size]) *) {
+      @slot;
+    }
+  }
+  @media (width < 80rem) {
+    &:where([data-text-size="125"], [data-text-size="125"] *) {
+      @slot;
+    }
+  }
+  @media (width < 96rem) {
+    &:where([data-text-size="150"], [data-text-size="150"] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant xl {
+  @media (width >= 80rem) {
+    &:where(:root:not([data-text-size]), :root:not([data-text-size]) *) {
+      @slot;
+    }
+  }
+  @media (width >= 100rem) {
+    &:where([data-text-size="125"], [data-text-size="125"] *) {
+      @slot;
+    }
+  }
+  @media (width >= 120rem) {
+    &:where([data-text-size="150"], [data-text-size="150"] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant max-xl {
+  @media (width < 80rem) {
+    &:where(:root:not([data-text-size]), :root:not([data-text-size]) *) {
+      @slot;
+    }
+  }
+  @media (width < 100rem) {
+    &:where([data-text-size="125"], [data-text-size="125"] *) {
+      @slot;
+    }
+  }
+  @media (width < 120rem) {
+    &:where([data-text-size="150"], [data-text-size="150"] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant 2xl {
+  @media (width >= 96rem) {
+    &:where(:root:not([data-text-size]), :root:not([data-text-size]) *) {
+      @slot;
+    }
+  }
+  @media (width >= 120rem) {
+    &:where([data-text-size="125"], [data-text-size="125"] *) {
+      @slot;
+    }
+  }
+  @media (width >= 144rem) {
+    &:where([data-text-size="150"], [data-text-size="150"] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant max-2xl {
+  @media (width < 96rem) {
+    &:where(:root:not([data-text-size]), :root:not([data-text-size]) *) {
+      @slot;
+    }
+  }
+  @media (width < 120rem) {
+    &:where([data-text-size="125"], [data-text-size="125"] *) {
+      @slot;
+    }
+  }
+  @media (width < 144rem) {
+    &:where([data-text-size="150"], [data-text-size="150"] *) {
+      @slot;
+    }
+  }
+}
+
 :root {
   --background: #0f172a;
   --foreground: #e2e8f0;
@@ -100,6 +301,17 @@ html.high-contrast:has([data-public-layout]) {
   --ed-cream: #ffffff;
   --ed-bone: #e5e5e5;
   --ed-mute: #e5e5e5;
+}
+
+/* Previous editions: a moonlit accent sets the archive apart from the live programme.
+   High contrast keeps its own palette. */
+html:not(.high-contrast) [data-archive] {
+  --primary: #a9c0de;
+  --accent: #a9c0de;
+  --ring: #a9c0de;
+  --ed-amber-soft: #cbd9ec;
+  --border: rgba(169, 192, 222, 0.22);
+  --input: rgba(169, 192, 222, 0.35);
 }
 
 @theme inline {
@@ -238,30 +450,33 @@ html.high-contrast:has([data-public-layout]) {
   }
 }
 
-/* Sticky header (components/layout/header.tsx): only the main bar stays on screen. From md to lg
-   the utility strip (44px) scrolls away, unless focus is inside it; from lg it is merged into the
-   main bar. */
+/* Sticky header (components/layout/header.tsx): only the main bar stays on screen. The utility
+   strip (2.75rem: accessibility, language, search) scrolls away, unless focus is inside it. */
 :root {
   --header-offset: calc(3.75rem + 1px);
 }
-@media (min-width: 48rem) {
-  :root {
+:root {
+  @variant md {
     --header-offset: calc(4rem + 1px);
   }
 }
 html {
   scroll-padding-top: calc(var(--header-offset) + 1rem);
 }
-[data-site-header] {
-  top: 0;
+
+/* Easy-to-read mode (FALC): the accessibility panel sets data-reading="falc" on <html>.
+   Event pages are static, so both texts are in the HTML and CSS picks one. */
+html:not([data-reading="falc"]) :is([data-falc-text], [data-falc-missing]) {
+  display: none;
 }
-@media (min-width: 48rem) and (max-width: 63.999rem) {
-  [data-site-header] {
-    top: -2.75rem;
-  }
-  [data-site-header]:has([data-header-utility]:focus-within) {
-    top: 0;
-  }
+html[data-reading="falc"] [data-falc-replaced] {
+  display: none;
+}
+[data-site-header] {
+  top: -2.75rem;
+}
+[data-site-header]:has([data-header-utility]:focus-within) {
+  top: 0;
 }
 
 /* Map markers: a transparent hit area around the visible dot */
@@ -280,7 +495,7 @@ html {
   }
 }
 
-/* Map markers light up on hover and keyboard focus (Mapbox makes markers with a popup focusable). */
+/* Map markers light up on hover and keyboard focus (MapLibre makes markers with a popup focusable). */
 .pel-map-target > span {
   transition:
     transform 0.2s ease-out,
@@ -298,6 +513,10 @@ html {
   outline: 2px solid var(--ed-cream);
   outline-offset: 2px;
   border-radius: 9999px;
+}
+/* The start point is a square: its focus ring follows the shape. */
+.pel-map-start:focus-visible {
+  border-radius: 8px;
 }
 
 /* Millennium skin easter eggs (components/skins/millennium): a Latin titulus stitched
@@ -430,41 +649,62 @@ html {
   }
 }
 
-/* Mapbox popup styling */
-.mapboxgl-popup-content {
+/* MapLibre popup styling */
+.maplibregl-popup-content {
   background: transparent !important;
   padding: 0 !important;
   border-radius: 8px !important;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5) !important;
   overflow: hidden;
 }
-.mapboxgl-popup-close-button {
+.maplibregl-popup-close-button {
   color: #dcd4be !important;
   font-size: 18px !important;
   right: 4px !important;
   top: 4px !important;
   z-index: 10;
 }
-.mapboxgl-popup-close-button:hover {
+.maplibregl-popup-close-button:hover {
   color: #f0904a !important;
   background: transparent !important;
 }
-.mapboxgl-popup-tip {
+.maplibregl-popup-tip {
   border-top-color: #121a30 !important;
+}
+/* Attribution stays visible (OpenStreetMap licence) but wears the site palette.
+   MapLibre sets 12px on the map; the site keeps text at 13px or more.
+   maplibre-gl.css loads after this file with the same specificity (its white
+   « compact » pill), hence the .maplibregl-map prefix. */
+.maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib {
+  background: rgba(10, 15, 30, 0.85);
+  color: #dcd4be;
+  font-size: 13px;
+}
+.maplibregl-map .maplibregl-ctrl-attrib a {
+  color: #dcd4be;
+}
+.maplibregl-map .maplibregl-ctrl-attrib a:hover,
+.maplibregl-map .maplibregl-ctrl-attrib a:focus-visible {
+  color: #f0904a;
+}
+.maplibregl-map .maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-button,
+.maplibregl-map .maplibregl-ctrl-attrib-button {
+  background-color: #dcd4be;
+  border-radius: 50%;
 }
 /* Programme map popup (events-map.tsx): square, site palette */
-.pel-popup .mapboxgl-popup-content {
+.pel-popup .maplibregl-popup-content {
   border-radius: 0 !important;
 }
-.pel-popup .mapboxgl-popup-tip {
+.pel-popup .maplibregl-popup-tip {
   border-top-color: #121a30 !important;
 }
-.pel-popup .mapboxgl-popup-close-button {
+.pel-popup .maplibregl-popup-close-button {
   min-width: 44px;
   min-height: 44px;
   color: #dcd4be !important;
 }
-.pel-popup .mapboxgl-popup-close-button:hover {
+.pel-popup .maplibregl-popup-close-button:hover {
   color: #f0904a !important;
 }
 

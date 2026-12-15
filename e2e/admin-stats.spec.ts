@@ -23,10 +23,15 @@ test.describe("Admin stats", () => {
     // CI has no PostHog key: the page says so, without server variable names for editors.
     if (!process.env.POSTHOG_PERSONAL_API_KEY) {
       await expect(
-        page.getByRole("status").filter({ hasText: "La mesure d'audience n'est pas encore activée" })
+        page
+          .getByRole("status")
+          .filter({ hasText: "La mesure d'audience n'est pas encore activée" })
       ).toBeVisible()
       await expect(page.getByText("POSTHOG_PERSONAL_API_KEY")).toHaveCount(0)
     }
     await expect(page.getByTestId("stats-volumes")).toContainText("Événements publiés")
+    await expect(
+      page.getByRole("heading", { level: 2, name: /^Localisation des visiteurs/ })
+    ).toBeVisible()
   })
 })

@@ -7,6 +7,7 @@ import { locales } from "@/lib/i18n/config"
 import { fontVariables } from "@/lib/fonts"
 import { CookieConsent } from "@/components/cookies/cookie-consent"
 import { Toaster } from "@/components/ui/sonner"
+import { A11yPrepaintScript } from "@/components/a11y/a11y-prepaint-script"
 
 type LocaleLayoutProps = {
   children: React.ReactNode
@@ -32,6 +33,8 @@ const LocaleLayout = async ({ children, params }: LocaleLayoutProps) => {
   return (
     <html lang={locale} dir="ltr" suppressHydrationWarning className={fontVariables}>
       <head>
+        {/* Before any paint: text size, contrast and reading mode chosen in "Accessibilité". */}
+        <A11yPrepaintScript />
         <link rel="preconnect" href="https://pierresenlumieres.fr" />
         <link rel="dns-prefetch" href="https://pierresenlumieres.fr" />
       </head>

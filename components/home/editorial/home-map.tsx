@@ -8,7 +8,7 @@ import type { MapEventItem } from "@/lib/queries/events"
 
 const MAP_CLASS = "aspect-[4/3] w-full rounded-sm md:aspect-[16/10]"
 
-/** Real Mapbox map of the edition's places; map and places load only when it nears the viewport. */
+/** Real map of the edition's places; map and places load only when it nears the viewport. */
 const HomeMap = () => {
   const locale = useLocale()
   const placeholder = useRef<HTMLDivElement>(null)
@@ -44,6 +44,7 @@ const HomeMap = () => {
           events={events}
           showWholeNormandy
           cooperativeGestures
+          listHint="departments"
           className={MAP_CLASS}
         />
       ) : (

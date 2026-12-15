@@ -1,11 +1,14 @@
+import { cache } from "react"
 import { cachedQuery } from "@/lib/cache"
 import { prisma } from "@/lib/prisma"
 import { publicEventWhere } from "@/lib/queries/visibility"
 import { localizeEntity } from "@/lib/i18n/db"
 import { searchEventIds } from "@/lib/search"
 import { isInNormandyBounds, normandyBoundsWhere } from "@/lib/geo/normandy"
+import { roundDistanceKm } from "@/lib/geo/distance"
 import { getCurrentEdition } from "@/lib/queries/edition"
 import { parseNightCodes } from "@/lib/festival/edition"
+import { overlapsAnyDay } from "@/lib/festival/night-filter"
 import {
   editionYearWhere,
   programmeEditionWhere,
@@ -13,6 +16,8 @@ import {
 } from "@/lib/festival/programme-edition"
 import { themePin } from "@/lib/themes/marker"
 import { activeThemeWhere } from "@/lib/themes/active"
+import { genericCoverUrls } from "@/lib/events/generic-covers"
+import { uniqueCities } from "@/lib/text/city-suggestions"
 import type { Locale } from "@/lib/i18n/config"
 import type { Department, Category, Prisma } from "@prisma/client"
 
@@ -65,24 +70,14 @@ export const EVENT_LIST_SELECT = {
   coverImage: true,
   coverImageAltFr: true,
   coverImageAltEn: true,
+  // Cards fall back on these when the cover is a festival poster.
+  images: true,
   accessible: true,
   latitude: true,
   longitude: true,
   fundraisingUrl: true,
   passPatrimoineUrl: true,
 } as const
-
-/** Events overlapping at least one of the given local calendar days. */
-const overlapsAnyDay = (days: string[]): Prisma.EventWhereInput => ({
-  OR: days.map((day) => {
-    const dayStart = new Date(`${day}T00:00:00`)
-    const dayEnd = new Date(`${day}T23:59:59`)
-    return {
-      dateStart: { lte: dayEnd },
-      OR: [{ dateEnd: { gte: dayStart } }, { dateEnd: null, dateStart: { gte: dayStart } }],
-    }
-  }),
-})
 
 const buildFilterWhere = async (
   filters: EventFilters,
@@ -178,11 +173,16 @@ export const getEvents = async (filters: EventFilters = {}, locale: Locale = "fr
           })()
         : rawEvents
 
-      const serialized = events.map((e) => ({
-        ...localizeEntity(e, locale, ["title", "coverImageAlt"]),
-        dateStart: e.dateStart?.toISOString() ?? null,
-        dateEnd: e.dateEnd?.toISOString() ?? null,
-      }))
+      const serialized = events.map((e) => {
+        const { distance, ...event } = { distance: Infinity, ...e }
+        return {
+          ...localizeEntity(event, locale, ["title", "coverImageAlt"]),
+          dateStart: event.dateStart?.toISOString() ?? null,
+          dateEnd: event.dateEnd?.toISOString() ?? null,
+          // Straight-line km from the visitor's rounded position, only when sorting by distance.
+          distanceKm: isNearby && Number.isFinite(distance) ? roundDistanceKm(distance) : null,
+        }
+      })
 
       const outsideRadius =
         isNearby &&
@@ -208,6 +208,8 @@ export const getEvents = async (filters: EventFilters = {}, locale: Locale = "fr
 }
 
 export type EventListItem = Awaited<ReturnType<typeof getEvents>>["events"][number]
+/** What a card needs: only the programme sorted by distance knows how far each event is. */
+export type EventCardItem = Omit<EventListItem, "distanceKm"> & { distanceKm?: number | null }
 
 /** Other published events with valid coordinates, sorted by distance.
  *  No cap by default — show all so the map paints a regional picture of the
@@ -262,6 +264,7 @@ export const getNeighbourEvents = async (
         id: e.id,
         slug: e.slug,
         title: e.title,
+        frFallbacks: e.frFallbacks,
         latitude: e.latitude as number,
         longitude: e.longitude as number,
         city: e.city,
@@ -282,6 +285,21 @@ export const getNeighbourEvents = async (
   )()
 
 export type NeighbourEvent = Awaited<ReturnType<typeof getNeighbourEvents>>[number]
+
+/** Festival visuals among event covers; deduplicated per request, as every card asks. */
+export const getGenericCoverUrls = cache(async () =>
+  cachedQuery(
+    async () => {
+      const covers = await prisma.event.groupBy({
+        by: ["coverImage", "city"],
+        where: { published: true, coverImage: { not: null } },
+      })
+      return genericCoverUrls(covers)
+    },
+    ["generic-covers"],
+    { revalidate: 1800, tags: ["events"] }
+  )()
+)
 
 export const getEventBySlug = async (slug: string, locale: Locale = "fr") => {
   const { year } = await getCurrentEdition()
@@ -304,14 +322,17 @@ export const getEventBySlug = async (slug: string, locale: Locale = "fr") => {
             select: { id: true, name: true, url: true, logo: true },
           },
         },
-        omit: { socialLinksCheckedAt: true },
+        omit: { socialLinksCheckedAt: true, descriptionFalcSourceHash: true },
       })
       if (!event) return null
       return {
         ...localizeEntity(event, locale, ["title", "description", "pricing", "coverImageAlt"]),
+        // The easy-to-read version exists in French only.
+        descriptionFalc: locale === "fr" ? event.descriptionFalc : null,
         photos: event.photos.map(({ altFr, altEn, ...photo }) => ({
           ...photo,
-          alt: (locale === "en" && altEn) || altFr,
+          alt: (locale === "en" && altEn?.trim()) || altFr,
+          altLang: locale === "en" && !altEn?.trim() && altFr?.trim() ? ("fr" as const) : undefined,
         })),
         themes: event.themes.map((theme) => ({
           slug: theme.slug,
@@ -324,7 +345,7 @@ export const getEventBySlug = async (slug: string, locale: Locale = "fr") => {
         updatedAt: event.updatedAt.toISOString(),
       }
     },
-    ["event-detail", "v3", slug, locale, String(year)],
+    ["event-detail", "v4", slug, locale, String(year)],
     { revalidate: 1800, tags: ["events", "themes"] }
   )()
 }
@@ -389,6 +410,28 @@ export const countEditionEvents = async (edition: ProgrammeEdition) => {
   )()
 }
 
+/**
+ * Towns offered while typing a search: only those of the programme being browsed (its
+ * edition and filters), one spelling per town, so a suggestion never leads to no result.
+ */
+export const getProgrammeCities = async (filters: EventFilters = {}) => {
+  const scope = { ...filters, search: undefined, page: undefined, lat: undefined, lng: undefined }
+  const { year } = await getCurrentEdition()
+
+  return cachedQuery(
+    async () => {
+      const rows = await prisma.event.groupBy({
+        by: ["city"],
+        where: await buildFilterWhere(scope),
+        _count: { _all: true },
+      })
+      return uniqueCities(rows.map((row) => ({ city: row.city, count: row._count._all })))
+    },
+    ["programme-cities", "v1", JSON.stringify(scope), String(year)],
+    { revalidate: 300, tags: ["events"] }
+  )()
+}
+
 export const getFilterCounts = async (filters: EventFilters = {}) => {
   const cacheKey = JSON.stringify(filters)
   const { year } = await getCurrentEdition()
@@ -398,7 +441,7 @@ export const getFilterCounts = async (filters: EventFilters = {}) => {
       const deptValues = ["CALVADOS", "EURE", "MANCHE", "ORNE", "SEINE_MARITIME"]
       const catValues = ["ILLUMINATIONS", "EXPOSITIONS", "ANIMATIONS", "VISITES"]
 
-      const [deptCounts, catCounts, passCount] = await Promise.all([
+      const [deptCounts, catCounts, passCount, accessibleCount] = await Promise.all([
         Promise.all(
           deptValues.map(async (d) =>
             prisma.event.count({
@@ -419,6 +462,12 @@ export const getFilterCounts = async (filters: EventFilters = {}) => {
             passPatrimoineUrl: { not: null },
           },
         }),
+        prisma.event.count({
+          where: {
+            ...(await buildFilterWhere({ ...filters, accessible: false })),
+            accessible: true,
+          },
+        }),
       ])
 
       const departments: Record<string, number> = {}
@@ -430,7 +479,7 @@ export const getFilterCounts = async (filters: EventFilters = {}) => {
         categories[c] = catCounts[i]
       })
 
-      return { departments, categories, passPatrimoine: passCount }
+      return { departments, categories, passPatrimoine: passCount, accessible: accessibleCount }
     },
     ["filter-counts", cacheKey, String(year)],
     { revalidate: 300, tags: ["events"] }

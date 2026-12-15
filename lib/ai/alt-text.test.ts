@@ -34,7 +34,11 @@ describe("generateAltTexts", () => {
     expect(messages[0].content).toMatch(/Ne devine jamais le type d'un bâtiment/)
     expect(messages[0].content).toMatch(/RÉPUBLIQUE FRANÇAISE.*désignent une mairie/)
     expect(messages[0].content).toMatch(/Ne les remplace jamais par un autre nom/)
-    expect(messages[0].content).toMatch(/125 caractères/)
+    expect(messages[0].content).toMatch(/120 caractères maximum/)
+    expect(messages[0].content).toMatch(/Décris seulement ce qui est visible/)
+    expect(messages[0].content).toMatch(/aucune émotion ni ambiance ressentie/)
+    expect(messages[0].content).toMatch(/N'ajoute aucun fait d'histoire du lieu/)
+    expect(messages[0].content).not.toMatch(/touche d'émotion/)
     expect(messages[1].content[0].text).toContain("Commune : Montville")
     expect(messages[1].content[1]).toEqual({
       type: "image_url",

@@ -7,8 +7,10 @@ import {
   normalizeEventIds,
   parseFavorites,
   parseStopDays,
+  resolveVisitDay,
   stopDay,
   toggleStop,
+  visitDays,
 } from "@/lib/travel-book/favorites"
 
 const manyIds = (count: number, prefix = "e") =>
@@ -133,5 +135,55 @@ describe("groupTravelBook", () => {
   it("groups by commune alphabetically", () => {
     const groups = groupTravelBook(events, "place", "fr")
     expect(groups.map((g) => g.label)).toEqual(["Bayeux", "Caen", "Rouen", null])
+  })
+})
+
+describe("visitDays", () => {
+  const nights = ["2027-05-21", "2027-05-22", "2027-05-23"]
+
+  it("offers every festival night an event spans", () => {
+    expect(visitDays("2027-05-21T16:00:00.000Z", "2027-05-22T21:00:00.000Z", nights)).toEqual([
+      "2027-05-21",
+      "2027-05-22",
+    ])
+  })
+
+  it("keeps a single day for a one-night event or an event without an end", () => {
+    expect(visitDays("2027-05-22T18:00:00.000Z", null, nights)).toEqual(["2027-05-22"])
+  })
+
+  it("narrows a long exhibition to the festival nights", () => {
+    expect(visitDays("2027-04-01T08:00:00.000Z", "2027-06-30T18:00:00.000Z", nights)).toEqual(
+      nights
+    )
+  })
+
+  it("keeps the first day of an event outside the festival, and none without a date", () => {
+    expect(visitDays("2027-06-10T18:00:00.000Z", null, nights)).toEqual(["2027-06-10"])
+    expect(visitDays(null, null, nights)).toEqual([])
+  })
+})
+
+describe("resolveVisitDay", () => {
+  it("keeps a stored day that is still one of the event's days, else its first one", () => {
+    expect(resolveVisitDay("2027-05-22", ["2027-05-21", "2027-05-22"])).toBe("2027-05-22")
+    expect(resolveVisitDay("2027-05-23", ["2027-05-21", "2027-05-22"])).toBe("2027-05-21")
+    expect(resolveVisitDay(undefined, [])).toBeNull()
+  })
+})
+
+describe("groupTravelBook with a visit day", () => {
+  it("files a multi-night event under the chosen day", () => {
+    const events = [
+      { id: "a", city: null, dateStart: "2027-05-21T16:00:00.000Z", timeStart: "18:00" },
+      { id: "b", city: null, dateStart: "2027-05-22T16:00:00.000Z", timeStart: "18:00" },
+    ]
+    const groups = groupTravelBook(events, "date", "fr", (event) =>
+      event.id === "a" ? "2027-05-22" : null
+    )
+    expect(groups).toHaveLength(1)
+    expect(groups[0].key).toBe("2027-05-22")
+    expect(groups[0].label).toBe("samedi 22 mai")
+    expect(groups[0].events.map((event) => event.id)).toEqual(["a", "b"])
   })
 })

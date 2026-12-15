@@ -48,6 +48,26 @@ const dayKey = (date: string | Date) =>
 export const stopDay = (date: string | Date | null | undefined): string | null =>
   date ? dayKey(date) : null
 
+/**
+ * Festival nights an event can be visited on: the edition's nights between its first and
+ * last day. An event outside the festival nights keeps its first day; no date, no day.
+ */
+export const visitDays = (
+  dateStart: string | Date | null | undefined,
+  dateEnd: string | Date | null | undefined,
+  nights: string[]
+): string[] => {
+  const first = stopDay(dateStart)
+  if (!first) return []
+  const last = stopDay(dateEnd) ?? first
+  const open = nights.filter((night) => night >= first && night <= last)
+  return open.length > 0 ? open : [first]
+}
+
+/** The stored visit day when it is still one of the event's days, else its first one. */
+export const resolveVisitDay = (stored: string | undefined, days: string[]): string | null =>
+  stored && days.includes(stored) ? stored : (days[0] ?? null)
+
 /** Only the stops still in the parcours count: removed ones leave stale entries behind. */
 const stopsOnDay = (ids: string[], days: StopDays, day: string) =>
   ids.filter((id) => days[id] === day).length
@@ -139,29 +159,35 @@ export type TravelBookGroup<T> = {
 
 export type TravelBookGrouping = "date" | "place"
 
-const dayLabel = (date: string, locale: string) =>
+/** "vendredi 21 mai" for a date or a "2027-05-21" festival day. */
+export const dayLabel = (date: string, locale: string) =>
   new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "fr-FR", {
     timeZone: FESTIVAL_TIME_ZONE,
     weekday: "long",
     day: "numeric",
     month: "long",
-  }).format(new Date(date))
+  }).format(new Date(DAY_PATTERN.test(date) ? `${date}T12:00:00Z` : date))
 
 const byStart = (a: GroupableEvent, b: GroupableEvent) =>
   (a.dateStart ?? "").localeCompare(b.dateStart ?? "") ||
   (a.timeStart ?? "99").localeCompare(b.timeStart ?? "99")
 
-/** Groups by festival day or by commune; the unknown group always comes last. */
+/**
+ * Groups by festival day or by commune; the unknown group always comes last. `dayOf` gives
+ * the visit day chosen for an event that runs several nights ("2027-05-22").
+ */
 export const groupTravelBook = <T extends GroupableEvent>(
   events: T[],
   grouping: TravelBookGrouping,
-  locale: string
+  locale: string,
+  dayOf?: (event: T) => string | null
 ): TravelBookGroup<T>[] => {
   const groups = new Map<string, TravelBookGroup<T>>()
   const sorted = [...events].sort(byStart)
 
   for (const event of sorted) {
-    const value = grouping === "date" ? event.dateStart : event.city?.trim() || null
+    const day = grouping === "date" && dayOf ? dayOf(event) : null
+    const value = grouping === "date" ? (day ?? event.dateStart) : event.city?.trim() || null
     const key = value === null ? "" : grouping === "date" ? dayKey(value) : value
     const label = value === null ? null : grouping === "date" ? dayLabel(value, locale) : value
     const group = groups.get(key) ?? { key, label, events: [] }

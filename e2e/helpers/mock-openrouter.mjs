@@ -9,23 +9,26 @@
 // Image descriptions (alt texts) get a fixed FR/EN text, or a 422 when the page
 // context contains ALT_FAILURE_MARKER. The spelling review fixes the words of
 // SPELLING_FIXES in the texts it gets. Review moderation follows the markers of
-// REVIEW_MARKERS in the comment and doubts otherwise. Other AI calls (publish
+// REVIEW_MARKERS in the comment and doubts otherwise. Easy-to-read (FALC)
+// requests get MOCK_FALC. Other AI calls (publish
 // review, translation) get a 503, as during an OpenRouter outage, so the other
 // specs can share the server.
 import { createServer } from "node:http"
-import { MOCK_ALT, REVIEW_MARKERS, SPELLING_FIXES } from "./mock-answers.mjs"
+import { MOCK_ALT, MOCK_FALC, REVIEW_MARKERS, SPELLING_FIXES } from "./mock-answers.mjs"
 
 const port = Number(process.argv[2] ?? 4011)
 
 // Written in the quality assistant's request (lib/quality/agent/ai.ts).
 const QUALITY_PROMPT_MARKER = "Champs à trouver"
 // Written in the alt text request (lib/ai/alt-text.ts).
-const ALT_PROMPT_MARKER = "textes alternatifs d'une image"
+const ALT_PROMPT_MARKER = "texte alternatif d'une photo"
 const ALT_FAILURE_MARKER = "[alt-ko]"
 // Written in the spelling review request (lib/ai/spelling.ts).
 const SPELLING_PROMPT_MARKER = "rédigés par un éditeur"
 // Written in the review moderation request (lib/ai/moderate-review.ts).
 const MODERATION_PROMPT_MARKER = "Tu modères les avis de visiteurs"
+// Written in the easy-to-read request (lib/ai/falc.ts).
+const FALC_PROMPT_MARKER = "facile à lire et à comprendre"
 
 const fixSpelling = (text) =>
   Object.entries(SPELLING_FIXES).reduce(
@@ -118,6 +121,17 @@ createServer((request, response) => {
           model: "mock/spelling",
           choices: [{ message: { content: JSON.stringify(spellingAnswer(body)) } }],
           usage: { prompt_tokens: 420, completion_tokens: 90, cost: 0.0002 },
+        })
+      )
+      return
+    }
+    if (body.includes(FALC_PROMPT_MARKER)) {
+      response.writeHead(200, { "Content-Type": "application/json" })
+      response.end(
+        JSON.stringify({
+          model: "mock/falc",
+          choices: [{ message: { content: JSON.stringify({ html: MOCK_FALC.html }) } }],
+          usage: { prompt_tokens: 900, completion_tokens: 120, cost: 0.0003 },
         })
       )
       return

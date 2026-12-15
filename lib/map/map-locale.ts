@@ -1,5 +1,5 @@
 /**
- * Mapbox GL ships its control labels in English only; screen readers would
+ * MapLibre ships its control labels in English only; screen readers would
  * announce "Zoom in" or "Toggle attribution" in the middle of a French page.
  */
 const FR: Record<string, string> = {
@@ -9,7 +9,7 @@ const FR: Record<string, string> = {
   "FullscreenControl.Exit": "Quitter le plein écran",
   "GeolocateControl.FindMyLocation": "Me localiser",
   "GeolocateControl.LocationNotAvailable": "Position indisponible",
-  "LogoControl.Title": "Site de Mapbox",
+  "LogoControl.Title": "Site de MapLibre",
   "Map.Title": "Carte",
   "Marker.Title": "Repère sur la carte",
   "NavigationControl.ResetBearing": "Réorienter la carte vers le nord",
@@ -21,10 +21,10 @@ const FR: Record<string, string> = {
   "ScaleControl.Kilometers": "km",
   "ScaleControl.Miles": "miles",
   "ScaleControl.NauticalMiles": "milles nautiques",
-  "ScrollZoomBlocker.CtrlMessage": "Utilisez Ctrl + molette pour zoomer sur la carte",
-  "ScrollZoomBlocker.CmdMessage": "Utilisez ⌘ + molette pour zoomer sur la carte",
-  "TouchPanBlocker.Message": "Utilisez deux doigts pour déplacer la carte",
+  "CooperativeGesturesHandler.WindowsHelpText": "Utilisez Ctrl + molette pour zoomer sur la carte",
+  "CooperativeGesturesHandler.MacHelpText": "Utilisez ⌘ + molette pour zoomer sur la carte",
+  "CooperativeGesturesHandler.MobileHelpText": "Utilisez deux doigts pour déplacer la carte",
 }
 
-/** `locale` option of `new mapboxgl.Map`; English keeps the Mapbox defaults. */
-export const mapboxLocale = (locale: string) => (locale === "fr" ? FR : undefined)
+/** `locale` option of `new maplibregl.Map`; English keeps the MapLibre defaults. */
+export const mapLocale = (locale: string) => (locale === "fr" ? FR : undefined)

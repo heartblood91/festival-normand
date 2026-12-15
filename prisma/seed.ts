@@ -2,6 +2,7 @@ import "dotenv/config"
 import { PrismaClient, Department, Category, PricingType } from "@prisma/client"
 import { PrismaPg } from "@prisma/adapter-pg"
 import { encodeTracked } from "@/lib/tourinsoft/tracked-fields"
+import { falcSourceHash } from "@/lib/events/falc"
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL })
 const prisma = new PrismaClient({ adapter })
@@ -79,6 +80,24 @@ const seedEditions = async () => {
     ],
   })
   console.log("Editions 2026 and 2027 seeded.")
+}
+
+// Easy-to-read (FALC) versions, written by hand from the seeded French description.
+const FALC_DESCRIPTIONS: Record<string, string> = {
+  "illumination-abbaye-aux-hommes": [
+    "<p>L'Abbaye aux Hommes est un très vieux bâtiment de Caen.</p>",
+    "<p>Une abbaye est un lieu où vivaient des moines.</p>",
+    "<p>Le soir, des lumières éclairent l'abbaye.</p>",
+    "<p>Vous pouvez marcher dans les jardins et dans le cloître.</p>",
+    "<p>Le cloître est une cour entourée de couloirs.</p>",
+    "<p><strong>Informations pratiques</strong></p>",
+    "<ul>",
+    "<li><strong>Quand :</strong> du vendredi 21 mai 2027 au dimanche 23 mai 2027, de 20 h à minuit</li>",
+    "<li><strong>Où :</strong> Abbaye aux Hommes, à Caen</li>",
+    "<li><strong>Prix :</strong> gratuit</li>",
+    "<li><strong>Accès :</strong> le lieu est accessible aux personnes en fauteuil roulant</li>",
+    "</ul>",
+  ].join(""),
 }
 
 const seedEvents = async () => {
@@ -506,6 +525,12 @@ const seedEvents = async () => {
       data: {
         ...event,
         coverImageAltFr: event.coverImage ? COVER_ALTS[event.slug] : null,
+        ...(FALC_DESCRIPTIONS[event.slug]
+          ? {
+              descriptionFalc: FALC_DESCRIPTIONS[event.slug],
+              descriptionFalcSourceHash: falcSourceHash(event.descriptionFr),
+            }
+          : {}),
         published: true,
         publishedAt: SEEDED_AT,
       },
@@ -1347,7 +1372,7 @@ Ce site est **non conforme** avec le référentiel général d'amélioration de 
 ## Contenus non accessibles
 
 - Certaines images importées depuis des sources externes peuvent ne pas disposer d'alternatives textuelles optimales.
-- La carte interactive (Mapbox) dispose d'une accessibilité limitée pour les utilisateurs de lecteurs d'écran.
+- La carte interactive dispose d'une accessibilité limitée pour les utilisateurs de lecteurs d'écran.
 
 ## Mesures d'accessibilité mises en œuvre
 
@@ -1381,7 +1406,7 @@ This website is **non-conformant** with the General Reference for Digital Access
 ## Non-accessible content
 
 - Some externally sourced images may lack optimal text alternatives.
-- The interactive map (Mapbox) has limited accessibility for screen reader users.
+- The interactive map has limited accessibility for screen reader users.
 
 ## Accessibility measures implemented
 

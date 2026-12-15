@@ -31,6 +31,12 @@ test.describe("Contact page", () => {
     await expect(page.getByRole("button", { name: /Envoyer/ })).toBeVisible()
   })
 
+  test("declares the purpose of personal fields for autofill (RGAA 11.13)", async ({ page }) => {
+    await expect(page.getByLabel(/Nom complet/)).toHaveAttribute("autocomplete", "name")
+    await expect(page.locator("#email")).toHaveAttribute("autocomplete", "email")
+    await expect(page.locator("#honeypot")).toHaveAttribute("autocomplete", "off")
+  })
+
   test("department select has all 5 departments", async ({ page }) => {
     const select = page.getByLabel(/Département/)
     await expect(select.locator("option")).toHaveCount(6) // 5 + placeholder

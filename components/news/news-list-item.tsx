@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils"
 import { HEADING_3 } from "@/lib/ui/classes"
 import { formatNewsDate } from "@/lib/utils/format-date"
 import { EventThumb } from "@/components/editorial/event-thumb"
+import { fallbackLang } from "@/lib/i18n/db"
 
 type NewsListItemProps = {
   article: {
@@ -13,6 +14,7 @@ type NewsListItemProps = {
     excerpt?: string | null
     coverImage?: string | null
     publishedAt?: string | null
+    frFallbacks?: readonly string[]
   }
   headingLevel?: "h2" | "h3"
   priority?: boolean
@@ -61,11 +63,19 @@ const NewsListItem = async ({
             {formatNewsDate(article.publishedAt, locale)}
           </time>
         ) : null}
-        <Heading className={cn(HEADING_3, "group-hover:text-primary mt-1 transition-colors")}>
+        <Heading
+          lang={fallbackLang(article, "title")}
+          className={cn(HEADING_3, "group-hover:text-primary mt-1 transition-colors")}
+        >
           {article.title}
         </Heading>
         {article.excerpt ? (
-          <p className="text-ed-bone text-ev-body mt-2 line-clamp-3">{article.excerpt}</p>
+          <p
+            lang={fallbackLang(article, "excerpt")}
+            className="text-ed-bone text-ev-body mt-2 line-clamp-3"
+          >
+            {article.excerpt}
+          </p>
         ) : null}
       </div>
     </Link>

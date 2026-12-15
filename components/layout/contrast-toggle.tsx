@@ -1,50 +1,28 @@
 "use client"
 
-import { useState, useEffect } from "react"
 import { useTranslations } from "next-intl"
 import { Eye } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useA11yPreferences } from "@/lib/a11y/use-a11y-preferences"
 
-const STORAGE_KEY = "pel-high-contrast"
-
-type ContrastToggleProps = {
-  /** Icon-only, 44px square: the header bar from lg. The name stays "Contraste". */
-  compact?: boolean
-}
-
-const ContrastToggle = ({ compact = false }: ContrastToggleProps) => {
+/** Admin sidebar shortcut: the same saved preference as the public "Accessibilité" panel. */
+const ContrastToggle = () => {
   const t = useTranslations("a11y")
-  const [highContrast, setHighContrast] = useState(false)
-
-  useEffect(() => {
-    const stored = localStorage.getItem(STORAGE_KEY)
-    if (stored === "true") {
-      setHighContrast(true)
-      document.documentElement.classList.add("high-contrast")
-    }
-  }, [])
-
-  const toggle = () => {
-    const next = !highContrast
-    setHighContrast(next)
-    localStorage.setItem(STORAGE_KEY, String(next))
-    document.documentElement.classList.toggle("high-contrast", next)
-  }
+  const { preferences, update } = useA11yPreferences()
+  const highContrast = preferences.contrast === "high"
 
   return (
     <button
       type="button"
-      onClick={toggle}
+      onClick={() => update({ contrast: highContrast ? "default" : "high" })}
       className={cn(
-        "hover:text-primary text-ev-label inline-flex items-center font-sans font-medium transition-colors",
-        compact ? "size-11 justify-center" : "min-h-10 gap-2",
-        highContrast ? "text-primary" : compact ? "text-foreground" : "text-ed-bone"
+        "hover:text-primary text-ev-label inline-flex min-h-11 items-center gap-2 font-sans font-medium transition-colors",
+        highContrast ? "text-primary" : "text-ed-bone"
       )}
       aria-pressed={highContrast}
-      title={compact ? t("contrast") : undefined}
     >
-      <Eye className={compact ? "size-5" : "size-4"} aria-hidden="true" />
-      <span className={compact ? "sr-only" : undefined}>{t("contrast")}</span>
+      <Eye className="size-4" aria-hidden="true" />
+      {t("contrast")}
     </button>
   )
 }

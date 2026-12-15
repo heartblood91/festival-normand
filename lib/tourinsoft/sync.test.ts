@@ -93,6 +93,7 @@ describe("tourinsoft sync", () => {
       published: true,
       slug: "lumieres-de-pontecoulant",
     })
+    expect(data).not.toHaveProperty("descriptionFalc")
     expect(requireRoleMock).not.toHaveBeenCalled()
     expect(mockPrisma.syncRun.update).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ status: "SUCCESS", created: 1 }) })
@@ -356,6 +357,16 @@ describe("editor-owned fields", () => {
     )
     expect(data.location).toBe("Abbaye")
     expect(mockPrisma.tourinsoftChange.create).not.toHaveBeenCalled()
+  })
+
+  it("never writes the easy-to-read (FALC) version, even when the description changes", async () => {
+    const data = await changedSync(
+      stored({ descriptionFalc: "<p>Texte facile à lire.</p>", descriptionFalcSourceHash: "h" }),
+      moved({ Descriptif: "Une toute nouvelle description de l'événement." })
+    )
+    expect(data.descriptionFr).toContain("Une toute nouvelle description")
+    expect(data).not.toHaveProperty("descriptionFalc")
+    expect(data).not.toHaveProperty("descriptionFalcSourceHash")
   })
 
   it("holds an edited field and records the upstream change", async () => {

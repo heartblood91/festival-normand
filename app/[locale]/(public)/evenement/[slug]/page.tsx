@@ -1,11 +1,10 @@
 import type { Metadata } from "next"
 import type { Locale } from "@/lib/i18n/config"
 import { notFound } from "next/navigation"
-import Image from "next/image"
 import { ChevronRight } from "lucide-react"
 import { Link } from "@/lib/i18n/routing"
 import { getTranslations, setRequestLocale } from "next-intl/server"
-import { getEventBySlug, getNeighbourEvents } from "@/lib/queries/events"
+import { getEventBySlug, getGenericCoverUrls, getNeighbourEvents } from "@/lib/queries/events"
 import { pickNearbySuggestions } from "@/lib/events/nearby"
 import { NearbySuggestions } from "@/components/event-detail/nearby-suggestions"
 import { EventContact } from "@/components/event-detail/event-contact"
@@ -13,10 +12,12 @@ import { EventEssentials } from "@/components/event-detail/event-essentials"
 import { EventActions } from "@/components/event-detail/event-actions"
 import { EventSection } from "@/components/event-detail/event-section"
 import { EventGallery } from "@/components/event-detail/event-gallery"
+import { EventHero } from "@/components/event-detail/event-hero"
 import { GettingThere } from "@/components/event-detail/getting-there"
 import { GoFurther } from "@/components/event-detail/go-further"
 import type { LightboxPhoto } from "@/components/media/lightbox"
 import { eventPhotoSources } from "@/lib/events/photo-sources"
+import { splitEventVisuals } from "@/lib/events/generic-covers"
 import { isInNormandyBounds } from "@/lib/geo/normandy"
 import { directionsUrl } from "@/lib/geo/directions"
 import { eventPassPage } from "@/lib/pass-patrimoine/url"
@@ -27,14 +28,13 @@ import { EventCommunity, communitySocials } from "@/components/event-detail/even
 import { getEventReviews } from "@/lib/queries/reviews"
 import { archivedEditionYear } from "@/lib/festival/programme-edition"
 import { getCurrentEdition } from "@/lib/queries/edition"
-import { MarkdownContent } from "@/components/news/markdown-content"
-import { htmlToMarkdown } from "@/lib/utils/markdown"
-import { descriptionToPlainText, isHtmlDescription } from "@/lib/events/description"
+import { EventDescription } from "@/components/event-detail/event-description"
+import { descriptionToPlainText } from "@/lib/events/description"
+import { fallbackLang } from "@/lib/i18n/db"
 import { HEADING_3 } from "@/lib/ui/classes"
 import { eventStructuredData, jsonForScript } from "@/lib/events/structured-data"
 import { localeAlternates } from "@/lib/seo/alternates"
 import { ogImages } from "@/lib/seo/og-image"
-import { hasMapboxToken } from "@/lib/map/token"
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pierresenlumieres.fr"
 
@@ -62,6 +62,7 @@ export const generateMetadata = async ({ params }: EventDetailPageProps): Promis
   }
 
   const description = descriptionToPlainText(event.description).slice(0, 160)
+  const visuals = splitEventVisuals(eventPhotoSources(event), await getGenericCoverUrls())
 
   return {
     title: event.title,
@@ -69,9 +70,7 @@ export const generateMetadata = async ({ params }: EventDetailPageProps): Promis
     openGraph: {
       title: event.title,
       description,
-      images: ogImages(
-        event.photos.length > 0 ? eventPhotoSources(event)[0].url : event.coverImage
-      ),
+      images: ogImages((visuals.photos[0] ?? visuals.illustration)?.url ?? event.coverImage),
       type: "article",
     },
     alternates: localeAlternates(locale, `/evenement/${slug}`),
@@ -107,20 +106,32 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
   const passPage = eventPassPage(event.passPatrimoineUrl, passSettings.passEnabled)
   const directionsHref = directionsUrl(event)
 
-  const sources = eventPhotoSources(event)
+  // Festival posters never stand for the place: the first real photo leads, the poster
+  // only shows, uncropped and small, when the event has no photo of its own.
+  const { photos: sources, illustration } = splitEventVisuals(
+    eventPhotoSources(event),
+    await getGenericCoverUrls()
+  )
+  // The alt falls back from the photo's own description to the cover's, the photo title and the
+  // event title; `lang` follows the text actually used (French on an English page if untranslated).
+  const describe = (photo: (typeof sources)[number]) => {
+    if (photo.alt?.trim()) return { alt: photo.alt.trim(), lang: photo.altLang }
+    if (photo.url === event.coverImage && event.coverImageAlt) {
+      return { alt: event.coverImageAlt, lang: fallbackLang(event, "coverImageAlt") }
+    }
+    if (photo.title?.trim()) {
+      return { alt: photo.title.trim(), lang: locale === "en" ? "fr" : undefined }
+    }
+    return { alt: event.title, lang: fallbackLang(event, "title") }
+  }
   const photos: LightboxPhoto[] = sources.map((photo, index) => ({
     key: `${index}:${photo.url}`,
     url: photo.url,
-    alt:
-      photo.alt?.trim() ||
-      (index === 0 && photo.url === event.coverImage && event.coverImageAlt) ||
-      photo.title?.trim() ||
-      event.title,
+    ...describe(photo),
     title: photo.title?.trim() || null,
     credit: photo.credit ?? null,
   }))
-  const [hero] = photos
-  const paragraphs = event.description.split("\n").filter((p) => p.trim().length > 0)
+  const hero = photos.at(0)
   const hasOrganizer = Boolean(
     event.organizer ||
     event.email ||
@@ -137,7 +148,7 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
     },
     {
       url: `${BASE_URL}/${locale}/evenement/${slug}`,
-      images: photos.slice(0, 3).map((photo) => photo.url),
+      images: (illustration ? [illustration] : photos).slice(0, 3).map((photo) => photo.url),
       locale,
     }
   )
@@ -178,33 +189,19 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
             <ChevronRight className="size-3.5" />
           </li>
           <li className="min-w-0">
-            <span aria-current="page" className="text-ed-bone block truncate">
+            <span
+              aria-current="page"
+              lang={fallbackLang(event, "title")}
+              className="text-ed-bone block truncate"
+            >
               {event.title}
             </span>
           </li>
         </ol>
       </nav>
 
-      <article className="pb-20 font-sans md:pb-24">
-        {/* Photo first: the place is what visitors recognise. Credits stay visible on every photo.
-            From lg the photo yields to the window height, so a two-line title and the essentials
-            (when, where, price, access) still fit above the fold at 1366×768. */}
-        <figure className="relative mt-4 aspect-[16/10] w-full overflow-hidden sm:aspect-[2/1] md:mt-4 md:aspect-auto md:h-[clamp(240px,34vh,520px)] lg:h-[clamp(200px,min(34vh,calc(100svh-548px)),520px)]">
-          <Image
-            src={hero.url}
-            alt={hero.alt}
-            fill
-            sizes="100vw"
-            priority
-            fetchPriority="high"
-            className="object-cover"
-          />
-          {hero.credit ? (
-            <figcaption className="bg-ed-bg-deep/75 text-ed-bone text-ev-label absolute right-3 bottom-3 px-2 py-0.5 backdrop-blur-sm">
-              © {hero.credit}
-            </figcaption>
-          ) : null}
-        </figure>
+      <article className="pb-20 font-sans md:pb-24" data-archive={archivedYear ? "" : undefined}>
+        <EventHero hero={hero} illustration={illustration} />
 
         <div className="mx-auto mt-5 max-w-7xl px-4 md:mt-6 md:px-6">
           <div className="flex flex-wrap gap-2">
@@ -223,7 +220,10 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
               </span>
             ) : null}
           </div>
-          <h1 className="text-foreground font-display mt-3 max-w-4xl text-[clamp(1.75rem,1.1rem+2.8vw,3.5rem)] leading-[1.05] font-normal tracking-[-0.02em] text-balance break-words italic">
+          <h1
+            lang={fallbackLang(event, "title")}
+            className="text-foreground font-display mt-3 max-w-4xl text-[clamp(1.75rem,1.1rem+2.8vw,3.5rem)] leading-[1.05] font-normal tracking-[-0.02em] text-balance break-words italic"
+          >
             {event.title}
           </h1>
         </div>
@@ -234,26 +234,29 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
           title={event.title}
           dateStart={event.dateStart}
           directionsHref={directionsHref}
+          archivedYear={archivedYear}
+          className="mt-6 md:mt-8"
         />
 
-        <EventSection id="about-title" title={t("events.aboutTitle")} landmark={false}>
+        <EventSection
+          id="about-title"
+          title={t("events.aboutTitle")}
+          landmark={false}
+          // The actions above already end the hero: no second large gap before this rule.
+          className="mt-6 md:mt-8"
+        >
           <div className="lg:grid lg:grid-cols-12 lg:gap-x-12">
-            <div className="max-w-[65ch] min-w-0 lg:col-span-8">
-              {isHtmlDescription(event.description) ? (
-                // Edited in the admin rich-text editor: same rendering as pages and news.
-                <MarkdownContent content={htmlToMarkdown(event.description)} variant="reading" />
-              ) : (
-                <div className="space-y-5">
-                  {paragraphs.map((paragraph, i) => (
-                    <p
-                      key={i}
-                      className="text-ed-bone text-ev-body text-pretty break-words md:text-lg/[1.7]"
-                    >
-                      {paragraph}
-                    </p>
-                  ))}
-                </div>
-              )}
+            <div
+              lang={fallbackLang(event, "description")}
+              className="max-w-[65ch] min-w-0 lg:col-span-8"
+            >
+              <EventDescription
+                description={event.description}
+                descriptionFalc={event.descriptionFalc}
+                withFalc={locale === "fr"}
+                falcLabel={t("events.falcLabel")}
+                falcMissing={t("events.falcMissing")}
+              />
             </div>
             {event.themes.length > 0 ? (
               <div className="mt-10 lg:col-span-4 lg:mt-0">
@@ -304,8 +307,9 @@ const EventDetailPage = async ({ params }: EventDetailPageProps) => {
             <NearbySuggestions
               items={nearby.items}
               sameDay={nearby.sameDay}
-              withMap={hasNormandyCoordinates && hasMapboxToken()}
+              withMap={hasNormandyCoordinates}
               locale={locale}
+              archived={archivedYear !== null}
             />
           </GettingThere>
         </EventSection>

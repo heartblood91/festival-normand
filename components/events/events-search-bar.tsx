@@ -1,12 +1,12 @@
 "use client"
 
-import { useState, type KeyboardEvent } from "react"
-import { useSearchParams } from "next/navigation"
+import { useRef, useState, type KeyboardEvent } from "react"
 import { useTranslations } from "next-intl"
-import { Search } from "lucide-react"
-import { useRouter } from "@/lib/i18n/routing"
+import { Search, X } from "lucide-react"
 import { cn, removeAccents } from "@/lib/utils"
 import { FIELD } from "@/lib/ui/classes"
+import { readProgrammeSearch, withProgrammeSearch } from "@/lib/festival/programme-url"
+import { useProgrammeUrl } from "@/components/events/use-programme-url"
 
 type EventsSearchBarProps = {
   cities: string[]
@@ -17,10 +17,17 @@ const LISTBOX_ID = "events-city-suggestions"
 const optionId = (index: number) => `events-city-option-${index}`
 
 const EventsSearchBar = ({ cities }: EventsSearchBarProps) => {
-  const router = useRouter()
   const t = useTranslations()
-  const searchParams = useSearchParams()
-  const [query, setQuery] = useState(searchParams.get("search") ?? "")
+  const { params, navigate } = useProgrammeUrl()
+  const urlSearch = readProgrammeSearch(params)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [query, setQuery] = useState(urlSearch)
+  // Back, Forward and « Effacer » change the URL: the field follows it.
+  const [syncedSearch, setSyncedSearch] = useState(urlSearch)
+  if (syncedSearch !== urlSearch) {
+    setSyncedSearch(urlSearch)
+    setQuery(urlSearch)
+  }
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
 
@@ -40,16 +47,15 @@ const EventsSearchBar = ({ cities }: EventsSearchBarProps) => {
   }
 
   const submit = (searchQuery: string) => {
-    const params = new URLSearchParams(searchParams.toString())
-    if (searchQuery.trim()) {
-      params.set("search", searchQuery.trim())
-    } else {
-      params.delete("search")
-    }
-    params.delete("page")
-    const qs = params.toString()
-    router.push(`/evenements${qs ? `?${qs}` : ""}`)
+    if (searchQuery.trim() !== urlSearch) navigate(withProgrammeSearch(params, searchQuery))
     close()
+  }
+
+  const clear = () => {
+    setQuery("")
+    close()
+    if (urlSearch) navigate(withProgrammeSearch(params, ""))
+    inputRef.current?.focus()
   }
 
   const selectCity = (city: string) => {
@@ -93,6 +99,7 @@ const EventsSearchBar = ({ cities }: EventsSearchBarProps) => {
           aria-hidden="true"
         />
         <input
+          ref={inputRef}
           type="search"
           value={query}
           onChange={(event) => {
@@ -108,7 +115,8 @@ const EventsSearchBar = ({ cities }: EventsSearchBarProps) => {
           placeholder={t("editorial.searchPlaceholder")}
           className={cn(
             FIELD,
-            "placeholder:text-ed-mute min-h-12 pl-10 [&::-webkit-search-cancel-button]:appearance-none"
+            "placeholder:text-ed-mute min-h-12 pl-10 [&::-webkit-search-cancel-button]:appearance-none",
+            query && "pr-12"
           )}
           aria-label={t("search.ariaLabel")}
           aria-autocomplete="list"
@@ -118,6 +126,16 @@ const EventsSearchBar = ({ cities }: EventsSearchBarProps) => {
           role="combobox"
           autoComplete="off"
         />
+        {query ? (
+          <button
+            type="button"
+            onClick={clear}
+            className="text-ed-mute hover:text-primary absolute top-1/2 right-0.5 inline-flex size-11 -translate-y-1/2 items-center justify-center transition-colors"
+          >
+            <X className="size-4" aria-hidden="true" />
+            <span className="sr-only">{t("search.clear")}</span>
+          </button>
+        ) : null}
       </form>
 
       {expanded && (

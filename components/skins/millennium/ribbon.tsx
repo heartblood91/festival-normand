@@ -6,8 +6,8 @@ import type { SkinSlotProps } from "@/components/skins/types"
 const EXAMPLE_LOGO = "/themes/millennium-emblem.svg"
 
 /** Heraldic red band above the header; scrolls away with the page. */
-export const MillenniumRibbon = ({ locale, themeSlug, logo, texts }: SkinSlotProps) => {
-  const copy = millenniumCopy(locale, texts)
+export const MillenniumRibbon = ({ locale, themeSlug, logo, texts, hasEvents }: SkinSlotProps) => {
+  const copy = millenniumCopy(locale, texts, hasEvents)
   return (
     <aside
       aria-label={copy.title}

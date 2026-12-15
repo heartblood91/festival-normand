@@ -28,11 +28,11 @@ test.describe("Home page", () => {
   test("displays the header city search", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto("/")
-    // From lg the field opens from a compact button in the header bar.
-    await page.locator("header").getByRole("button", { name: "Rechercher un événement" }).click()
-    const searchInput = page.getByRole("searchbox", { name: /Rechercher un événement/i })
+    const searchInput = page
+      .locator("header")
+      .getByRole("searchbox", { name: /Rechercher un événement/i })
     await expect(searchInput).toBeVisible()
-    await expect(searchInput).toBeFocused()
+    await expect(searchInput).toHaveAttribute("placeholder", /Ville, lieu ou événement/)
   })
 
   test("introduces the festival above the Normandy map", async ({ page }) => {

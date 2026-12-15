@@ -1,3 +1,5 @@
+import { descriptionToPlainText } from "@/lib/events/description"
+
 /** RGAA advises short alternatives; screen readers read them in full. */
 export const ALT_MAX_LENGTH = 150
 /** What the AI may write: shorter, so an editor can still add a word. */
@@ -33,23 +35,41 @@ export const cleanAltProposal = (text: string): string => {
   return cut.slice(0, cut.lastIndexOf(" ")).replace(/[\s,;:]+$/, "")
 }
 
-/** What the alt text model knows of the page: the event, its place and its commune. */
+/** Longest part of the event presentation given to the model: enough for a hint of history. */
+const ALT_CONTEXT_DESCRIPTION_LENGTH = 400
+
+/** Opening of a plain text, cut on a word boundary. */
+const opening = (text: string, max: number) => {
+  if (text.length <= max) return text
+  const cut = text.slice(0, max + 1)
+  return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[\s,;:]+$/, "")}…`
+}
+
+/**
+ * What the alt text model knows of the page: the event, its place, its commune and the start
+ * of its presentation (where organisers tell the place's history).
+ */
 export const altContext = ({
   title,
   place,
   commune,
+  description,
 }: {
   title?: string | null
   place?: string | null
   commune?: string | null
-}): string =>
-  [
+  description?: string | null
+}): string => {
+  const presentation = description ? descriptionToPlainText(description) : ""
+  return [
     title?.trim() && `Événement : ${title.trim()}`,
     place?.trim() && `Lieu : ${place.trim()}`,
     commune?.trim() && `Commune : ${commune.trim()}`,
+    presentation && `Présentation : ${opening(presentation, ALT_CONTEXT_DESCRIPTION_LENGTH)}`,
   ]
     .filter(Boolean)
     .join("\n")
+}
 
 /**
  * Public URL the vision model can fetch: absolute http(s) URLs as is, site

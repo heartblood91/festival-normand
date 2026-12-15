@@ -6,6 +6,7 @@ import {
   MISSING_EDITOR,
 } from "./helpers/admin"
 import { hasDatabase, query } from "./helpers/db"
+import { EVENT_LINK } from "./helpers/event-links"
 
 // Design audit follow-ups (docs/reports/design-audit.md): broken assets, unreadable
 // mobile labels, partner grid filler and the contact form when no mailer is configured.
@@ -20,7 +21,7 @@ const tinyTexts = (page: Page) =>
       // The millennium frieze is a decorative skin with its own lettering.
       if (element.closest("[data-millennium-frieze]")) continue
       // Numbered map markers are graphics named by their aria-label (design audit note 10).
-      if (element.closest(".mapboxgl-marker")) continue
+      if (element.closest(".maplibregl-marker")) continue
       const ownText = [...element.childNodes]
         .filter((node) => node.nodeType === Node.TEXT_NODE)
         .map((node) => node.textContent?.trim() ?? "")
@@ -62,7 +63,7 @@ test.describe("design: mobile legibility", () => {
     test.setTimeout(120_000)
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto("/fr/evenements")
-    const event = await page.locator('a[href*="/evenement/"]').first().getAttribute("href")
+    const event = await page.locator(EVENT_LINK).first().getAttribute("href")
     const problems: string[] = []
     for (const path of [
       "/fr",

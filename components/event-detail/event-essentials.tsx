@@ -2,9 +2,12 @@ import type { ReactNode } from "react"
 import { getTranslations } from "next-intl/server"
 import { Accessibility, CalendarDays, MapPin, Ticket, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { ESSENTIALS_GRID } from "@/lib/ui/classes"
 import { formatFullDateRange, formatTime } from "@/lib/utils/format-date"
 import { pricingDisplay, pricingLabelsFrom } from "@/lib/events/pricing"
 import type { EventDetail } from "@/lib/queries/events"
+import { fallbackLang } from "@/lib/i18n/db"
+import { formatCity } from "@/lib/text/title-case"
 
 type EventEssentialsProps = {
   event: Pick<
@@ -22,7 +25,7 @@ type EventEssentialsProps = {
     | "childrenPriceMin"
     | "childrenPriceMax"
     | "accessible"
-  >
+  > & { frFallbacks?: readonly string[] }
   locale: string
   className?: string
 }
@@ -59,6 +62,9 @@ export const EventEssentials = async ({ event, locale, className }: EventEssenti
   const end = formatTime(event.timeEnd ?? undefined)
   const time = start ? (end ? `${start} – ${end}` : t("fromTime", { time: start })) : null
   const price = pricingDisplay(event, pricingLabelsFrom(t), locale)
+  // The free-text detail is the organiser's own wording, in French until translated.
+  const priceText = (text: string | null) =>
+    text ? <span lang={fallbackLang(event, "pricing")}>{text}</span> : null
 
   return (
     <section
@@ -69,7 +75,7 @@ export const EventEssentials = async ({ event, locale, className }: EventEssenti
       <h2 id="essentials-title" className="sr-only">
         {t("practicalInfo")}
       </h2>
-      <dl className="border-primary/20 grid grid-cols-2 border-y lg:grid-cols-[1.3fr_1.3fr_1fr_1fr]">
+      <dl className={cn("border-primary/20 grid grid-cols-2 border-y", ESSENTIALS_GRID)}>
         <Cell
           icon={CalendarDays}
           label={t("when")}
@@ -81,7 +87,7 @@ export const EventEssentials = async ({ event, locale, className }: EventEssenti
           icon={MapPin}
           label={t("where")}
           value={event.location}
-          detail={`${event.city} · ${tDepartments(event.department)}`}
+          detail={`${formatCity(event.city)} · ${tDepartments(event.department)}`}
           className="col-span-2 border-t py-4 lg:col-span-1 lg:border-t-0 lg:border-l lg:px-6"
         />
         <Cell
@@ -101,17 +107,17 @@ export const EventEssentials = async ({ event, locale, className }: EventEssenti
                 ))}
               </span>
             ) : (
-              price.detail
+              priceText(price.detail)
             )
           }
-          detail={price.tags.length > 0 ? price.detail : null}
-          className="border-t py-4 pr-4 lg:border-t-0 lg:border-l lg:px-6"
+          detail={price.tags.length > 0 ? priceText(price.detail) : null}
+          className="xs:max-lg:pr-4 xs:col-span-1 col-span-2 border-t py-4 lg:border-t-0 lg:border-l lg:px-6"
         />
         <Cell
           icon={Accessibility}
           label={t("access")}
           value={event.accessible ? t("accessible") : t("accessUnknown")}
-          className="border-t border-l py-4 pl-4 lg:border-t-0 lg:px-6"
+          className="xs:max-lg:pl-4 xs:col-span-1 xs:border-l col-span-2 border-t py-4 lg:border-t-0 lg:px-6"
         />
       </dl>
     </section>

@@ -56,7 +56,12 @@ export const EventGallery = ({ photos, initialIndex = 0 }: EventGalleryProps) =>
           <button
             type="button"
             aria-haspopup="dialog"
-            aria-label={t("gallery.open", { alt: photo.alt })}
+            aria-label={
+              // Untitled photos share the event name as alt: the position tells them apart.
+              total > 1
+                ? t("gallery.openNumbered", { index: index + 1, total, alt: photo.alt })
+                : t("gallery.open", { alt: photo.alt })
+            }
             onClick={() => setLightboxIndex(index)}
             {...swipe}
             className="bg-ed-bg-deep relative block aspect-[4/3] w-full cursor-zoom-in touch-pan-y touch-pinch-zoom overflow-hidden sm:aspect-[16/10]"

@@ -15,10 +15,8 @@ const PNG_1PX = Buffer.from(
 const ribbonLogo = (page: Page) =>
   page.getByRole("complementary", { name: MILLENNIUM }).locator("img").first()
 
-const ribbonLink = (page: Page) =>
-  page
-    .getByRole("complementary", { name: MILLENNIUM })
-    .getByRole("link", { name: "Les événements du millénaire" })
+const ribbonLink = (page: Page, name = "Les événements du millénaire") =>
+  page.getByRole("complementary", { name: MILLENNIUM }).getByRole("link", { name })
 
 const themeRow = (page: Page) => page.getByRole("listitem").filter({ hasText: THEME.name })
 
@@ -159,8 +157,12 @@ test.describe("Millennium skin", () => {
         await page.getByRole("button", { name: "Mettre à jour" }).click()
         await expect(page).toHaveURL(/\/admin\/themes$/, { timeout: 15_000 })
         await expect(themeRow(page)).toContainText("2026, 2027")
+        // The theme has no event yet: the ribbon invites to discover it, it promises no list.
         await page.goto("/fr")
-        await expect(ribbonLink(page)).toHaveAttribute("href", `/fr/thematique/${THEME.slug}`)
+        await expect(ribbonLink(page, "Découvrir le millénaire")).toHaveAttribute(
+          "href",
+          `/fr/thematique/${THEME.slug}`
+        )
         await expect(ribbonLogo(page)).toHaveAttribute("src", UPLOADED_LOGO)
       } finally {
         await deleteThemeIfPresent(page)
@@ -218,6 +220,9 @@ test.describe("Millennium skin", () => {
         await expect(page.getByRole("heading", { level: 1, name: CMS_THEME.name })).toBeVisible()
         await expect(page.getByText("Un fil rouge pour les tests.")).toBeVisible()
         await expect(page.locator(`img[src="${UPLOADED_LOGO}"][alt=""]`)).toHaveCount(1)
+        await expect(
+          page.getByText(/Ses lieux seront annoncés .* avant le festival \(/)
+        ).toBeVisible()
         await expect(page.getByRole("link", { name: "Parcourir le programme" })).toBeVisible()
 
         // Tag a public event of the edition, then save the theme to refresh the site.

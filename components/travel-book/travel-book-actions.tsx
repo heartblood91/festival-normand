@@ -127,9 +127,10 @@ export const ImportTravelBook = ({ stops }: { stops: IncomingStop[] }) => {
   const [message, setMessage] = useState("")
 
   const importAll = () => {
-    const { added, skipped, skippedDay } = addMany(stops)
+    const { added, skipped, skippedDay, persisted } = addMany(stops)
     const parts = [
       added > 0 ? t("importedAdded", { count: added }) : null,
+      added > 0 && !persisted ? t("notPersisted") : null,
       skipped > 0 ? t("importedFull", { count: skipped, max: MAX_STOPS }) : null,
       skippedDay > 0 ? t("importedDayFull", { count: skippedDay, max: MAX_STOPS_PER_DAY }) : null,
     ].filter(Boolean)

@@ -25,6 +25,8 @@ type EventThumbProps = {
   className?: string
   sizes?: string
   priority?: boolean
+  /** "contain" for festival posters: their text must never be cropped. */
+  fit?: "cover" | "contain"
 }
 
 const EventThumb = ({
@@ -35,12 +37,13 @@ const EventThumb = ({
   className,
   sizes = "120px",
   priority = false,
+  fit = "cover",
 }: EventThumbProps) => {
   const base = cn("border-primary/30 relative overflow-hidden border", className)
 
   if (coverImage) {
     return (
-      <div className={base}>
+      <div className={cn(base, fit === "contain" && "bg-black")}>
         {/* Decorative: thumbs sit inside a card link already named by the event title. */}
         <Image
           src={coverImage}
@@ -48,7 +51,7 @@ const EventThumb = ({
           fill
           sizes={sizes}
           priority={priority}
-          className="object-cover"
+          className={fit === "contain" ? "object-contain" : "object-cover"}
         />
       </div>
     )

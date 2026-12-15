@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
-import { Facebook, Instagram, Search } from "lucide-react"
+import { Facebook, Instagram, Route, Search } from "lucide-react"
 import { useTranslations, useLocale } from "next-intl"
 import { Link, useRouter } from "@/lib/i18n/routing"
 import { cn } from "@/lib/utils"
@@ -10,8 +10,9 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { NAV_ITEMS, CTA_HREF, SOCIAL_LINKS } from "@/lib/navigation"
 import { isNavActive } from "@/lib/utils/nav"
 import { LanternLogo } from "@/components/editorial/lantern-logo"
-import { ContrastToggle } from "@/components/layout/contrast-toggle"
+import { AccessibilityButton } from "@/components/a11y/accessibility-panel"
 import { LocaleSwitcher } from "@/components/layout/locale-switcher"
+import { useFavorites } from "@/lib/travel-book/use-favorites"
 
 type MobileNavProps = {
   open: boolean
@@ -24,6 +25,9 @@ const MobileNav = ({ open, onOpenChange, pathname }: MobileNavProps) => {
   const locale = useLocale()
   const router = useRouter()
   const [query, setQuery] = useState("")
+  const { ids } = useFavorites()
+  const pathWithoutLocale = pathname.replace(`/${locale}`, "") || "/"
+  const parcoursActive = isNavActive("/parcours", pathWithoutLocale)
 
   const search = (event: FormEvent) => {
     event.preventDefault()
@@ -72,7 +76,6 @@ const MobileNav = ({ open, onOpenChange, pathname }: MobileNavProps) => {
 
         <nav className="flex flex-col px-4 pt-2" aria-label={t("a11y.mainNav")}>
           {NAV_ITEMS.map((item) => {
-            const pathWithoutLocale = pathname.replace(`/${locale}`, "") || "/"
             const isActive = isNavActive(item.href, pathWithoutLocale)
             return (
               <Link
@@ -89,12 +92,33 @@ const MobileNav = ({ open, onOpenChange, pathname }: MobileNavProps) => {
               </Link>
             )
           })}
+          <Link
+            href="/parcours"
+            onClick={() => onOpenChange(false)}
+            aria-label={t("travelBook.nav", { count: ids.length })}
+            aria-current={parcoursActive ? "page" : undefined}
+            className={cn(
+              "hover:text-primary border-primary/15 flex min-h-12 items-center gap-3 border-b font-sans text-lg font-medium transition-colors",
+              parcoursActive ? "text-primary" : "text-foreground"
+            )}
+          >
+            <Route className="text-primary size-5 shrink-0" aria-hidden="true" />
+            {t("travelBook.title")}
+            {ids.length > 0 ? (
+              <span
+                aria-hidden="true"
+                className="bg-primary text-primary-foreground min-w-6 rounded-full px-2 text-center font-mono text-sm leading-6"
+              >
+                {ids.length}
+              </span>
+            ) : null}
+          </Link>
         </nav>
 
         <div className="mt-auto flex flex-col gap-4 p-4">
           <div className="flex items-center gap-6">
-            <ContrastToggle />
-            <LocaleSwitcher />
+            <AccessibilityButton onBeforeOpen={() => onOpenChange(false)} />
+            <LocaleSwitcher compact />
           </div>
 
           <Link

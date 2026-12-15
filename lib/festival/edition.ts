@@ -175,7 +175,7 @@ export const tonightNight = (edition: Edition, now: Date = new Date()): Festival
 }
 
 /** Calendar year of the edition, in server local time like the event dates. */
-export const editionYearRange = (edition: Edition) => ({
+export const editionYearRange = (edition: Pick<Edition, "year">) => ({
   gte: new Date(`${edition.year}-01-01T00:00:00`),
   lt: new Date(`${edition.year + 1}-01-01T00:00:00`),
 })

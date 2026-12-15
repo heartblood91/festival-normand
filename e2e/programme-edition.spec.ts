@@ -50,7 +50,11 @@ test.describe("programme: editions", () => {
       page.getByRole("navigation", { name: "Édition" }).getByRole("link", {
         name: "Éditions précédentes",
       })
-    ).toHaveAttribute("aria-current", "page")
+    ).toHaveAttribute("aria-current", "page") // Inspiration only: said in words, and no card offers the parcours.
+    await expect(page.getByText(/ne peuvent pas être ajoutés à votre parcours/)).toBeVisible()
+    await expect(page.getByRole("button", { name: /^Ajouter « .+ » à mon parcours$/ })).toHaveCount(
+      0
+    )
   })
 
   test("a search with no match in this edition offers the previous ones", async ({ page }) => {
@@ -80,6 +84,10 @@ test.describe("programme: editions", () => {
     test.skip(!archived, "No previous-edition event in this database")
     await page.goto(`/fr/evenement/${archived.slug}`)
     await expect(page.getByTestId("edition-archive")).toContainText(`Édition ${archived.year}`)
+    await expect(page.getByTestId("archive-actions-notice")).toHaveText(
+      `Événement de l'édition ${archived.year}, terminé : il ne peut pas être ajouté à votre parcours.`
+    )
+    await expect(page.getByRole("button", { name: /parcours/ })).toHaveCount(0)
   })
 
   test("an event of the current edition has no archive badge", async ({ page }) => {

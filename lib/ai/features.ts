@@ -9,6 +9,7 @@ export const AI_FEATURES = {
   "spelling-check": "Vérification orthographe (éditeur)",
   "alt-text": "Textes alternatifs",
   "quality-agent": "Assistant qualité",
+  falc: "Version FALC (facile à lire)",
 } as const
 
 export type AiFeature = keyof typeof AI_FEATURES

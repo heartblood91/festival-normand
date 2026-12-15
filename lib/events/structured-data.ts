@@ -1,6 +1,7 @@
 import type { Locale } from "@/lib/i18n/config"
 import { parisOffset } from "@/lib/festival/edition"
 import { descriptionToPlainText } from "@/lib/events/description"
+import { formatCity } from "@/lib/text/title-case"
 
 type StructuredEvent = {
   title: string
@@ -53,7 +54,7 @@ export const eventStructuredData = (
       name: event.location,
       address: {
         "@type": "PostalAddress",
-        addressLocality: event.city,
+        addressLocality: formatCity(event.city),
         postalCode: event.postalCode,
         addressRegion: "Normandie",
         addressCountry: "FR",

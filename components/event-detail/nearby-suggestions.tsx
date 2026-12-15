@@ -5,6 +5,8 @@ import { formatEventDateRange } from "@/lib/utils/format-date"
 import { NEARBY_SUGGESTION_RADIUS_KM } from "@/lib/events/nearby"
 import { FavoriteButton } from "@/components/travel-book/favorite-button"
 import type { NeighbourEvent } from "@/lib/queries/events"
+import { fallbackLang } from "@/lib/i18n/db"
+import { formatCity } from "@/lib/text/title-case"
 
 type NearbySuggestionsProps = {
   items: NeighbourEvent[]
@@ -12,10 +14,18 @@ type NearbySuggestionsProps = {
   /** False when the map is left out: the numbers then refer to nothing. */
   withMap: boolean
   locale: string
+  /** Past edition: the neighbours are archived too and cannot join a parcours. */
+  archived?: boolean
 }
 
 // Readable counterpart of the map: same numbers as the map markers.
-const NearbySuggestions = async ({ items, sameDay, withMap, locale }: NearbySuggestionsProps) => {
+const NearbySuggestions = async ({
+  items,
+  sameDay,
+  withMap,
+  locale,
+  archived = false,
+}: NearbySuggestionsProps) => {
   const t = await getTranslations()
 
   if (items.length === 0) return null
@@ -48,18 +58,23 @@ const NearbySuggestions = async ({ items, sameDay, withMap, locale }: NearbySugg
                 {index + 1}
               </span>
               <span className="min-w-0">
-                <span className="text-foreground group-hover:text-primary block text-base leading-snug font-medium break-words">
+                <span
+                  lang={fallbackLang(item, "title")}
+                  className="text-foreground group-hover:text-primary block text-base leading-snug font-medium break-words"
+                >
                   {item.title}
                 </span>
                 <span className="text-ed-mute text-ev-meta block">
-                  {item.city} · {t("events.distanceKm", { distance: item.distanceKm })}
+                  {formatCity(item.city)} · {t("events.distanceKm", { distance: item.distanceKm })}
                   {item.dateStart
                     ? ` · ${formatEventDateRange(item.dateStart, item.dateEnd, locale)}`
                     : null}
                 </span>
               </span>
             </Link>
-            <FavoriteButton eventId={item.id} title={item.title} dateStart={item.dateStart} />
+            {archived ? null : (
+              <FavoriteButton eventId={item.id} title={item.title} dateStart={item.dateStart} />
+            )}
           </li>
         ))}
       </ol>

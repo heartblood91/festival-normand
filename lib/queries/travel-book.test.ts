@@ -40,7 +40,12 @@ describe("getTravelBookEvents", () => {
 
     expect(prismaMock.event.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ published: true, id: { in: ["e1", "e2"] } }),
+        where: expect.objectContaining({
+          published: true,
+          id: { in: ["e1", "e2"] },
+          // Past editions are for inspiration only: never in a parcours.
+          dateStart: { gte: expect.any(Date) },
+        }),
       })
     )
     expect(events).toEqual([

@@ -9,7 +9,21 @@ import { getActiveSkin } from "@/lib/queries/skin"
 
 beforeEach(() => {
   vi.clearAllMocks()
+  prismaMock.departmentSetting.findMany.mockResolvedValue([])
 })
+
+const MILLENNIUM_ROW = {
+  slug: "millenaire",
+  skin: "millennium",
+  skinLogo: "/uploads/logo.png",
+  ribbonTitleFr: "Millénaire normand",
+  ribbonTitleEn: null,
+  ribbonDatesFr: null,
+  ribbonDatesEn: null,
+  ribbonCtaFr: null,
+  ribbonCtaEn: null,
+  _count: { events: 2 },
+}
 
 describe("getActiveSkin", () => {
   it("asks only for themes shown this year that carry a skin", async () => {
@@ -28,18 +42,8 @@ describe("getActiveSkin", () => {
 
   it("returns the first theme whose skin still exists in the code", async () => {
     prismaMock.theme.findMany.mockResolvedValue([
-      { slug: "old", skin: "removed-skin", skinLogo: null },
-      {
-        slug: "millenaire",
-        skin: "millennium",
-        skinLogo: "/uploads/logo.png",
-        ribbonTitleFr: "Millénaire normand",
-        ribbonTitleEn: null,
-        ribbonDatesFr: null,
-        ribbonDatesEn: null,
-        ribbonCtaFr: null,
-        ribbonCtaEn: null,
-      },
+      { slug: "old", skin: "removed-skin", skinLogo: null, _count: { events: 0 } },
+      MILLENNIUM_ROW,
     ])
 
     await expect(getActiveSkin(2027)).resolves.toEqual({
@@ -54,7 +58,33 @@ describe("getActiveSkin", () => {
         ribbonCtaFr: null,
         ribbonCtaEn: null,
       },
+      hasEvents: true,
     })
+  })
+
+  it("counts the theme's public events of the edition, like the theme page", async () => {
+    prismaMock.theme.findMany.mockResolvedValue([{ ...MILLENNIUM_ROW, _count: { events: 0 } }])
+
+    await expect(getActiveSkin(2027)).resolves.toMatchObject({ hasEvents: false })
+    expect(prismaMock.theme.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          _count: {
+            select: {
+              events: {
+                where: {
+                  published: true,
+                  dateStart: {
+                    gte: new Date("2027-01-01T00:00:00"),
+                    lt: new Date("2028-01-01T00:00:00"),
+                  },
+                },
+              },
+            },
+          },
+        }),
+      })
+    )
   })
 
   it("renders the regular site when the migration has not run", async () => {

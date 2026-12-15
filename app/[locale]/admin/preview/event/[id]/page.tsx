@@ -6,13 +6,15 @@ import { requireRole } from "@/lib/rbac"
 import { eventScopeWhere } from "@/lib/department-scope"
 import { localizeEntity } from "@/lib/i18n/db"
 import { PreviewBar } from "@/components/admin/preview-bar"
-import Image from "next/image"
 import { EventCommunity } from "@/components/event-detail/event-community"
 import { EventEssentials } from "@/components/event-detail/event-essentials"
 import { EventGallery } from "@/components/event-detail/event-gallery"
+import { EventHero } from "@/components/event-detail/event-hero"
 import { EventMapWrapper } from "@/components/event-detail/event-map-wrapper"
 import type { LightboxPhoto } from "@/components/media/lightbox"
-import { DEFAULT_EVENT_IMAGE } from "@/lib/events/default-image"
+import { eventPhotoSources } from "@/lib/events/photo-sources"
+import { splitEventVisuals } from "@/lib/events/generic-covers"
+import { getGenericCoverUrls } from "@/lib/queries/events"
 import { isInNormandyBounds } from "@/lib/geo/normandy"
 import { isHtmlDescription } from "@/lib/events/description"
 import { htmlToMarkdown } from "@/lib/utils/markdown"
@@ -70,54 +72,30 @@ const EventPreviewPage = async ({ params }: EventPreviewPageProps) => {
     })),
   }
 
-  // Same photo mapping as the public page, so editors judge the real layout.
-  const sources: {
-    url: string
-    credit?: string | null
-    title?: string | null
-    alt?: string | null
-  }[] =
-    event.photos.length > 0
-      ? event.photos.map((photo) => ({
-          url: photo.url,
-          credit: photo.credit,
-          title: photo.title,
-          alt: photo.alt,
-        }))
-      : [{ url: event.coverImage ?? DEFAULT_EVENT_IMAGE }, ...event.images.map((url) => ({ url }))]
+  // Same photo choice as the public page, so editors judge the real layout.
+  const { photos: sources, illustration } = splitEventVisuals(
+    eventPhotoSources(event),
+    await getGenericCoverUrls()
+  )
   const photos: LightboxPhoto[] = sources.map((photo, index) => ({
     key: `${index}:${photo.url}`,
     url: photo.url,
     alt:
       photo.alt?.trim() ||
-      (index === 0 && photo.url === event.coverImage && event.coverImageAlt) ||
+      (photo.url === event.coverImage && event.coverImageAlt) ||
       photo.title?.trim() ||
       event.title,
     title: photo.title?.trim() || null,
     credit: photo.credit ?? null,
   }))
-  const [hero] = photos
+  const hero = photos.at(0)
   const hasNormandyCoordinates = isInNormandyBounds(event)
 
   return (
     <>
       <PreviewBar backUrl={`/admin/events/${id}/edit`} />
       <article className="pb-16 font-sans">
-        <figure className="relative aspect-[16/10] w-full overflow-hidden sm:aspect-[2/1] md:aspect-auto md:h-[clamp(280px,42vh,520px)]">
-          <Image
-            src={hero.url}
-            alt={hero.alt}
-            fill
-            sizes="100vw"
-            priority
-            className="object-cover"
-          />
-          {hero.credit ? (
-            <figcaption className="bg-ed-bg-deep/75 text-ed-bone text-ev-label absolute right-3 bottom-3 px-2 py-0.5 backdrop-blur-sm">
-              © {hero.credit}
-            </figcaption>
-          ) : null}
-        </figure>
+        <EventHero hero={hero} illustration={illustration} />
 
         <div className="mx-auto mt-5 max-w-7xl px-4 md:mt-6 md:px-6">
           <h1 className="text-foreground font-display max-w-4xl text-[clamp(1.75rem,1.1rem+2.8vw,3.5rem)] leading-[1.05] font-normal tracking-[-0.02em] text-balance break-words italic">

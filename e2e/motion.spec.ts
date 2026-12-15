@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test"
-import { NO_MAP, showMap, showMapButton } from "./helpers/map"
+import { EVENT_LINK } from "./helpers/event-links"
 
 // No scroll reveal, page fade or counting numbers (design audit T06); the map markers
 // keep their hover feedback, off under prefers-reduced-motion (RGAA 13.8).
@@ -79,7 +79,7 @@ test.describe("motion: allowed", () => {
 
   test("event cards have no glow, only the focus outline", async ({ page }) => {
     await page.goto("/fr/evenements?edition=all")
-    const card = page.locator('main a[href*="/evenement/"]').first()
+    const card = page.locator(`main ${EVENT_LINK}`).first()
     await card.hover()
     expect(await card.evaluate((element) => getComputedStyle(element).boxShadow)).toBe("none")
     await page.mouse.move(0, 0)
@@ -91,8 +91,6 @@ test.describe("motion: allowed", () => {
 
   test("map markers grow and glow on hover and focus", async ({ page }) => {
     await page.goto("/fr/evenement/illumination-abbaye-aux-hommes")
-    test.skip((await showMapButton(page).count()) === 0, NO_MAP)
-    await showMap(page)
     // The map only loads as it nears the viewport.
     await page.getByRole("region", { name: "Y aller" }).scrollIntoViewIfNeeded()
     const marker = page.locator(".pel-map-target").first()
@@ -101,7 +99,7 @@ test.describe("motion: allowed", () => {
         () => true,
         () => false
       )),
-      "The map did not load (no Mapbox access)"
+      "The map did not load (no access to the tiles)"
     )
     const dot = marker.locator("span").first()
     // The map was opened with a click: back to the keyboard so focus shows as it would.
