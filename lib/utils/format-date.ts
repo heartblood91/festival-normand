@@ -59,8 +59,8 @@ const sameDay = (a: Date, b: Date): boolean =>
 
 /**
  * Renders a single date or a date range. Collapses to a single date when start
- * and end fall on the same day. Within the same month, the start drops the
- * month label: "29 - sam. 31 mai". Across months: "ven. 29 mai - mar. 2 juin".
+ * and end fall on the same day, and shares the month when both are in it:
+ * "sam. 22 – dim. 23 mai", "Sat, May 22 – Sun, May 23".
  */
 export const formatEventDateRange = (
   start: Date | string,
@@ -73,16 +73,10 @@ export const formatEventDateRange = (
   const endDate = new Date(end)
   if (sameDay(startDate, endDate)) return formatEventDate(startDate, locale)
 
-  if (
-    startDate.getUTCMonth() === endDate.getUTCMonth() &&
-    startDate.getUTCFullYear() === endDate.getUTCFullYear()
-  ) {
-    const startDayOnly = new Intl.DateTimeFormat(getDateLocale(locale), {
-      timeZone: TIME_ZONE,
-      weekday: "short",
-      day: "numeric",
-    }).format(startDate)
-    return `${startDayOnly} – ${formatEventDate(endDate, locale)}`
-  }
-  return `${formatEventDate(startDate, locale)} – ${formatEventDate(endDate, locale)}`
+  return new Intl.DateTimeFormat(getDateLocale(locale), {
+    timeZone: TIME_ZONE,
+    weekday: "short",
+    day: "numeric",
+    month: "long",
+  }).formatRange(startDate, endDate)
 }

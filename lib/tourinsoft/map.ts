@@ -1,5 +1,7 @@
 import { Category, Department } from "@prisma/client"
 import { normalizeNormandyCoordinates } from "@/lib/geo/normandy"
+import { findCommune } from "@/lib/quality/communes"
+import { comparisonKey } from "@/lib/quality/text"
 import { slugify } from "@/lib/schemas/event"
 import { toTitleCase } from "@/lib/text/title-case"
 import {
@@ -11,6 +13,7 @@ import {
 } from "@/lib/events/pricing"
 import type {
   TourinsoftContact,
+  TourinsoftHoraire,
   TourinsoftOffer,
   TourinsoftPhoto,
   TourinsoftTarif,
@@ -66,6 +69,15 @@ const INSEE_DEPARTMENT: Record<string, Department> = {
 
 // Tourinsoft has no department field; derive it from the INSEE code (or postal
 // code) prefix. Defaults to CALVADOS so the draft is always insertable.
+// Tourinsoft writes towns in capitals without accents ("COLOMBIERES"): the official
+// name of the same commune brings them back ("Colombières"). Unknown towns keep theirs.
+const officialCity = (rawCity: string, postalCode: string, insee: string | null | undefined) => {
+  const commune = findCommune(rawCity, { postalCode, departmentCode: insee?.slice(0, 2) })
+  return commune && comparisonKey(commune.name) === comparisonKey(rawCity)
+    ? commune.name
+    : toTitleCase(rawCity)
+}
+
 const mapDepartment = (insee: string | null | undefined, postalCode: string | null): Department => {
   const prefix = (clean(insee) ?? clean(postalCode) ?? "").slice(0, 2)
   return INSEE_DEPARTMENT[prefix] ?? Department.CALVADOS
@@ -100,6 +112,34 @@ const mapCategory = (categories: TourinsoftThesaurusItem[] | null | undefined): 
 const normalizeTime = (time: string | null | undefined): string | null => {
   const cleaned = clean(time)
   return cleaned ? cleaned.slice(0, 5) : null
+}
+
+type MappedSchedule = Pick<MappedOffer, "dateStart" | "dateEnd" | "timeStart" | "timeEnd">
+
+type DatedHoraire = TourinsoftHoraire & { Datedebut: string }
+
+// Tourinsoft lists one entry per day, sometimes one per session. An event keeps one span
+// of days and one daily window: the first day's first opening to its last session's closing.
+const mapSchedule = (horaires: TourinsoftHoraire[] | null | undefined): MappedSchedule => {
+  const sorted = (horaires ?? [])
+    .filter((horaire): horaire is DatedHoraire => Boolean(clean(horaire.Datedebut)))
+    .sort(
+      (a, b) =>
+        a.Datedebut.localeCompare(b.Datedebut) ||
+        (normalizeTime(a.Heureouvert1) ?? "").localeCompare(normalizeTime(b.Heureouvert1) ?? "")
+    )
+  const [first] = sorted
+  if (!first) return { dateStart: new Date(), dateEnd: null, timeStart: null, timeEnd: null }
+  const firstDay = sorted.filter((horaire) => horaire.Datedebut === first.Datedebut)
+  const lastSession = firstDay[firstDay.length - 1]
+  const ends = sorted.flatMap((horaire) => clean(horaire.Datefin) ?? []).sort()
+  const lastEnd = ends[ends.length - 1]
+  return {
+    dateStart: new Date(first.Datedebut),
+    dateEnd: lastEnd ? new Date(lastEnd) : null,
+    timeStart: normalizeTime(first.Heureouvert1),
+    timeEnd: normalizeTime(lastSession.Heurefermeture2 ?? lastSession.Heurefermeture1),
+  }
 }
 
 const parseCoord = (value: string | null | undefined): number | null => {
@@ -185,11 +225,10 @@ export const mapOffer = (offer: TourinsoftOffer): MappedOffer => {
 
   const lieu = offer.LieuPrincipals?.[0]
   const organisme = offer.Organismes?.[0]
-  const horaire = offer.DateHorairess?.[0]
 
   const rawCity = clean(lieu?.Lieuprincipal) ?? clean(organisme?.Commune)
-  const city = rawCity ? toTitleCase(rawCity) : "Inconnu"
   const postalCode = clean(lieu?.Codepostal) ?? clean(organisme?.Codepostal) ?? "00000"
+  const city = rawCity ? officialCity(rawCity, postalCode, offer.Insee) : "Inconnu"
   const location = clean(lieu?.Adresse1) ?? clean(organisme?.Adresse1) ?? city
 
   const categoriesText = (offer.Categories ?? [])
@@ -213,10 +252,7 @@ export const mapOffer = (offer: TourinsoftOffer): MappedOffer => {
     category: mapCategory(offer.Categories),
     tourinsoftCategories: categoriesText.length > 0 ? categoriesText : null,
     tourinsoftUpdatedAt: offer.Updated ? new Date(offer.Updated) : null,
-    dateStart: horaire?.Datedebut ? new Date(horaire.Datedebut) : new Date(),
-    dateEnd: horaire?.Datefin ? new Date(horaire.Datefin) : null,
-    timeStart: normalizeTime(horaire?.Heureouvert1),
-    timeEnd: normalizeTime(horaire?.Heurefermeture1),
+    ...mapSchedule(offer.DateHorairess),
     pricingFr: composePricing(offer.Tarifs),
     ...mapPricing(offer.Tarifs),
     organizer: clean(offer.RaisonSocial),

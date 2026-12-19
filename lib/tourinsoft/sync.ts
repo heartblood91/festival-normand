@@ -357,8 +357,7 @@ const updateEvent = async (mapped: MappedOffer, eventId: string): Promise<void> 
   await refreshEventQualitySafely(eventId)
 }
 
-type StoredPricing = AudiencePricing &
-  PricingLocks & { id: string; humanActionAt: Date | null }
+type StoredPricing = AudiencePricing & PricingLocks & { id: string; humanActionAt: Date | null }
 
 type StoredOffer = StoredPricing &
   Omit<Parameters<typeof encodeTracked>[0], "photos"> & {
@@ -398,6 +397,39 @@ const seedBaseline = async (mapped: MappedOffer, current: StoredOffer): Promise<
   ])
 }
 
+// The mapping improves without Tourinsoft touching the offer (all its days, accented
+// towns): when it now reads the offer differently from the last import, import it again.
+// The usual rules apply, so a field an editor changed is held, not overwritten.
+// Coordinates may come from a geocoder that can fail, and an undated offer gets today's
+// date: neither is a reading of the offer, so neither triggers a new import. Prices have
+// their own refresh (refreshPricing), which leaves them to an editor who acted.
+const REMAP_IGNORED = new Set<TrackedField>([
+  "coordinates",
+  "pricingType",
+  "childrenPricingType",
+  "childrenPrice",
+])
+
+const mappingMoved = (offer: TourinsoftOffer, mapped: MappedOffer, current: StoredOffer) => {
+  if (!offer.DateHorairess?.some((horaire) => horaire.Datedebut)) return false
+  const upstream = encodeTracked(mapped)
+  // Mirrors seedBaseline, which has just completed a partial baseline with the feed.
+  const baseline = { ...upstream, ...readSnapshot(current.tourinsoftSnapshot) }
+  return TRACKED_FIELDS.some(
+    (field) =>
+      !REMAP_IGNORED.has(field) && !sameTrackedValue(field, baseline[field], upstream[field])
+  )
+}
+
+// Offers imported while the AI was off or failing have no English, and an unchanged
+// offer is never re-imported: translate only the missing fields. Returns whether it wrote.
+const fillMissingEnglish = async (current: CurrentTexts & { id: string }): Promise<boolean> => {
+  const en = await translateChangedFields(current, current)
+  if (Object.keys(en).length === 0) return false
+  await prisma.event.update({ where: { id: current.id }, data: en })
+  return true
+}
+
 // Unchanged offers still get their prices recomputed: the derivation from the
 // tariffs can improve without Tourinsoft touching the offer. Writes only on change,
 // and never once an editor acted on the event: its prices are theirs to settle.
@@ -414,6 +446,7 @@ const refreshPricing = async (mapped: MappedOffer, current: StoredPricing): Prom
 
 // Reconcile the feed with our DB by `tourinsoftId`:
 //   unknown → create · changed (Updated newer) → overwrite · unchanged → skip
+//   (unless the mapping reads it differently now, or its English is missing: updated)
 // Events missing from the feed are left untouched.
 // `limit` caps create+update operations per run (skips are free).
 export const reconcileOffers = async (
@@ -430,6 +463,9 @@ export const reconcileOffers = async (
       tourinsoftSnapshot: true,
       childrenPriceMin: true,
       childrenPriceMax: true,
+      titleEn: true,
+      descriptionEn: true,
+      pricingEn: true,
     },
   })
   const byTourinsoftId = new Map(existing.map((event) => [event.tourinsoftId, event]))
@@ -450,8 +486,14 @@ export const reconcileOffers = async (
         mapped.tourinsoftUpdatedAt <= current.tourinsoftUpdatedAt
       ) {
         await seedBaseline(mapped, current)
-        await refreshPricing(mapped, current)
-        stats.skipped++
+        if (mappingMoved(offer, mapped, current)) {
+          await updateEvent(mapped, current.id)
+          stats.updated++
+        } else {
+          await refreshPricing(mapped, current)
+          if (await fillMissingEnglish(current)) stats.updated++
+          else stats.skipped++
+        }
       } else {
         await updateEvent(mapped, current.id)
         stats.updated++

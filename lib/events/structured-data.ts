@@ -29,6 +29,21 @@ const dateTime = (iso: string, time: string | null) => {
   return clock ? `${day}T${clock}:00${parisOffset(day)}` : day
 }
 
+const nextDay = (iso: string) => {
+  const day = new Date(`${iso.slice(0, 10)}T00:00:00Z`)
+  day.setUTCDate(day.getUTCDate() + 1)
+  return day.toISOString()
+}
+
+// Times are daily hours: a night ending before it starts (22:00 – 03:00) ends the
+// morning after the last day.
+const endDay = (dateStart: string, { dateEnd, timeStart, timeEnd }: StructuredEvent) => {
+  const day = dateEnd ?? dateStart
+  const start = timeStart?.match(TIME)?.[0]
+  const end = timeEnd?.match(TIME)?.[0]
+  return start && end && end < start ? nextDay(day) : day
+}
+
 /** schema.org Event of an event page, for search engines' event results. */
 export const eventStructuredData = (
   event: StructuredEvent,
@@ -45,7 +60,7 @@ export const eventStructuredData = (
     inLanguage: locale,
     image: images.map((image) => new URL(image, url).href),
     startDate: dateTime(event.dateStart, event.timeStart),
-    endDate: dateTime(event.dateEnd ?? event.dateStart, event.timeEnd),
+    endDate: dateTime(endDay(event.dateStart, event), event.timeEnd),
     eventStatus: "https://schema.org/EventScheduled",
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     ...(event.pricingType === "FREE" ? { isAccessibleForFree: true } : {}),

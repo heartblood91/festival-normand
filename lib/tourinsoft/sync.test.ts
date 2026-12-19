@@ -181,6 +181,14 @@ describe("tourinsoft sync", () => {
     },
   ]
 
+  // The same feed offer, whose prices an older derivation of its tariffs missed.
+  const tariffedOffer = { ...offer("FMA1", "Canon"), Tarifs: childFiveEuros }
+  const OLD_PRICES = {
+    childrenPricingType: "UNKNOWN",
+    childrenPriceMin: null,
+    childrenPriceMax: null,
+  }
+
   it("updates both pricing types from the feed", async () => {
     expect(await syncChangedOffer()).toMatchObject({
       pricingType: "FREE",
@@ -205,8 +213,16 @@ describe("tourinsoft sync", () => {
     })
   })
 
-  const unchangedOffer = (changes: Record<string, unknown> = {}) => ({
-    ...storedEvent(offer("FMA1", "Canon"), changes),
+  const unchangedOffer = (
+    changes: Record<string, unknown> = {},
+    source: TourinsoftOffer = offer("FMA1", "Canon")
+  ) => ({
+    ...storedEvent(source, {
+      titleEn: "Canon",
+      descriptionEn: "Description of Canon",
+      pricingEn: "Prices",
+      ...changes,
+    }),
     tourinsoftId: "FMA1",
     tourinsoftUpdatedAt: new Date("2026-11-02T00:00:00"),
   })
@@ -222,9 +238,100 @@ describe("tourinsoft sync", () => {
     expect(expireNowMock).not.toHaveBeenCalled()
   })
 
+  it("imports an unchanged offer again when the mapping now reads it differently", async () => {
+    // Imported when only the first of its three nights was read.
+    const firstNightOnly = offer("FMA1", "Canon")
+    const allNights = {
+      ...firstNightOnly,
+      DateHorairess: ["21", "22", "23"].map((day) => ({
+        Datedebut: `2027-05-${day}T00:00:00`,
+        Datefin: `2027-05-${day}T00:00:00`,
+      })),
+    }
+    mockPrisma.event.findMany.mockResolvedValue([unchangedOffer({}, firstNightOnly)])
+    mockPrisma.event.findUniqueOrThrow.mockResolvedValue(unchangedOffer({}, firstNightOnly))
+    const result = await runTourinsoftSync({
+      trigger: "cron",
+      fetchOffers: async () => [allNights],
+    })
+    expect(result).toMatchObject({ stats: { skipped: 0, updated: 1 } })
+    const { data } = mockPrisma.event.update.mock.calls[0][0]
+    expect(data.dateEnd).toEqual(new Date("2027-05-23T00:00:00"))
+    expect(data.tourinsoftSnapshot.dateEnd).toBe("2027-05-23")
+    expect(translateTextMock).not.toHaveBeenCalled()
+  })
+
+  it("keeps an editor's dates when the mapping reads the offer differently", async () => {
+    const firstNightOnly = offer("FMA1", "Canon")
+    const allNights = {
+      ...firstNightOnly,
+      DateHorairess: ["21", "22"].map((day) => ({
+        Datedebut: `2027-05-${day}T00:00:00`,
+        Datefin: `2027-05-${day}T00:00:00`,
+      })),
+    }
+    const edited = unchangedOffer(
+      { dateEnd: new Date("2027-05-21T00:00:00"), editorEditedFields: ["dateEnd"] },
+      firstNightOnly
+    )
+    mockPrisma.event.findMany.mockResolvedValue([edited])
+    mockPrisma.event.findUniqueOrThrow.mockResolvedValue(edited)
+    await runTourinsoftSync({ trigger: "cron", fetchOffers: async () => [allNights] })
+    const { data } = mockPrisma.event.update.mock.calls[0][0]
+    expect(data.dateEnd).toEqual(new Date("2027-05-21T00:00:00"))
+    expect(mockPrisma.tourinsoftChange.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ field: "dateEnd" }) })
+    )
+  })
+
+  it("does not import an unchanged offer again for a geocoded position", async () => {
+    // The feed sends this position; the snapshot holds the one a geocoder once found.
+    const stored = unchangedOffer()
+    mockPrisma.event.findMany.mockResolvedValue([
+      { ...stored, tourinsoftSnapshot: { ...stored.tourinsoftSnapshot, coordinates: "49.2,-0.4" } },
+    ])
+    const result = await runTourinsoftSync({
+      trigger: "cron",
+      fetchOffers: async () => [offer("FMA1", "Canon")],
+    })
+    expect(result).toMatchObject({ stats: { skipped: 1, updated: 0 } })
+    expect(mockPrisma.event.update).not.toHaveBeenCalled()
+  })
+
+  it("translates the missing English of an unchanged offer, and only that", async () => {
+    mockPrisma.event.findMany.mockResolvedValue([unchangedOffer({ titleEn: null })])
+    const result = await runTourinsoftSync({
+      trigger: "cron",
+      fetchOffers: async () => [offer("FMA1", "Canon")],
+    })
+    expect(translateTextMock).toHaveBeenCalledTimes(1)
+    expect(translateTextMock).toHaveBeenCalledWith("Canon", "fr", "en")
+    expect(mockPrisma.event.update).toHaveBeenCalledWith({
+      where: { id: "e1" },
+      data: { titleEn: "EN Canon" },
+    })
+    expect(result).toMatchObject({ stats: { skipped: 0, updated: 1 } })
+    expect(expireNowMock).toHaveBeenCalled()
+  })
+
+  it("leaves an unchanged offer alone when its translation fails", async () => {
+    translateTextMock.mockRejectedValue(new Error("model down"))
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    mockPrisma.event.findMany.mockResolvedValue([unchangedOffer({ descriptionEn: null })])
+    const result = await runTourinsoftSync({
+      trigger: "cron",
+      fetchOffers: async () => [offer("FMA1", "Canon")],
+    })
+    expect(mockPrisma.event.update).not.toHaveBeenCalled()
+    expect(result).toMatchObject({ stats: { skipped: 1, updated: 0 } })
+  })
+
   it("refreshes the prices of an unchanged offer, respecting editor choices", async () => {
     mockPrisma.event.findMany.mockResolvedValue([
-      unchangedOffer({ pricingType: "PAID", pricingTypeSetByEditor: true }),
+      unchangedOffer(
+        { ...OLD_PRICES, pricingType: "PAID", pricingTypeSetByEditor: true },
+        tariffedOffer
+      ),
     ])
     const result = await runTourinsoftSync({
       trigger: "cron",
@@ -289,7 +396,10 @@ describe("tourinsoft sync", () => {
 
   it("leaves the prices of an event an editor acted on to the editor", async () => {
     mockPrisma.event.findMany.mockResolvedValue([
-      unchangedOffer({ humanActionAt: new Date("2026-11-10T09:00:00Z") }),
+      unchangedOffer(
+        { ...OLD_PRICES, humanActionAt: new Date("2026-11-10T09:00:00Z") },
+        tariffedOffer
+      ),
     ])
     await runTourinsoftSync({
       trigger: "cron",
