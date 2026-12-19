@@ -69,7 +69,7 @@ describe("formatEventDateRange", () => {
       new Date("2026-05-31T22:00:00"),
       "en"
     )
-    expect(out).toMatch(/29.*–.*May 31/)
+    expect(out).toMatch(/^Fri, May 29\s–\sSun, May 31$/)
   })
 })
 

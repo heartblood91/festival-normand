@@ -211,7 +211,7 @@ export const translateText = async (
     [
       {
         role: "system",
-        content: `Translate the ${LANGUAGE_NAMES[fromLang] ?? fromLang} text given by the user to ${LANGUAGE_NAMES[toLang] ?? toLang}. Keep the same formatting (markdown if present) and proper nouns of places. Only return the translation, nothing else.`,
+        content: `Translate the ${LANGUAGE_NAMES[fromLang] ?? fromLang} text given by the user to ${LANGUAGE_NAMES[toLang] ?? toLang}. Keep the same formatting (markdown if present) and proper nouns of places. "Pierres en Lumières" is the festival's name: keep it in French, whatever its spelling in the text (e.g. "Pierres en lumière"), never translate it. Only return the translation, nothing else.`,
       },
       { role: "user", content: text },
     ],

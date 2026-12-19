@@ -110,14 +110,64 @@ describe("mapOffer", () => {
     expect(mapOffer(baseOffer).tourinsoftCategories).toBe("Illuminations, Visite")
   })
 
-  it("title-cases the uppercase city name", () => {
-    expect(mapOffer(baseOffer).city).toBe("Douvres-La-Delivrande")
+  it("restores the official spelling of a known commune, accents included", () => {
+    expect(mapOffer(baseOffer).city).toBe("Douvres-la-Délivrande")
+  })
+
+  it("title-cases a town missing from the communes list", () => {
+    const offer = {
+      ...baseOffer,
+      LieuPrincipals: [{ ...baseOffer.LieuPrincipals![0], Lieuprincipal: "HAMEAU INCONNU" }],
+    }
+    expect(mapOffer(offer).city).toBe("Hameau Inconnu")
   })
 
   it("normalizes times to HH:mm", () => {
     const result = mapOffer(baseOffer)
     expect(result.timeStart).toBe("20:00")
     expect(result.timeEnd).toBe("22:45")
+  })
+
+  it("spans every day the offer lists, with the daily hours", () => {
+    const night = (day: string) => ({
+      Datedebut: `2027-05-${day}T00:00:00`,
+      Datefin: `2027-05-${day}T00:00:00`,
+      Heureouvert1: "22:00:00",
+      Heurefermeture1: "03:00:00",
+    })
+    // Tourinsoft does not promise any order.
+    const result = mapOffer({
+      ...baseOffer,
+      DateHorairess: [night("22"), night("23"), night("21")],
+    })
+    expect(result.dateStart).toEqual(new Date("2027-05-21T00:00:00"))
+    expect(result.dateEnd).toEqual(new Date("2027-05-23T00:00:00"))
+    expect([result.timeStart, result.timeEnd]).toEqual(["22:00", "03:00"])
+  })
+
+  it("opens with the day's first session and closes with its last", () => {
+    const session = (open: string, close: string) => ({
+      Datedebut: "2027-05-22T00:00:00",
+      Datefin: "2027-05-22T00:00:00",
+      Heureouvert1: open,
+      Heurefermeture1: close,
+    })
+    const tours = mapOffer({
+      ...baseOffer,
+      DateHorairess: [session("21:15:00", "22:00:00"), session("20:15:00", "21:00:00")],
+    })
+    expect([tours.timeStart, tours.timeEnd]).toEqual(["20:15", "22:00"])
+    const lunchBreak = mapOffer({
+      ...baseOffer,
+      DateHorairess: [
+        {
+          ...session("10:00:00", "12:00:00"),
+          Heureouvert2: "14:00:00",
+          Heurefermeture2: "18:00:00",
+        },
+      ],
+    })
+    expect([lunchBreak.timeStart, lunchBreak.timeEnd]).toEqual(["10:00", "18:00"])
   })
 
   it("composes a pricing line from Tarifs", () => {

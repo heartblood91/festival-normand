@@ -174,6 +174,7 @@ describe("AI client", () => {
     await expect(translateText("Château de nuit", "fr", "en")).resolves.toBe("Castle by night")
     const body = JSON.parse(fetchMock.mock.calls[0][1].body)
     expect(body.system).toContain("French text given by the user to English")
+    expect(body.system).toContain(`"Pierres en Lumières" is the festival's name`)
     expect(body.user).toBe("Château de nuit")
   })
 

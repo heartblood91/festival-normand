@@ -64,6 +64,17 @@ describe("eventStructuredData", () => {
     expect(data?.location).not.toHaveProperty("geo")
   })
 
+  it("ends a night that runs past midnight on the morning after its last day", () => {
+    const data = eventStructuredData(
+      { ...EVENT, dateEnd: EVENT.dateStart, timeStart: "22:00", timeEnd: "03:00" },
+      options
+    )
+    expect(data?.startDate).toBe("2027-05-21T22:00:00+02:00")
+    expect(data?.endDate).toBe("2027-05-22T03:00:00+02:00")
+    const nights = eventStructuredData({ ...EVENT, timeStart: "22:00", timeEnd: "03:00" }, options)
+    expect(nights?.endDate).toBe("2027-05-24T03:00:00+02:00")
+  })
+
   it("uses the winter offset outside summer time", () => {
     const data = eventStructuredData({ ...EVENT, dateStart: "2027-01-15T00:00:00.000Z" }, options)
     expect(data?.startDate).toBe("2027-01-15T20:30:00+01:00")
