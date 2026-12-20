@@ -12,7 +12,7 @@ import { isNavActive } from "@/lib/utils/nav"
 import { MobileNav } from "@/components/layout/mobile-nav"
 import { AccessibilityButton, AccessibilityPanel } from "@/components/a11y/accessibility-panel"
 import { LocaleSwitcher } from "@/components/layout/locale-switcher"
-import { LanternLogo } from "@/components/editorial/lantern-logo"
+import { FestivalLogo } from "@/components/editorial/festival-logo"
 import { TravelBookLink } from "@/components/travel-book/travel-book-link"
 
 const HeaderSearch = () => {
@@ -98,7 +98,7 @@ const Header = ({ kicker }: HeaderProps) => {
         )}
       >
         <Link href="/" className="group flex min-h-11 items-center gap-3">
-          <LanternLogo className="size-7 shrink-0 @max-2xs:hidden" />
+          <FestivalLogo className="h-5 w-auto shrink-0 md:h-6 @max-2xs:hidden" />
           <span className="flex flex-col leading-none">
             <span className="text-foreground font-display group-hover:text-primary text-lg font-medium transition-colors md:text-xl @max-[12rem]:text-sm">
               {t("meta.festivalName")}

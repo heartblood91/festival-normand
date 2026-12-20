@@ -9,7 +9,7 @@ import { BUTTON_SECONDARY, FIELD, ICON_BUTTON } from "@/lib/ui/classes"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { NAV_ITEMS, CTA_HREF, SOCIAL_LINKS } from "@/lib/navigation"
 import { isNavActive } from "@/lib/utils/nav"
-import { LanternLogo } from "@/components/editorial/lantern-logo"
+import { FestivalLogo } from "@/components/editorial/festival-logo"
 import { AccessibilityButton } from "@/components/a11y/accessibility-panel"
 import { LocaleSwitcher } from "@/components/layout/locale-switcher"
 import { useFavorites } from "@/lib/travel-book/use-favorites"
@@ -46,7 +46,7 @@ const MobileNav = ({ open, onOpenChange, pathname }: MobileNavProps) => {
       >
         <SheetHeader className="border-primary/15 border-b pb-4">
           <SheetTitle className="text-foreground font-display flex items-center gap-2 text-lg">
-            <LanternLogo className="size-5" /> {t("meta.festivalName")}
+            <FestivalLogo className="h-4 w-auto" /> {t("meta.festivalName")}
           </SheetTitle>
         </SheetHeader>
 
