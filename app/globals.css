@@ -519,6 +519,43 @@ html[data-reading="falc"] [data-falc-replaced] {
   border-radius: 8px;
 }
 
+/* The visitor's own position (lib/map/user-location.ts): the familiar blue "you are here" dot,
+   apart from the amber event pins. Not interactive, so the pins under it stay clickable. */
+.pel-map-me {
+  width: 18px;
+  height: 18px;
+  border: 3px solid #fff;
+  border-radius: 9999px;
+  background: #2f7cf6;
+  box-shadow:
+    0 0 0 6px rgba(47, 124, 246, 0.25),
+    0 1px 4px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+/* Locate button status (locating, refusal…) under the map controls. */
+.pel-map-locate {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.pel-map-locate-status {
+  margin-top: 6px;
+  max-width: 220px;
+  padding: 6px 10px;
+  border: 1px solid rgba(240, 144, 74, 0.3);
+  background: #121a30;
+  color: #f4ebd9;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+}
+/* Kept in the page while empty, so screen readers announce the next message. */
+.pel-map-locate-status:empty {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
 /* Millennium skin easter eggs (components/skins/millennium): a Latin titulus stitched
    on the frieze's linen on hover, and Halley's comet when 1066 is typed. Both are
    decorative and exist only without reduced motion. */

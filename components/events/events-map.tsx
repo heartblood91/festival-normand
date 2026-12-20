@@ -14,6 +14,8 @@ import { NORMANDY_LNG_LAT_BOUNDS } from "@/lib/geo/normandy"
 import { idsInView, placedEvents } from "@/lib/map/placed-events"
 import { formatCity } from "@/lib/text/title-case"
 import { Notice } from "@/components/editorial/notice"
+import { addUserLocation } from "@/lib/map/user-location"
+import { useUserLocationLabels } from "@/components/map/use-user-location-labels"
 
 /** What the page may ask of a map once it is usable. */
 export type MapControls = {
@@ -96,6 +98,7 @@ const EventsMap = ({
   const t = useTranslations()
   const mapContainer = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
+  const locationLabels = useUserLocationLabels()
 
   // Stable across renders: a new array would tear the map down and build it again.
   const validEvents = useMemo(() => placedEvents(events), [events])
@@ -116,6 +119,7 @@ const EventsMap = ({
     })
 
     map.addControl(new maplibregl.NavigationControl(), "top-right")
+    const removeUserLocation = addUserLocation(map, locationLabels)
     map.once("style.load", () => setupMapLabels(map, locale))
 
     const popupProps = (event: (typeof validEvents)[number]): PopupProps => ({
@@ -366,10 +370,11 @@ const EventsMap = ({
 
     return () => {
       reportReady(null)
+      removeUserLocation()
       map.remove()
       mapRef.current = null
     }
-  }, [validEvents, locale, t, showWholeNormandy, cooperativeGestures])
+  }, [validEvents, locale, t, showWholeNormandy, cooperativeGestures, locationLabels])
 
   if (validEvents.length === 0 && !showWholeNormandy) {
     return <Notice role="status">{t("a11y.noGpsEvents")}</Notice>

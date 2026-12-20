@@ -23,7 +23,7 @@ type EventMapWrapperProps = {
   suggestions: NeighbourEvent[]
   neighbours: NeighbourEvent[]
   labels: { venue: string; visitor: string; map: string }
-  visitor?: { latitude: number; longitude: number } | null
+  visitor?: { latitude: number; longitude: number; place?: string } | null
 }
 
 // MapLibre GL weighs seconds of main-thread work on a phone: it only loads as the map nears the viewport.

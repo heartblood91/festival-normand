@@ -8,6 +8,8 @@ import { mapLocale } from "@/lib/map/map-locale"
 import { MAP_STYLE, setupMapLabels } from "@/lib/map/style"
 import { MAP_COLORS } from "@/lib/map/colors"
 import { buildMarker, buildStartMarker, popupHtml } from "@/lib/map/markers"
+import { addUserLocation } from "@/lib/map/user-location"
+import { useUserLocationLabels } from "@/components/map/use-user-location-labels"
 
 export type MapStop = {
   id: string
@@ -30,6 +32,7 @@ export const TravelBookMapCanvas = ({ stops, start }: TravelBookMapCanvasProps) 
   const t = useTranslations("travelBook")
   const locale = useLocale()
   const mapRef = useRef<HTMLDivElement>(null)
+  const locationLabels = useUserLocationLabels()
   // Rebuild only when the stops or the start point change, not on every render of the page.
   const key = [
     ...stops.map((stop) => `${stop.id}:${stop.number}`),
@@ -99,13 +102,16 @@ export const TravelBookMapCanvas = ({ stops, start }: TravelBookMapCanvasProps) 
       if (start) bounds.extend([start.longitude, start.latitude])
       map.fitBounds(bounds, { padding: 50, maxZoom: 12, duration: 0 })
     }
-    return map
+    return { map, removeUserLocation: addUserLocation(map, locationLabels) }
   })
 
   useEffect(() => {
     if (!mapRef.current) return
-    const map = createMap(mapRef.current)
-    return () => map.remove()
+    const { map, removeUserLocation } = createMap(mapRef.current)
+    return () => {
+      removeUserLocation()
+      map.remove()
+    }
   }, [key, locale])
 
   return (

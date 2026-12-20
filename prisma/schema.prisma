@@ -738,7 +738,7 @@ model AiUsage {
 /// to tell whether geolocation works for visitors. No address, position or user agent is kept.
 model GeolocationReport {
   day        DateTime @db.Date
-  /// nearby | start | getting-there
+  /// nearby | start | getting-there | map
   source     String
   /// ok | ok-retry | denied | unavailable | timeout | unsupported | error
   outcome    String

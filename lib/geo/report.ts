@@ -3,7 +3,7 @@
 
 export const GEO_REPORT_PATH = "/api/geo-report"
 
-export const GEO_SOURCES = ["nearby", "start", "getting-there"] as const
+export const GEO_SOURCES = ["nearby", "start", "getting-there", "map"] as const
 export const GEO_OUTCOMES = [
   "ok",
   "ok-retry",
