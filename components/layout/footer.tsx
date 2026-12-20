@@ -4,7 +4,7 @@ import { ArrowRight, Facebook, Instagram } from "lucide-react"
 import { NAV_ITEMS, SOCIAL_LINKS } from "@/lib/navigation"
 import { getGalleryYears } from "@/lib/queries/gallery"
 import { CookiePreferencesFooterItem } from "@/components/cookies/cookie-preferences-footer-item"
-import { LanternLogo } from "@/components/editorial/lantern-logo"
+import { FestivalLogo } from "@/components/editorial/festival-logo"
 import { MakerCredit } from "@/packages/maker-credit/src"
 import { cn } from "@/lib/utils"
 import { BUTTON_QUIET, CONTAINER, ICON_BUTTON } from "@/lib/ui/classes"
@@ -31,7 +31,7 @@ const Footer = async ({ editionDates }: FooterProps) => {
               href="/"
               className="text-foreground hover:text-primary inline-flex min-h-11 items-center gap-3 transition-colors"
             >
-              <LanternLogo className="size-7" />
+              <FestivalLogo className="h-7 w-auto" />
               <span className="font-display text-xl font-medium">
                 {t("meta.festivalName")}
                 <span className="sr-only"> — {t("a11y.backToHome")}</span>
