@@ -7,6 +7,7 @@ import { BUTTON_QUIET, BUTTON_SECONDARY } from "@/lib/ui/classes"
 import { distanceKm } from "@/lib/geo/distance"
 import { errorKeyForCode, requestPositionWithRetry, type GeoErrorKey } from "@/lib/geo/position"
 import { reportGeolocation } from "@/lib/geo/report"
+import { hideUserPosition } from "@/lib/geo/user-position"
 import type { Place } from "@/lib/geo/place-search"
 import { PlaceSearch } from "@/components/geo/place-search"
 import { EventMapWrapper } from "@/components/event-detail/event-map-wrapper"
@@ -102,6 +103,8 @@ export const GettingThere = ({
   }
 
   const hide = () => {
+    // A device position also shows as the blue dot on every map: hide it there too.
+    if (state.status === "located" && !state.place) hideUserPosition()
     setState({ status: "idle" })
     // The hide button disappears: keep the focus on the button that brings the position back.
     locateRef.current?.focus()
@@ -132,6 +135,13 @@ export const GettingThere = ({
       ? `${t(`filters.${state.key}`)} ${t("filters.nearbyFallbackHint")}`
       : ""
   const locating = state.status === "locating"
+  const visitorPosition = state.status === "located" ? state.position : null
+  const visitorPlace = state.status === "located" ? state.place : undefined
+  // A new object on each render would re-frame the map.
+  const visitor = useMemo(
+    () => (visitorPosition ? { ...visitorPosition, place: visitorPlace } : null),
+    [visitorPosition, visitorPlace]
+  )
 
   return (
     <div className="lg:grid lg:grid-cols-12 lg:gap-x-12">
@@ -145,7 +155,7 @@ export const GettingThere = ({
             suggestions={suggestions}
             neighbours={neighbours}
             labels={labels}
-            visitor={state.status === "located" ? state.position : null}
+            visitor={visitor}
           />
         </div>
       ) : null}

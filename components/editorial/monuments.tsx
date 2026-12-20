@@ -7,7 +7,7 @@ type MonumentProps = SVGProps<SVGSVGElement> & { fill?: string }
 const MonumentAbbey = ({ fill = "currentColor", ...props }: MonumentProps) => (
   <svg
     viewBox="0 0 200 120"
-    preserveAspectRatio="xMidYEnd meet"
+    preserveAspectRatio="xMidYMax meet"
     aria-hidden="true"
     {...props}
   >
@@ -21,7 +21,7 @@ const MonumentAbbey = ({ fill = "currentColor", ...props }: MonumentProps) => (
 const MonumentCathedral = ({ fill = "currentColor", ...props }: MonumentProps) => (
   <svg
     viewBox="0 0 240 140"
-    preserveAspectRatio="xMidYEnd meet"
+    preserveAspectRatio="xMidYMax meet"
     aria-hidden="true"
     {...props}
   >
@@ -35,7 +35,7 @@ const MonumentCathedral = ({ fill = "currentColor", ...props }: MonumentProps) =
 const MonumentChateau = ({ fill = "currentColor", ...props }: MonumentProps) => (
   <svg
     viewBox="0 0 220 140"
-    preserveAspectRatio="xMidYEnd meet"
+    preserveAspectRatio="xMidYMax meet"
     aria-hidden="true"
     {...props}
   >

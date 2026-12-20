@@ -9,6 +9,8 @@ import { MAP_COLORS } from "@/lib/map/colors"
 import { buildMarker, popupHtml } from "@/lib/map/markers"
 import { distanceKm } from "@/lib/geo/distance"
 import { formatCity } from "@/lib/text/title-case"
+import { addUserLocation } from "@/lib/map/user-location"
+import { useUserLocationLabels } from "@/components/map/use-user-location-labels"
 
 // Beyond this the venue framing is kept; the status line still gives the distance.
 const VISITOR_FRAME_MAX_KM = 150
@@ -32,8 +34,9 @@ type EventMapProps = {
   /** Other sites, shown as small dots for the regional picture */
   neighbours: Neighbour[]
   labels: { venue: string; visitor: string; map: string }
-  /** The visitor's position once "Me situer" succeeded; never stored. */
-  visitor?: { latitude: number; longitude: number } | null
+  /** The visitor's position once "Me situer" succeeded; never stored. A device position is
+   * drawn by the shared "you are here" dot; only a typed town (`place`) gets its own marker. */
+  visitor?: { latitude: number; longitude: number; place?: string } | null
 }
 
 // Titles come from editors and Tourinsoft: never inject them as raw HTML.
@@ -49,6 +52,7 @@ const EventMap = ({
 }: EventMapProps) => {
   const mapRef = useRef<HTMLDivElement>(null)
   const mapInstanceRef = useRef<maplibregl.Map | null>(null)
+  const locationLabels = useUserLocationLabels()
 
   useEffect(() => {
     if (!mapRef.current || mapInstanceRef.current) return
@@ -63,6 +67,7 @@ const EventMap = ({
     })
 
     map.addControl(new maplibregl.NavigationControl(), "top-right")
+    const removeUserLocation = addUserLocation(map, locationLabels)
     map.once("style.load", () => setupMapLabels(map, locale))
 
     const addNeighbour = (n: Neighbour, el: HTMLDivElement) => {
@@ -115,20 +120,21 @@ const EventMap = ({
     mapInstanceRef.current = map
 
     return () => {
+      removeUserLocation()
       map.remove()
       mapInstanceRef.current = null
     }
-  }, [latitude, longitude, title, locale, suggestions, neighbours, labels])
+  }, [latitude, longitude, title, locale, suggestions, neighbours, labels, locationLabels])
 
   // Declared after the creation effect, so it runs once the map exists in the same commit.
   useEffect(() => {
     const map = mapInstanceRef.current
     if (!map || !visitor) return
-    const marker = new maplibregl.Marker({
-      element: buildMarker(labels.visitor, "#38bdf8", 16, "#fff"),
-    })
-      .setLngLat([visitor.longitude, visitor.latitude])
-      .addTo(map)
+    const marker = visitor.place
+      ? new maplibregl.Marker({ element: buildMarker(labels.visitor, "#38bdf8", 16, "#fff") })
+          .setLngLat([visitor.longitude, visitor.latitude])
+          .addTo(map)
+      : null
     if (distanceKm(visitor, { latitude, longitude }) <= VISITOR_FRAME_MAX_KM) {
       const bounds = new maplibregl.LngLatBounds([longitude, latitude], [longitude, latitude])
       bounds.extend([visitor.longitude, visitor.latitude])
@@ -139,7 +145,7 @@ const EventMap = ({
       })
     }
     return () => {
-      marker.remove()
+      marker?.remove()
     }
   }, [visitor, latitude, longitude, labels.visitor])
 

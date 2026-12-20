@@ -4,6 +4,7 @@ import {
   type GeoOutcome,
   type GeoSource,
 } from "@/lib/geo/report"
+import { shareUserPosition } from "@/lib/geo/user-position"
 
 export const FIRST_TIMEOUT_MS = 15_000
 export const RETRY_TIMEOUT_MS = 25_000
@@ -26,7 +27,8 @@ export const errorKeyForCode = (code: number): GeoErrorKey => {
 
 /**
  * Asks the device for its position, once more on a transient failure, and reports the
- * outcome anonymously (no position) so the admin can see whether locating works.
+ * outcome anonymously (no position) so the admin can see whether locating works. A position
+ * found is shown on every map of the page.
  */
 export const requestPositionWithRetry = (source: GeoSource): Promise<GeolocationPosition> => {
   const startedAt = performance.now()
@@ -38,6 +40,7 @@ export const requestPositionWithRetry = (source: GeoSource): Promise<Geolocation
       navigator.geolocation.getCurrentPosition(
         (position) => {
           done(isRetry ? "ok-retry" : "ok")
+          shareUserPosition(position)
           resolve(position)
         },
         (error) => {
