@@ -3,6 +3,7 @@ import { redirect, notFound } from "next/navigation"
 import { auth } from "@/lib/auth"
 import { getAdminPageById } from "@/lib/actions/pages"
 import { PageForm } from "@/components/admin/pages/page-form"
+import { ADMIN_H1 } from "@/lib/ui/classes"
 
 export const metadata = {
   title: "Modifier la page - Administration",
@@ -30,8 +31,8 @@ const EditPageRoute = async ({ params }: Props) => {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl">
-      <h1 className="mb-6 font-serif text-2xl font-bold text-amber-500">Modifier la page</h1>
+    <div className="w-full max-w-4xl">
+      <h1 className={`${ADMIN_H1} mb-6`}>Modifier la page</h1>
       <PageForm page={page} />
     </div>
   )

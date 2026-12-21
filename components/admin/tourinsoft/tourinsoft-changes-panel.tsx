@@ -12,6 +12,8 @@ import {
 } from "@/lib/actions/tourinsoft-changes"
 import type { ChangeDecision } from "@/lib/tourinsoft/changes"
 import { changeFieldLabel } from "@/lib/tourinsoft/change-display"
+import { ADMIN_NOTE } from "@/lib/ui/classes"
+import { cn } from "@/lib/utils"
 
 type TourinsoftChangesPanelProps = {
   changes: EventTourinsoftChange[]
@@ -51,23 +53,23 @@ export const TourinsoftChangesPanel = ({ changes, dirty }: TourinsoftChangesPane
     <section
       id="modifications-tourinsoft"
       aria-labelledby="tourinsoft-changes-heading"
-      className="space-y-4 rounded-xl border border-violet-500/40 bg-violet-500/5 p-4 md:p-6"
+      className="space-y-4 rounded-xl border border-white/20 bg-white/5 p-4 md:p-6"
     >
       <div className="space-y-1">
         <h2
           id="tourinsoft-changes-heading"
-          className="flex items-center gap-2 font-serif text-lg font-semibold text-white"
+          className="font-display flex items-center gap-2 text-lg font-medium text-white"
         >
-          <RefreshCw className="size-4 text-violet-300" aria-hidden="true" />
+          <RefreshCw className="text-ed-mute size-4" aria-hidden="true" />
           Modifications Tourinsoft à valider ({changes.length})
         </h2>
-        <p className="text-sm text-violet-100">
+        <p className="text-muted-foreground text-sm">
           Tourinsoft a changé ces champs depuis qu&apos;un éditeur est intervenu sur la fiche. La
           synchronisation ne remplace pas la version en ligne : choisissez celle qui doit
           l&apos;être.
         </p>
         {dirty && (
-          <p role="status" className="text-sm font-medium text-amber-300">
+          <p role="status" className={cn(ADMIN_NOTE, "px-3 py-2 text-sm")}>
             Enregistrez d&apos;abord vos modifications du formulaire : choisir une version recharge
             la fiche.
           </p>
@@ -84,7 +86,7 @@ export const TourinsoftChangesPanel = ({ changes, dirty }: TourinsoftChangesPane
             disabled={disabled}
             onClick={() => resolve(allIds, "accept")}
           >
-            Tout accepter ({changes.length})
+            Prendre toutes les versions Tourinsoft ({changes.length})
           </Button>
           <Button
             type="button"
@@ -94,7 +96,7 @@ export const TourinsoftChangesPanel = ({ changes, dirty }: TourinsoftChangesPane
             disabled={disabled}
             onClick={() => resolve(allIds, "keep")}
           >
-            Tout garder
+            Garder toutes les versions en ligne
           </Button>
         </div>
       )}
@@ -105,7 +107,7 @@ export const TourinsoftChangesPanel = ({ changes, dirty }: TourinsoftChangesPane
           return (
             <li
               key={change.id}
-              className="space-y-3 rounded-lg border border-white/10 bg-[#0f172a]/60 p-3"
+              className="bg-background space-y-3 rounded-lg border border-white/10 p-3"
             >
               <div>
                 <h3 className="text-sm font-semibold text-white">
@@ -130,7 +132,7 @@ export const TourinsoftChangesPanel = ({ changes, dirty }: TourinsoftChangesPane
                   onClick={() => resolve([change.id], "accept")}
                 >
                   <Check className="mr-2 size-4" aria-hidden="true" />
-                  Accepter la version Tourinsoft
+                  Prendre la version Tourinsoft
                   <span className="sr-only"> ({label})</span>
                 </Button>
                 <Button
@@ -142,7 +144,7 @@ export const TourinsoftChangesPanel = ({ changes, dirty }: TourinsoftChangesPane
                   onClick={() => resolve([change.id], "keep")}
                 >
                   <UserCheck className="mr-2 size-4" aria-hidden="true" />
-                  Garder la version de l&apos;éditeur
+                  Garder la version en ligne
                   <span className="sr-only"> ({label})</span>
                 </Button>
               </div>

@@ -11,7 +11,10 @@ import { Label } from "@/components/ui/label"
 import { PasswordInput } from "@/components/ui/password-input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { authClient } from "@/lib/auth-client"
+import { authErrorMessage, TRY_AGAIN } from "@/lib/auth-error-message"
 import { safeCallbackUrl } from "@/lib/utils/safe-callback"
+import { FormError } from "@/components/admin/shared/form-error"
+import { ADMIN_LINK_QUIET } from "@/lib/ui/classes"
 
 type LoginFormProps = {
   emailEnabled: boolean
@@ -25,23 +28,30 @@ export const LoginForm = ({ emailEnabled }: LoginFormProps) => {
   const [mode, setMode] = useState<"password" | "magic-link">("password")
   const searchParams = useSearchParams()
   const callbackUrl = safeCallbackUrl(searchParams.get("callbackUrl"))
+  // better-auth sends expired and used links back here with ?error=….
+  const [error, setError] = useState(
+    searchParams.get("error")
+      ? "Ce lien de connexion n'est plus valable. Demandez-en un nouveau."
+      : ""
+  )
 
   const handlePasswordLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!email.trim() || !password.trim()) {
-      toast.error("Veuillez remplir tous les champs.")
+      setError("Saisissez votre adresse email et votre mot de passe.")
       return
     }
 
+    setError("")
     setIsLoading(true)
     try {
-      const { data, error } = await authClient.signIn.email({
+      const { data, error: failure } = await authClient.signIn.email({
         email,
         password,
       })
 
-      if (error) {
-        toast.error(error.message || "Email ou mot de passe incorrect.")
+      if (failure) {
+        setError(authErrorMessage(failure))
         setIsLoading(false)
         return
       }
@@ -54,7 +64,7 @@ export const LoginForm = ({ emailEnabled }: LoginFormProps) => {
       toast.success("Connexion réussie !")
       window.location.href = callbackUrl
     } catch {
-      toast.error("Une erreur est survenue. Veuillez réessayer.")
+      setError(TRY_AGAIN)
     } finally {
       setIsLoading(false)
     }
@@ -63,48 +73,55 @@ export const LoginForm = ({ emailEnabled }: LoginFormProps) => {
   const handleMagicLink = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!email.trim()) {
-      toast.error("Veuillez saisir votre adresse email.")
+      setError("Saisissez votre adresse email.")
       return
     }
 
+    setError("")
     setIsLoading(true)
     try {
-      const { error } = await authClient.signIn.magicLink({
+      const { error: failure } = await authClient.signIn.magicLink({
         email,
         callbackURL: callbackUrl,
+        errorCallbackURL: "/fr/admin/login",
       })
 
-      if (error) {
-        toast.error(error.message || "Une erreur est survenue.")
+      if (failure) {
+        setError(authErrorMessage(failure))
         setIsLoading(false)
         return
       }
 
       setIsSent(true)
-      toast.success("Lien de connexion envoyé !")
     } catch {
-      toast.error("Une erreur est survenue. Veuillez réessayer.")
+      setError(TRY_AGAIN)
     } finally {
       setIsLoading(false)
     }
   }
 
+  const switchMode = (next: "password" | "magic-link") => {
+    setError("")
+    setMode(next)
+  }
+
   if (isSent) {
     return (
-      <Card className="border-white/10 bg-white/5 backdrop-blur-xl">
+      <Card className="border-white/10 bg-white/5">
         <CardContent className="pt-6">
           <div className="flex flex-col items-center gap-4 text-center">
             <CheckCircle className="h-12 w-12 text-green-500" />
             <div>
               <h2 className="text-lg font-semibold text-white">Email envoyé !</h2>
               <p className="text-muted-foreground mt-1 text-sm">
-                Un lien de connexion a été envoyé à{" "}
-                <span className="font-medium text-white">{email}</span>.
+                Si un compte existe avec l&apos;adresse{" "}
+                <span className="text-foreground font-medium">{email}</span>, un lien de connexion
+                vient de lui être envoyé. Il est valable 10 minutes.
               </p>
             </div>
             <Button
-              variant="ghost"
-              className="text-amber-500 hover:text-amber-400"
+              variant="outline"
+              size="lg"
               onClick={() => {
                 setIsSent(false)
                 setEmail("")
@@ -119,7 +136,7 @@ export const LoginForm = ({ emailEnabled }: LoginFormProps) => {
   }
 
   return (
-    <Card className="border-white/10 bg-white/5 backdrop-blur-xl">
+    <Card className="border-white/10 bg-white/5">
       <CardHeader>
         <CardTitle className="text-white">Connexion</CardTitle>
         <CardDescription className="text-muted-foreground">
@@ -141,7 +158,7 @@ export const LoginForm = ({ emailEnabled }: LoginFormProps) => {
               id="email"
               name="email"
               type="email"
-              placeholder="admin@pierresenlumieres.fr"
+              placeholder="prenom.nom@exemple.fr"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -169,15 +186,13 @@ export const LoginForm = ({ emailEnabled }: LoginFormProps) => {
             </div>
           )}
 
-          <Button
-            type="submit"
-            disabled={isLoading}
-            className="text-primary-foreground w-full bg-amber-500 hover:bg-amber-400"
-          >
+          <FormError message={error} />
+
+          <Button type="submit" disabled={isLoading} size="lg" className="w-full">
             {isLoading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Connexion...
+                {mode === "password" ? "Connexion…" : "Envoi…"}
               </>
             ) : mode === "password" ? (
               <>
@@ -193,46 +208,35 @@ export const LoginForm = ({ emailEnabled }: LoginFormProps) => {
           </Button>
         </form>
 
-        <div className="mt-4 text-center">
-          <button
-            type="button"
-            disabled={mode === "password" && !emailEnabled}
-            title={
-              mode === "password" && !emailEnabled
-                ? "Envoi d'email désactivé sur cet environnement"
-                : undefined
-            }
-            className="text-muted-foreground disabled:hover:text-muted-foreground text-sm transition-colors hover:text-amber-500 disabled:cursor-not-allowed disabled:opacity-50"
-            onClick={() => setMode(mode === "password" ? "magic-link" : "password")}
-          >
-            {mode === "password" ? "Utiliser un lien magique" : "Se connecter avec un mot de passe"}
-          </button>
-          {mode === "password" && !emailEnabled && (
-            <p className="text-muted-foreground mt-1 text-xs">
-              L&apos;envoi d&apos;email est désactivé sur cet environnement.
+        <div className="mt-4 flex flex-col items-center">
+          {mode === "magic-link" ? (
+            <button
+              type="button"
+              className={ADMIN_LINK_QUIET}
+              onClick={() => switchMode("password")}
+            >
+              Se connecter avec un mot de passe
+            </button>
+          ) : emailEnabled ? (
+            <>
+              <button
+                type="button"
+                className={ADMIN_LINK_QUIET}
+                onClick={() => switchMode("magic-link")}
+              >
+                Recevoir un lien de connexion par email
+              </button>
+              <Link href="/admin/forgot-password" className={ADMIN_LINK_QUIET}>
+                Mot de passe oublié ?
+              </Link>
+            </>
+          ) : (
+            <p className="text-muted-foreground text-center text-sm">
+              Mot de passe oublié ? Demandez à un administrateur de le réinitialiser : l&apos;envoi
+              d&apos;emails n&apos;est pas actif.
             </p>
           )}
         </div>
-
-        {mode === "password" && (
-          <div className="mt-2 text-center">
-            {emailEnabled ? (
-              <Link
-                href="/admin/forgot-password"
-                className="text-muted-foreground text-xs underline-offset-2 transition-colors hover:text-amber-500 hover:underline"
-              >
-                Mot de passe oublié ?
-              </Link>
-            ) : (
-              <span
-                className="text-muted-foreground cursor-not-allowed text-xs"
-                title="Envoi d'email désactivé sur cet environnement"
-              >
-                Mot de passe oublié ?
-              </span>
-            )}
-          </div>
-        )}
       </CardContent>
     </Card>
   )

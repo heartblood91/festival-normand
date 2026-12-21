@@ -50,8 +50,8 @@ export const getAdminNews = async ({
   if (status === "published") {
     where.published = true
   } else if (status === "draft") {
+    // An article always has a date (it may be planned): only `unpublishedAt` tells it was online.
     where.published = false
-    where.publishedAt = null
     where.unpublishedAt = null
   } else if (status === "depublished") {
     where.published = false
@@ -128,8 +128,8 @@ export const createNews = async (formData: FormData): Promise<NewsActionResult> 
     if (existing) {
       return {
         success: false,
-        message: "Ce slug est déjà utilisé par un autre article.",
-        errors: { slug: ["Ce slug est déjà utilisé"] },
+        message: "Cette adresse est déjà utilisée par un autre article.",
+        errors: { slug: ["Cette adresse est déjà utilisée"] },
       }
     }
 
@@ -187,14 +187,22 @@ export const updateNews = async (id: string, formData: FormData): Promise<NewsAc
 
     const data = result.data
 
+    const previous = await prisma.news.findUnique({
+      where: { id },
+      select: { slug: true, published: true },
+    })
+    if (!previous) {
+      return { success: false, message: "Cet article n'existe plus." }
+    }
+
     const existing = await prisma.news.findFirst({
       where: { slug: data.slug, id: { not: id } },
     })
     if (existing) {
       return {
         success: false,
-        message: "Ce slug est déjà utilisé par un autre article.",
-        errors: { slug: ["Ce slug est déjà utilisé"] },
+        message: "Cette adresse est déjà utilisée par un autre article.",
+        errors: { slug: ["Cette adresse est déjà utilisée"] },
       }
     }
 
@@ -216,12 +224,18 @@ export const updateNews = async (id: string, formData: FormData): Promise<NewsAc
         coverImageAltFailedAt: null,
         published: data.published,
         publishedAt: new Date(data.publishedAt),
+        ...(data.published ? { unpublishedAt: null } : {}),
+        ...(previous.published && !data.published ? { unpublishedAt: new Date() } : {}),
       },
     })
 
     expirePublicData("news")
 
-    revalidatePublic("/actualites", `/actualite/${news.slug}`, "/")
+    revalidatePublic(
+      "/actualites",
+      ...new Set([previous.slug, news.slug].map((slug) => `/actualite/${slug}`)),
+      "/"
+    )
     reviewNewsLater(news, user.id)
 
     return {

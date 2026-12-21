@@ -1,8 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
-import { Link } from "@/lib/i18n/routing"
+import { Link, useRouter } from "@/lib/i18n/routing"
 import { ArrowLeft, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -22,7 +21,6 @@ export const PartnerForm = ({ partner }: PartnerFormProps) => {
   const router = useRouter()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errors, setErrors] = useState<Record<string, string[]>>({})
-  const [formLocale, setFormLocale] = useState<"fr" | "en">("fr")
   const [nameFr, setNameFr] = useState(partner?.nameFr ?? "")
   const [nameEn, setNameEn] = useState(partner?.nameEn ?? "")
   const [logo, setLogo] = useState(partner?.logo ?? "")
@@ -64,7 +62,7 @@ export const PartnerForm = ({ partner }: PartnerFormProps) => {
       <div className="flex items-center justify-between">
         <Button asChild variant="ghost">
           <Link href="/admin/partners">
-            <ArrowLeft className="mr-2 h-4 w-4" />
+            <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
             Retour
           </Link>
         </Button>
@@ -75,89 +73,59 @@ export const PartnerForm = ({ partner }: PartnerFormProps) => {
       </div>
 
       <Card className="border-white/10 bg-white/5">
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-white">Informations</CardTitle>
-          <div className="flex items-center gap-2">
-            <div className="inline-flex gap-1 rounded-lg border border-white/10 p-1">
-              <button
-                type="button"
-                onClick={() => setFormLocale("fr")}
-                className={`rounded px-3 py-1 text-sm font-medium transition-colors ${
-                  formLocale === "fr"
-                    ? "bg-amber-500 text-slate-950"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                FR
-              </button>
-              <button
-                type="button"
-                onClick={() => setFormLocale("en")}
-                className={`rounded px-3 py-1 text-sm font-medium transition-colors ${
-                  formLocale === "en"
-                    ? "bg-amber-500 text-slate-950"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                EN
-              </button>
-            </div>
-          </div>
+        <CardHeader>
+          <CardTitle role="heading" aria-level={2} className="text-white">
+            Informations
+          </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {formLocale === "fr" ? (
-            <div>
-              <Label htmlFor="nameFr" className="text-muted-foreground">
-                Nom *
-              </Label>
-              <Input
-                id="nameFr"
-                name="nameFr"
-                value={nameFr}
-                onChange={(e) => setNameFr(e.target.value)}
-                required
-                className="mt-1 border-white/10 bg-white/5 text-white"
-                aria-invalid={!!errors.nameFr}
-                aria-describedby={errors.nameFr ? "nameFr-error" : undefined}
-              />
-              {errors.nameFr && (
-                <p id="nameFr-error" className="mt-1 text-sm text-red-400">
-                  {errors.nameFr[0]}
-                </p>
-              )}
-            </div>
-          ) : (
-            <>
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground text-sm">Traduction automatique</span>
-                <TranslateButton
-                  sourceFields={{
-                    nameFr,
-                  }}
-                  onTranslated={handleTranslated}
-                />
-              </div>
+          <div>
+            <Label htmlFor="nameFr" className="text-muted-foreground">
+              Nom *
+            </Label>
+            <Input
+              id="nameFr"
+              name="nameFr"
+              value={nameFr}
+              onChange={(e) => setNameFr(e.target.value)}
+              required
+              className="mt-1 border-white/10 bg-white/5 text-white"
+              aria-invalid={!!errors.nameFr}
+              aria-describedby={errors.nameFr ? "nameFr-error" : undefined}
+            />
+            {errors.nameFr && (
+              <p id="nameFr-error" className="mt-1 text-sm text-red-400">
+                {errors.nameFr[0]}
+              </p>
+            )}
+          </div>
 
-              <div>
-                <Label htmlFor="nameEn" className="text-muted-foreground">
-                  Name
-                </Label>
-                <Input
-                  id="nameEn"
-                  name="nameEn"
-                  value={nameEn}
-                  onChange={(e) => setNameEn(e.target.value)}
-                  className="mt-1 border-white/10 bg-white/5 text-white"
-                  aria-describedby={errors.nameEn ? "nameEn-error" : undefined}
-                />
-                {errors.nameEn && (
-                  <p id="nameEn-error" className="mt-1 text-sm text-red-400">
-                    {errors.nameEn[0]}
-                  </p>
-                )}
-              </div>
-            </>
-          )}
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label htmlFor="nameEn" className="text-muted-foreground">
+                Nom (anglais, facultatif)
+              </Label>
+              <TranslateButton sourceFields={{ nameFr }} onTranslated={handleTranslated} />
+            </div>
+            <Input
+              id="nameEn"
+              name="nameEn"
+              lang="en"
+              value={nameEn}
+              onChange={(e) => setNameEn(e.target.value)}
+              className="mt-1 border-white/10 bg-white/5 text-white"
+              aria-invalid={!!errors.nameEn}
+              aria-describedby={errors.nameEn ? "nameEn-error" : "nameEn-hint"}
+            />
+            <p id="nameEn-hint" className="text-muted-foreground mt-1 text-xs">
+              Vide, le site en anglais affiche le nom français.
+            </p>
+            {errors.nameEn && (
+              <p id="nameEn-error" className="mt-1 text-sm text-red-400">
+                {errors.nameEn[0]}
+              </p>
+            )}
+          </div>
 
           <div>
             <Label className="text-muted-foreground mb-2 block">Logo</Label>
@@ -173,7 +141,7 @@ export const PartnerForm = ({ partner }: PartnerFormProps) => {
               name="website"
               type="url"
               defaultValue={partner?.website ?? ""}
-              placeholder="https://..."
+              placeholder="https://…"
               className="placeholder:text-muted-foreground mt-1 border-white/10 bg-white/5 text-white"
               aria-invalid={!!errors.website}
               aria-describedby={errors.website ? "website-error" : undefined}

@@ -3,8 +3,10 @@
 import { useState } from "react"
 import { Link } from "@/lib/i18n/routing"
 import { CheckCircle, Loader2, Mail } from "lucide-react"
-import { toast } from "sonner"
 import { authClient } from "@/lib/auth-client"
+import { authErrorMessage, TRY_AGAIN } from "@/lib/auth-error-message"
+import { FormError } from "@/components/admin/shared/form-error"
+import { ADMIN_LINK_QUIET } from "@/lib/ui/classes"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -18,24 +20,26 @@ export const ForgotPasswordForm = ({ emailEnabled }: ForgotPasswordFormProps) =>
   const [email, setEmail] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const [isSent, setIsSent] = useState(false)
+  const [error, setError] = useState("")
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
     if (!email.trim()) {
-      toast.error("Veuillez saisir votre adresse email.")
+      setError("Saisissez votre adresse email.")
       return
     }
 
+    setError("")
     setIsLoading(true)
     try {
-      const { error } = await authClient.requestPasswordReset({
+      const { error: failure } = await authClient.requestPasswordReset({
         email,
         redirectTo: "/fr/admin/reset-password",
       })
 
-      if (error) {
-        toast.error(error.message || "Une erreur est survenue.")
+      if (failure) {
+        setError(authErrorMessage(failure))
         return
       }
 
@@ -43,7 +47,7 @@ export const ForgotPasswordForm = ({ emailEnabled }: ForgotPasswordFormProps) =>
       // matched a real user — avoids account enumeration.
       setIsSent(true)
     } catch {
-      toast.error("Une erreur est survenue. Veuillez réessayer.")
+      setError(TRY_AGAIN)
     } finally {
       setIsLoading(false)
     }
@@ -51,17 +55,16 @@ export const ForgotPasswordForm = ({ emailEnabled }: ForgotPasswordFormProps) =>
 
   if (!emailEnabled) {
     return (
-      <Card className="border-white/10 bg-white/5 backdrop-blur-xl">
+      <Card className="border-white/10 bg-white/5">
         <CardHeader>
           <CardTitle className="text-white">Mot de passe oublié</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-muted-foreground text-sm">
-            L&apos;envoi d&apos;email est désactivé sur cet environnement. Cette fonctionnalité
-            n&apos;est pas disponible — contactez un administrateur pour réinitialiser votre mot de
-            passe manuellement.
+            L&apos;envoi d&apos;emails n&apos;est pas actif sur le site. Demandez à un
+            administrateur de réinitialiser votre mot de passe.
           </p>
-          <Button asChild variant="outline" className="w-full">
+          <Button asChild variant="outline" size="lg" className="w-full">
             <Link href="/admin/login">Retour à la connexion</Link>
           </Button>
         </CardContent>
@@ -71,7 +74,7 @@ export const ForgotPasswordForm = ({ emailEnabled }: ForgotPasswordFormProps) =>
 
   if (isSent) {
     return (
-      <Card className="border-white/10 bg-white/5 backdrop-blur-xl">
+      <Card className="border-white/10 bg-white/5">
         <CardContent className="pt-6">
           <div className="flex flex-col items-center gap-4 text-center">
             <CheckCircle className="h-12 w-12 text-green-500" />
@@ -83,7 +86,7 @@ export const ForgotPasswordForm = ({ emailEnabled }: ForgotPasswordFormProps) =>
                 vient de lui être envoyé.
               </p>
             </div>
-            <Button asChild variant="outline" className="w-full">
+            <Button asChild variant="outline" size="lg" className="w-full">
               <Link href="/admin/login">Retour à la connexion</Link>
             </Button>
           </div>
@@ -93,7 +96,7 @@ export const ForgotPasswordForm = ({ emailEnabled }: ForgotPasswordFormProps) =>
   }
 
   return (
-    <Card className="border-white/10 bg-white/5 backdrop-blur-xl">
+    <Card className="border-white/10 bg-white/5">
       <CardHeader>
         <CardTitle className="text-white">Mot de passe oublié</CardTitle>
         <CardDescription className="text-muted-foreground">
@@ -110,7 +113,7 @@ export const ForgotPasswordForm = ({ emailEnabled }: ForgotPasswordFormProps) =>
               id="email"
               name="email"
               type="email"
-              placeholder="admin@pierresenlumieres.fr"
+              placeholder="prenom.nom@exemple.fr"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -120,15 +123,13 @@ export const ForgotPasswordForm = ({ emailEnabled }: ForgotPasswordFormProps) =>
             />
           </div>
 
-          <Button
-            type="submit"
-            disabled={isLoading}
-            className="text-primary-foreground w-full bg-amber-500 hover:bg-amber-400"
-          >
+          <FormError message={error} />
+
+          <Button type="submit" disabled={isLoading} size="lg" className="w-full">
             {isLoading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Envoi...
+                Envoi…
               </>
             ) : (
               <>
@@ -140,10 +141,7 @@ export const ForgotPasswordForm = ({ emailEnabled }: ForgotPasswordFormProps) =>
         </form>
 
         <div className="mt-4 text-center">
-          <Link
-            href="/admin/login"
-            className="text-muted-foreground text-sm underline-offset-2 transition-colors hover:text-amber-500 hover:underline"
-          >
+          <Link href="/admin/login" className={ADMIN_LINK_QUIET}>
             Retour à la connexion
           </Link>
         </div>

@@ -130,8 +130,8 @@ export const saveSurvey = async (
     if (taken) {
       return {
         success: false,
-        message: "Ce slug est déjà utilisé par un autre questionnaire.",
-        errors: { slug: ["Ce slug est déjà utilisé"] },
+        message: "Cette adresse est déjà utilisée par un autre questionnaire.",
+        errors: { slug: ["Cette adresse est déjà utilisée"] },
       }
     }
 

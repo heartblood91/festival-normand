@@ -4,6 +4,7 @@ import { Link } from "@/lib/i18n/routing"
 import { Pencil } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import type { AdminPageListItem } from "@/lib/actions/pages"
+import { ADMIN_H1, ADMIN_LINK } from "@/lib/ui/classes"
 
 type AdminPagesPageProps = {
   pages: AdminPageListItem[]
@@ -17,18 +18,19 @@ export const AdminPagesPage = ({ pages }: AdminPagesPageProps) => {
       year: "numeric",
       hour: "2-digit",
       minute: "2-digit",
+      timeZone: "Europe/Paris",
     }).format(new Date(date))
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <div className="w-full">
       <div className="mb-6 flex flex-col gap-2">
-        <h1 className="font-serif text-2xl font-bold text-amber-500">Pages</h1>
+        <h1 className={ADMIN_H1}>Pages</h1>
         <p className="text-muted-foreground text-sm">
           {pages.length} page{pages.length !== 1 ? "s" : ""}
         </p>
         <p className="text-muted-foreground text-sm">
-          Les pages du site sont gérées par l'équipe technique. Vous pouvez modifier leur contenu.
+          La liste des pages est fixe : vous modifiez leur titre et leur contenu.
         </p>
       </div>
 
@@ -43,7 +45,7 @@ export const AdminPagesPage = ({ pages }: AdminPagesPageProps) => {
               <tr className="border-b border-white/10 bg-white/5">
                 <th className="text-muted-foreground px-4 py-3 text-left font-medium">Titre</th>
                 <th className="text-muted-foreground hidden px-4 py-3 text-left font-medium md:table-cell">
-                  Slug
+                  Adresse
                 </th>
                 <th className="text-muted-foreground hidden px-4 py-3 text-left font-medium md:table-cell">
                   Dernière modification
@@ -59,7 +61,12 @@ export const AdminPagesPage = ({ pages }: AdminPagesPageProps) => {
                     className="border-b border-white/5 transition-colors hover:bg-white/5"
                   >
                     <td className="px-4 py-3">
-                      <span className="font-medium text-white">{page.titleFr}</span>
+                      <Link
+                        href={`/admin/pages/${page.id}/edit`}
+                        className={`${ADMIN_LINK} font-medium`}
+                      >
+                        {page.titleFr}
+                      </Link>
                     </td>
                     <td className="text-muted-foreground hidden px-4 py-3 md:table-cell">
                       /{page.slug}

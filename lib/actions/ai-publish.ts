@@ -43,11 +43,12 @@ export const getAiAvailability = async (): Promise<{
 const askAi = (prompt: string, feature: AiFeature, userId: string): Promise<string> =>
   chatCompletion([{ role: "user", content: prompt }], { feature, userId, json: true })
 
+/** The three checks below return null when they could not run, never an empty "all clear". */
 export const checkSEO = async (
   title: string,
   content: string,
   locale: string
-): Promise<SEOSuggestion[]> => {
+): Promise<SEOSuggestion[] | null> => {
   try {
     const user = await requireRole("EDITOR")
     const prompt = `Analyze this ${locale === "fr" ? "French" : "English"} content for SEO issues. Check: heading hierarchy (should not have h1, should start at h2 minimum), meta description quality (50-160 characters), keyword usage, content structure (proper sections, clear hierarchy).
@@ -63,21 +64,22 @@ Example format:
   {"type": "meta", "message": "...", "severity": "warning"}
 ]
 
+Write every message in plain French, without technical terms, for someone who edits texts and does not know HTML.
 Return empty array [] if no issues found.`
 
     const response = await askAi(prompt, "seo-check", user.id)
     const parsed = extractJson<unknown>(response)
-    return Array.isArray(parsed) ? parsed : []
+    return Array.isArray(parsed) ? parsed : null
   } catch {
-    return []
+    return null
   }
 }
 
-export const checkAccessibility = async (content: string): Promise<A11ySuggestion[]> => {
+export const checkAccessibility = async (content: string): Promise<A11ySuggestion[] | null> => {
   try {
     const user = await requireRole("EDITOR")
     const prompt = `Analyze this HTML/markdown content for WCAG 2.1 accessibility issues. Check:
-1. Heading order (h1 should be first, then h2, h3 in sequence - no skipping levels)
+1. Heading order (the page title is already the h1: headings here start at h2, then h3 in sequence, no skipped level)
 2. Images have alt text descriptions
 3. Links have descriptive text (avoid "click here", "read more" without context)
 4. Proper list structure (ul/ol with li items)
@@ -93,20 +95,21 @@ Example format:
   {"type": "alt-text", "message": "...", "severity": "warning"}
 ]
 
+Write every message in plain French, without technical terms, for someone who edits texts and does not know HTML.
 Return empty array [] if no issues found.`
 
     const response = await askAi(prompt, "accessibility-check", user.id)
     const parsed = extractJson<unknown>(response)
-    return Array.isArray(parsed) ? parsed : []
+    return Array.isArray(parsed) ? parsed : null
   } catch {
-    return []
+    return null
   }
 }
 
 export const checkSpelling = async (
   content: string,
   locale: string
-): Promise<SpellingCorrection[]> => {
+): Promise<SpellingCorrection[] | null> => {
   try {
     const user = await requireRole("EDITOR")
     const prompt = `Check this ${locale === "fr" ? "French" : "English"} text for spelling and grammar errors.
@@ -125,9 +128,9 @@ Return empty array [] if no errors found.`
 
     const response = await askAi(prompt, "spelling-check", user.id)
     const parsed = extractJson<unknown>(response)
-    return Array.isArray(parsed) ? parsed : []
+    return Array.isArray(parsed) ? parsed : null
   } catch {
-    return []
+    return null
   }
 }
 

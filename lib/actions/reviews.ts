@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import type { Department, Prisma, ReviewDecider, ReviewStatus } from "@prisma/client"
+import { withEvent } from "@/lib/events/with-event"
 import { prisma } from "@/lib/prisma"
 import { requireRole, type AuthenticatedUser } from "@/lib/rbac"
 import {
@@ -118,7 +119,7 @@ export const getAdminReviews = async (filters: ReviewFilters) => {
   for (const row of counts) totals[row.status] = row._count._all
   const total = status ? totals[status] : REVIEW_STATUSES.reduce((sum, s) => sum + totals[s], 0)
   return {
-    reviews,
+    reviews: withEvent(reviews),
     totals,
     page,
     totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)),

@@ -50,7 +50,7 @@ test.describe("Admin images and links", () => {
     await expect(
       page.locator('.ProseMirror img[alt="Nef éclairée à la bougie"]').first()
     ).toBeVisible()
-    await expect(page.getByText(/sans texte alternatif \(cadre pointillé\)/)).toHaveCount(0)
+    await expect(page.getByText(/texte alternatif \(cadre pointillé\)/)).toHaveCount(0)
   })
 
   test("the link dialog refuses unsafe addresses and adds https", async ({ page }) => {

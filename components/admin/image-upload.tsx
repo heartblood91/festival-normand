@@ -132,7 +132,7 @@ export const ImageUpload = ({
             <Upload className="text-muted-foreground h-8 w-8" />
             <div className="text-center">
               <p className="text-sm font-medium text-white">Déposez une image ici ou cliquez</p>
-              <p className="text-muted-foreground text-xs">PNG, JPG, WebP, GIF (max 10MB)</p>
+              <p className="text-muted-foreground text-xs">PNG, JPG, WebP, GIF (10 Mo maximum)</p>
             </div>
           </>
         )}

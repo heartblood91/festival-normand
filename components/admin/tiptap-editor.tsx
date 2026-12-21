@@ -72,7 +72,7 @@ export const ToolbarButton = ({
     size="icon-xs"
     onClick={action}
     data-active={active}
-    className="text-muted-foreground size-8 rounded-md transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-amber-500/50 data-[active=true]:bg-amber-500/20 data-[active=true]:text-amber-400"
+    className="text-muted-foreground size-8 rounded-md transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-amber-500/50 data-[active=true]:bg-white/20 data-[active=true]:text-white"
     aria-label={label}
     aria-pressed={active}
   >
@@ -398,7 +398,7 @@ export const TiptapEditor = ({ content, onChange, label = "Contenu" }: TiptapEdi
       CtaButton,
       Link.configure({
         openOnClick: false,
-        HTMLAttributes: { class: "text-amber-400 underline" },
+        HTMLAttributes: { class: "underline" },
       }),
       Image.configure({
         HTMLAttributes: { class: "max-w-full rounded-lg" },
@@ -433,6 +433,12 @@ export const TiptapEditor = ({ content, onChange, label = "Contenu" }: TiptapEdi
   return (
     <div className="overflow-hidden rounded-lg border border-white/10 bg-white/5">
       <style>{`
+        /* Older texts were saved with a coloured class on their links. */
+        .ProseMirror a {
+          color: inherit;
+          text-underline-offset: 4px;
+          padding-block: 4px;
+        }
         .ProseMirror table {
           border-collapse: collapse;
         }
@@ -454,10 +460,9 @@ export const TiptapEditor = ({ content, onChange, label = "Contenu" }: TiptapEdi
         .ProseMirror div[data-block="callout"]::before {
           content: "À noter";
           display: block;
-          font-size: 11px;
-          letter-spacing: 0.12em;
-          text-transform: uppercase;
-          color: #fbbf24;
+          font-size: 13px;
+          font-weight: 600;
+          color: #e2e8f0;
         }
         .ProseMirror div[data-block="callout"][data-variant="important"]::before {
           content: "Important";
@@ -486,9 +491,12 @@ export const TiptapEditor = ({ content, onChange, label = "Contenu" }: TiptapEdi
       <MenuBar editor={editor} />
       <EditorContent editor={editor} />
       {missingAlts > 0 && (
-        <p className="border-t border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-200">
-          {missingAlts} image(s) sans texte alternatif (cadre pointillé) : sélectionnez-la puis «
-          Texte alternatif de l&apos;image ».
+        <p className="text-foreground border-t border-amber-500/40 px-4 py-2 text-sm">
+          {missingAlts > 1
+            ? `${missingAlts} images n'ont pas de texte alternatif`
+            : "Une image n'a pas de texte alternatif"}{" "}
+          (cadre pointillé) : cliquez sur l&apos;image, puis sur le bouton « Texte alternatif de
+          l&apos;image ».
         </p>
       )}
     </div>

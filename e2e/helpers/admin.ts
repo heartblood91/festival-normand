@@ -91,7 +91,7 @@ export const loginAsLocalEditor = (page: Page) => loginAs(page, "localEditor")
 
 /** count() does not wait: read the event form only once it is past the admin loading boundary. */
 const waitForEventForm = (page: Page) =>
-  expect(page.getByText(/^(Brouillon|Publié)$/).first()).toBeVisible({ timeout: 15_000 })
+  expect(page.getByText(/^(Brouillon|Dépublié|Publié)$/).first()).toBeVisible({ timeout: 15_000 })
 
 /**
  * Seeded events predate the cover alt rule: describe the cover so a published
@@ -108,7 +108,7 @@ export const describeCoverIfMissing = async (page: Page) => {
 export const republishEvent = async (page: Page, editUrl: string) => {
   await page.goto(editUrl)
   await waitForEventForm(page)
-  if ((await page.getByText("Brouillon", { exact: true }).count()) === 0) return
+  if ((await page.getByText(/^(Brouillon|Dépublié)$/).count()) === 0) return
   await describeCoverIfMissing(page)
   await page.getByRole("button", { name: "Publier", exact: true }).click()
   const wizard = page.getByRole("dialog")

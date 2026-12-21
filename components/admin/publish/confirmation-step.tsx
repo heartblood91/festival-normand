@@ -1,34 +1,25 @@
 "use client"
 
-import { CheckCircle2, AlertCircle, CircleDashed } from "lucide-react"
+import { AlertCircle, CheckCircle2, CircleDashed } from "lucide-react"
+import { ADMIN_H3 } from "@/lib/ui/classes"
+import { cn } from "@/lib/utils"
 
 type ConfirmationStepProps = {
   contentType: string
   title: string
-  locale: string
-  /** False when no AI key is configured: nothing was actually checked. */
-  aiChecked: boolean
-  seoIssues: number
-  a11yIssues: number
-  spellingAccepted: number
-  spellingRemaining: number
+  /** Points left to look at; null when the check could not run. */
+  seoIssues: number | null
+  a11yIssues: number | null
+  spelling: { accepted: number; ignored: number } | null
   translationApplied: boolean
 }
 
 type RowState = "ok" | "warning" | "unchecked"
 
-const ROW_STYLES: Record<RowState, { box: string; icon: string; Icon: typeof CheckCircle2 }> = {
-  ok: { box: "border-green-500/20 bg-green-500/10", icon: "text-green-400", Icon: CheckCircle2 },
-  warning: {
-    box: "border-amber-500/20 bg-amber-500/10",
-    icon: "text-amber-400",
-    Icon: AlertCircle,
-  },
-  unchecked: {
-    box: "border-white/10 bg-white/5",
-    icon: "text-muted-foreground",
-    Icon: CircleDashed,
-  },
+const ROW_STYLES: Record<RowState, { icon: string; Icon: typeof CheckCircle2 }> = {
+  ok: { icon: "text-emerald-400", Icon: CheckCircle2 },
+  warning: { icon: "text-foreground", Icon: AlertCircle },
+  unchecked: { icon: "text-ed-mute", Icon: CircleDashed },
 }
 
 const SummaryRow = ({
@@ -40,13 +31,13 @@ const SummaryRow = ({
   label: string
   detail: string
 }) => {
-  const { box, icon, Icon } = ROW_STYLES[state]
+  const { icon, Icon } = ROW_STYLES[state]
   return (
-    <li className={`flex items-start gap-3 rounded-lg border p-3 ${box}`}>
-      <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${icon}`} aria-hidden="true" />
+    <li className="flex items-start gap-3 py-3">
+      <Icon className={cn("mt-0.5 size-5 shrink-0", icon)} aria-hidden="true" />
       <div>
-        <p className="text-sm font-medium text-white">{label}</p>
-        <p className="text-muted-foreground text-xs">{detail}</p>
+        <p className="text-foreground text-sm font-medium">{label}</p>
+        <p className="text-muted-foreground text-sm">{detail}</p>
       </div>
     </li>
   )
@@ -58,84 +49,73 @@ const CONTENT_TYPES: Record<string, string> = {
   page: "Page",
 }
 
+const plural = (count: number, one: string, many: string) => `${count} ${count > 1 ? many : one}`
+
+const issueRow = (count: number | null): { state: RowState; detail: string } => {
+  if (count === null) return { state: "unchecked", detail: "Non vérifié" }
+  if (count === 0) return { state: "ok", detail: "Rien à revoir" }
+  return { state: "warning", detail: plural(count, "point à revoir", "points à revoir") }
+}
+
+const spellingRow = (
+  spelling: ConfirmationStepProps["spelling"]
+): { state: RowState; detail: string } => {
+  if (!spelling) return { state: "unchecked", detail: "Non vérifié" }
+  const { accepted, ignored } = spelling
+  if (accepted + ignored === 0) return { state: "ok", detail: "Aucune faute détectée" }
+  return {
+    state: ignored === 0 ? "ok" : "warning",
+    detail: [
+      accepted && plural(accepted, "correction acceptée", "corrections acceptées"),
+      ignored && plural(ignored, "correction non retenue", "corrections non retenues"),
+    ]
+      .filter(Boolean)
+      .join(", "),
+  }
+}
+
 export const ConfirmationStep = ({
   contentType,
   title,
-  locale,
-  aiChecked,
   seoIssues,
   a11yIssues,
-  spellingAccepted,
-  spellingRemaining,
+  spelling,
   translationApplied,
 }: ConfirmationStepProps) => {
-  const issueRow = (count: number, okDetail: string): { state: RowState; detail: string } =>
-    !aiChecked
-      ? { state: "unchecked", detail: "Non vérifié" }
-      : count === 0
-        ? { state: "ok", detail: okDetail }
-        : { state: "warning", detail: `${count} point(s) à revoir` }
-
-  const seo = issueRow(seoIssues, "Aucun point bloquant")
-  const a11y = issueRow(a11yIssues, "Aucun point bloquant")
-  const spelling: { state: RowState; detail: string } = !aiChecked
-    ? { state: "unchecked", detail: "Non vérifié" }
-    : {
-        state: spellingRemaining === 0 ? "ok" : "warning",
-        detail: `${spellingAccepted} correction(s) appliquée(s), ${spellingRemaining} ignorée(s)`,
-      }
-  const allClear = aiChecked && seoIssues === 0 && a11yIssues === 0 && spellingRemaining === 0
+  const rows = [
+    { label: "Référencement", ...issueRow(seoIssues) },
+    { label: "Accessibilité", ...issueRow(a11yIssues) },
+    { label: "Orthographe", ...spellingRow(spelling) },
+  ]
+  const allClear = rows.every((row) => row.state === "ok")
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div>
-        <h3 className="mb-2 font-semibold text-white">Prêt à publier</h3>
-        <p className="text-muted-foreground text-sm">
-          Vérifiez le résumé puis confirmez la publication.
+        <h3 className={ADMIN_H3}>Prêt à publier</h3>
+        <p className="text-muted-foreground mt-1 text-sm break-words">
+          {CONTENT_TYPES[contentType] ?? contentType} :{" "}
+          <span className="text-foreground font-medium">{title || "sans titre"}</span>
         </p>
       </div>
 
-      <dl className="space-y-3 rounded-lg border border-white/10 bg-white/5 p-4">
-        <div className="flex items-start justify-between gap-4">
-          <dt className="text-muted-foreground text-sm">Type</dt>
-          <dd className="text-sm font-medium text-white">
-            {CONTENT_TYPES[contentType] ?? contentType}
-          </dd>
-        </div>
-        <div className="flex items-start justify-between gap-4">
-          <dt className="text-muted-foreground text-sm">Titre</dt>
-          <dd className="max-w-xs text-right text-sm font-medium break-words text-white">
-            {title}
-          </dd>
-        </div>
-        <div className="flex items-start justify-between gap-4">
-          <dt className="text-muted-foreground text-sm">Langue</dt>
-          <dd className="text-sm font-medium text-white uppercase">{locale}</dd>
-        </div>
-      </dl>
+      <ul className="divide-y divide-white/10 border-y border-white/10">
+        {rows.map((row) => (
+          <SummaryRow key={row.label} {...row} />
+        ))}
+        {translationApplied && (
+          <SummaryRow
+            state="ok"
+            label="Traduction"
+            detail="Les textes anglais qui manquaient seront remplis."
+          />
+        )}
+      </ul>
 
-      <div className="space-y-2">
-        <h4 className="text-sm font-semibold text-white">Résumé des vérifications</h4>
-        <ul className="grid gap-2">
-          <SummaryRow label="SEO" {...seo} />
-          <SummaryRow label="Accessibilité (RGAA)" {...a11y} />
-          <SummaryRow label="Orthographe" {...spelling} />
-          {translationApplied && (
-            <SummaryRow state="ok" label="Traduction" detail="Champs anglais vides pré-remplis" />
-          )}
-        </ul>
-      </div>
-
-      <p
-        className={`rounded-lg border p-4 text-sm ${
-          allClear
-            ? "border-green-500/20 bg-green-500/10 text-green-300"
-            : "border-amber-500/20 bg-amber-500/10 text-amber-300"
-        }`}
-      >
+      <p className="text-foreground text-sm">
         {allClear
           ? "Tout est en ordre : le contenu peut être publié."
-          : "Vous pouvez publier, mais relisez d'abord les points signalés ou non vérifiés."}
+          : "Vous pouvez publier dès maintenant. Les points signalés ou non vérifiés peuvent aussi être repris plus tard."}
       </p>
     </div>
   )

@@ -10,6 +10,7 @@ import {
   spellingChanges,
   type SpellingTexts,
 } from "@/lib/quality/spelling"
+import { ADMIN_H3, ADMIN_NOTE } from "@/lib/ui/classes"
 
 type NewsSpellingPanelProps = {
   /** The saved article: the correction stays valid only on the texts the AI read. */
@@ -35,14 +36,8 @@ export const NewsSpellingPanel = ({ saved, current, onApply }: NewsSpellingPanel
     descriptionToPlainText(current.contentFr) !== descriptionToPlainText(saved.contentFr)
 
   return (
-    <section
-      aria-labelledby="news-spelling-title"
-      className="space-y-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4"
-    >
-      <h2
-        id="news-spelling-title"
-        className="flex items-center gap-2 text-base font-semibold text-amber-200"
-      >
+    <section aria-labelledby="news-spelling-title" className={`${ADMIN_NOTE} space-y-3 p-4`}>
+      <h2 id="news-spelling-title" className={`${ADMIN_H3} flex items-center gap-2`}>
         <SpellCheck className="size-4" aria-hidden="true" />
         Relecture : corrections proposées
       </h2>

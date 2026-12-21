@@ -40,7 +40,7 @@ test.describe("Content quality checks", () => {
     // The fixture was written in SQL, so only a scan can see it.
     test.setTimeout(120_000)
     await page.goto("/fr/admin/qualite")
-    await expect(page.getByRole("heading", { level: 1, name: "Qualité des fiches" })).toBeVisible()
+    await expect(page.getByRole("heading", { level: 1, name: "Fiches à corriger" })).toBeVisible()
     // A click before hydration is lost under the load of a full run.
     await page.waitForLoadState("networkidle")
     await page.getByRole("button", { name: "Relancer l'analyse" }).click()

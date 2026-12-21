@@ -67,7 +67,7 @@ export const DepartmentEmbargoForm = ({ settings }: { settings: DepartmentSettin
                   />
                   <p
                     id={statusId}
-                    className={`mt-1 text-xs ${hidden ? "text-amber-300" : "text-muted-foreground"}`}
+                    className={`mt-1 text-xs ${hidden ? "text-foreground font-medium" : "text-muted-foreground"}`}
                   >
                     {hidden
                       ? t("embargo.hiddenUntil", {

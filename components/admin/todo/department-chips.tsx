@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useLocale } from "next-intl"
 import { TODO_DEPARTMENT_COOKIE } from "@/lib/admin/todo-filter"
+import { ADMIN_CHIP, ADMIN_CHIP_SELECTED } from "@/lib/ui/classes"
 import { cn } from "@/lib/utils"
 
 const remember = (value: string) => {
@@ -14,9 +15,6 @@ type DepartmentChipsProps = {
   /** Selected department code, or null for all of them. */
   selected: string | null
 }
-
-const CHIP =
-  "inline-flex min-h-11 items-center rounded-full border px-4 text-sm focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none"
 
 export const DepartmentChips = ({ departments, selected }: DepartmentChipsProps) => {
   const locale = useLocale()
@@ -31,12 +29,7 @@ export const DepartmentChips = ({ departments, selected }: DepartmentChipsProps)
             href={`/${locale}/admin?departement=${option.code}`}
             aria-current={current ? "true" : undefined}
             onClick={() => remember(option.code)}
-            className={cn(
-              CHIP,
-              current
-                ? "border-amber-500 bg-amber-500/15 text-amber-300"
-                : "text-muted-foreground hover:text-foreground border-white/15"
-            )}
+            className={cn(ADMIN_CHIP, current && ADMIN_CHIP_SELECTED)}
           >
             {option.name}
           </Link>

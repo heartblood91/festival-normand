@@ -61,7 +61,7 @@ describe("tourinsoft change actions", () => {
       events: new Map([["e1", { slug: "canon", published: true }]]),
     })
     const result = await resolveTourinsoftChangesAction(["c1", "c2"], "keep")
-    expect(result).toEqual({ success: true, message: "2 versions de l'éditeur gardées." })
+    expect(result).toEqual({ success: true, message: "2 versions en ligne gardées." })
     expect(mockRefresh).not.toHaveBeenCalled()
     expect(mockUpdateTag).not.toHaveBeenCalled()
   })

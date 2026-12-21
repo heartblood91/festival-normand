@@ -21,6 +21,7 @@ import {
   QUALITY_FIELDS,
   type SuggestionField,
 } from "@/lib/quality/fields"
+import { ADMIN_LINK_BUTTON, ADMIN_LINK_QUIET } from "@/lib/ui/classes"
 
 type EventQualityPanelProps = {
   issues: EventQualityIssue[]
@@ -115,7 +116,7 @@ export const EventQualityPanel = ({
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 id="quality-heading" className="font-serif text-lg font-semibold text-white">
+          <h2 id="quality-heading" className="font-display text-lg font-medium text-white">
             Qualité de la fiche
           </h2>
           <p className="text-muted-foreground text-sm">
@@ -124,10 +125,7 @@ export const EventQualityPanel = ({
               : "Aucun problème détecté sur cette fiche."}
           </p>
         </div>
-        <Link
-          href="/admin/qualite"
-          className="inline-flex min-h-11 items-center gap-2 text-sm text-amber-300 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none"
-        >
+        <Link href="/admin/qualite" className={ADMIN_LINK_QUIET}>
           <ListChecks className="size-4" aria-hidden="true" />
           Toutes les fiches
         </Link>
@@ -204,7 +202,7 @@ export const EventQualityPanel = ({
                   {issue.relatedEventId && (
                     <Link
                       href={`/admin/events/${issue.relatedEventId}/edit`}
-                      className="inline-flex min-h-11 items-center rounded-lg border border-white/10 px-3 text-sm text-white hover:border-white/30 focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none"
+                      className={ADMIN_LINK_BUTTON}
                     >
                       Voir l&apos;autre fiche
                     </Link>

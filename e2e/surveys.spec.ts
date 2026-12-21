@@ -46,7 +46,7 @@ test.describe("Surveys", () => {
       try {
         await page.goto("/fr/admin/surveys/new")
         await page.getByLabel("Titre *").fill(SURVEY.title)
-        await expect(page.getByLabel(/^Slug/)).toHaveValue(SURVEY.slug)
+        await expect(page.getByLabel(/^Adresse du questionnaire/)).toHaveValue(SURVEY.slug)
 
         const first = page.getByRole("group", { name: "Question 1" })
         await first.getByLabel("Intitulé *").fill("Comment avez-vous connu le festival ?")

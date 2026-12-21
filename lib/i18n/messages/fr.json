@@ -368,12 +368,12 @@
       "groupAdmin": "Administration",
       "festival": "Paramètres du festival",
       "account": "Mon compte",
-      "connectedAs": "Connecté en tant que",
+      "connectedAs": "Votre compte",
       "userMenu": "Menu du compte",
       "pending": "{count, plural, one {# en attente} other {# en attente}}"
     },
     "syncStatus": {
-      "title": "Synchro Tourinsoft",
+      "title": "Synchronisation Tourinsoft",
       "never": "Aucune synchronisation enregistrée.",
       "lastRun": "Dernière exécution : {date}",
       "counts": "{created} créés · {updated} mis à jour · {skipped} inchangés · {failed} en échec",

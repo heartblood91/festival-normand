@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { useTranslations } from "next-intl"
+import { useFormatter, useTranslations } from "next-intl"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { updateEdition } from "@/lib/actions/edition"
 import type { EditionSettings } from "@/lib/festival/edition"
+import { ADMIN_NOTE } from "@/lib/ui/classes"
 
 type EditionDatesFormProps = {
   settings: EditionSettings
@@ -27,6 +28,7 @@ export const EditionDatesForm = ({
 }: EditionDatesFormProps) => {
   const router = useRouter()
   const t = useTranslations("admin.edition.dates")
+  const format = useFormatter()
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -51,7 +53,7 @@ export const EditionDatesForm = ({
         <CardContent className="space-y-4">
           <p className="text-muted-foreground text-sm">{t("description")}</p>
           {isDefault ? (
-            <p role="status" className="text-sm text-amber-300">
+            <p role="status" className={`${ADMIN_NOTE} p-3 text-sm`}>
               {t("provisional")}
             </p>
           ) : null}
@@ -111,7 +113,14 @@ export const EditionDatesForm = ({
                 className="mt-1 min-h-11 border-white/10 bg-white/5"
               />
               <p id="edition-bilan-hint" className="text-muted-foreground mt-1 text-xs">
-                {t("bilanHint", { date: defaultBilanFrom })}
+                {t("bilanHint", {
+                  date: format.dateTime(new Date(`${defaultBilanFrom}T12:00:00Z`), {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                    timeZone: "Europe/Paris",
+                  }),
+                })}
               </p>
             </div>
           </div>

@@ -14,11 +14,12 @@ import {
   type A11ySuggestion,
   type SpellingCorrection,
 } from "@/lib/actions/ai-publish"
-import { SEOCheckStep } from "./seo-check-step"
-import { A11yCheckStep } from "./a11y-check-step"
+import { IssueCheckStep } from "./issue-check-step"
 import { SpellingCheckStep } from "./spelling-check-step"
 import { TranslationStep } from "./translation-step"
 import { ConfirmationStep } from "./confirmation-step"
+import { ADMIN_CHIP, ADMIN_CHIP_SELECTED, ADMIN_NOTE } from "@/lib/ui/classes"
+import { cn } from "@/lib/utils"
 import { useAiAvailability } from "@/components/admin/shared/use-ai-availability"
 
 export type PublishWizardResult = {
@@ -43,7 +44,7 @@ type Step = "seo" | "a11y" | "spelling" | "translation" | "confirmation"
 const STEPS: Step[] = ["seo", "a11y", "spelling", "translation", "confirmation"]
 
 const stepLabels: Record<Step, string> = {
-  seo: "SEO",
+  seo: "Référencement",
   a11y: "Accessibilité",
   spelling: "Orthographe",
   translation: "Traduction",
@@ -62,13 +63,13 @@ export const PublishWizard = ({
   const [currentStep, setCurrentStep] = useState<Step>("seo")
   const [isLoading, setIsLoading] = useState(true)
 
-  const [seoSuggestions, setSeoSuggestions] = useState<SEOSuggestion[]>([])
-  const [seoDismissed, setSeoDismissed] = useState<Set<string>>(new Set())
+  const [seoSuggestions, setSeoSuggestions] = useState<SEOSuggestion[] | null>(null)
+  const [seoDismissed, setSeoDismissed] = useState<Set<number>>(new Set())
 
-  const [a11ySuggestions, setA11ySuggestions] = useState<A11ySuggestion[]>([])
-  const [a11yDismissed, setA11yDismissed] = useState<Set<string>>(new Set())
+  const [a11ySuggestions, setA11ySuggestions] = useState<A11ySuggestion[] | null>(null)
+  const [a11yDismissed, setA11yDismissed] = useState<Set<number>>(new Set())
 
-  const [spellingCorrections, setSpellingCorrections] = useState<SpellingCorrection[]>([])
+  const [spellingCorrections, setSpellingCorrections] = useState<SpellingCorrection[] | null>(null)
   const [spellingAccepted, setSpellingAccepted] = useState<Set<number>>(new Set())
 
   const [translatedFields, setTranslatedFields] = useState<Record<string, string>>({})
@@ -115,7 +116,7 @@ export const PublishWizard = ({
       setSeoSuggestions(results)
       setSeoDismissed(new Set())
     } catch {
-      toast.error("La nouvelle analyse SEO a échoué.")
+      toast.error("La nouvelle analyse du référencement a échoué.")
     } finally {
       setIsLoading(false)
     }
@@ -171,7 +172,7 @@ export const PublishWizard = ({
         translations: Object.fromEntries(
           Object.entries(translatedFields).filter(([, value]) => value?.trim())
         ),
-        corrections: spellingCorrections.filter((_, index) => spellingAccepted.has(index)),
+        corrections: (spellingCorrections ?? []).filter((_, index) => spellingAccepted.has(index)),
       })
     } finally {
       setIsPublishing(false)
@@ -185,66 +186,61 @@ export const PublishWizard = ({
   const isLastStep = currentStepIndex === STEPS.length - 1
 
   return (
-    <Dialog open={true} onOpenChange={onCancel}>
+    <Dialog open onOpenChange={(open) => !open && !isPublishing && onCancel()}>
       <DialogContent className="bg-background max-h-[90dvh] max-w-2xl overflow-y-auto border-white/10 text-white">
         <DialogHeader>
           <DialogTitle className="text-lg font-semibold">
             Publier — {stepLabels[currentStep]}
           </DialogTitle>
-          <div className="mt-4 flex flex-wrap gap-2">
+          <nav aria-label="Étapes de la publication" className="mt-3 flex flex-wrap gap-2">
             {STEPS.map((step) => (
               <button
                 key={step}
+                type="button"
                 onClick={() => setCurrentStep(step)}
                 disabled={isLoading || isPublishing}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                  currentStep === step
-                    ? "bg-amber-500 text-slate-950"
-                    : "text-muted-foreground bg-white/10 hover:bg-white/20 disabled:opacity-50"
-                }`}
+                aria-current={currentStep === step ? "step" : undefined}
+                className={cn(
+                  ADMIN_CHIP,
+                  "disabled:opacity-60",
+                  currentStep === step && ADMIN_CHIP_SELECTED
+                )}
               >
                 {stepLabels[step]}
               </button>
             ))}
-          </div>
+          </nav>
         </DialogHeader>
 
         {aiAvailable === false && (
-          <p
-            role="status"
-            className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200"
-          >
-            Vérifications IA indisponibles sur ce serveur : aucune suggestion ni traduction ne sera
+          <p role="status" className={cn(ADMIN_NOTE, "p-3 text-sm")}>
+            Vérifications IA indisponibles pour le moment : aucune suggestion ni traduction ne sera
             proposée. Vous pouvez tout de même publier.
           </p>
         )}
 
-        <div className="py-6">
+        <div className="py-4">
           {currentStep === "seo" && (
-            <SEOCheckStep
+            <IssueCheckStep
+              key="seo"
+              kind="seo"
               suggestions={seoSuggestions}
               isLoading={isLoading}
               onRegenerate={handleRegenerateSEO}
               dismissed={seoDismissed}
-              onDismiss={(i) => {
-                const newDismissed = new Set(seoDismissed)
-                newDismissed.add(`seo-${i}`)
-                setSeoDismissed(newDismissed)
-              }}
+              onDismiss={(index) => setSeoDismissed((previous) => new Set(previous).add(index))}
             />
           )}
 
           {currentStep === "a11y" && (
-            <A11yCheckStep
+            <IssueCheckStep
+              key="a11y"
+              kind="a11y"
               suggestions={a11ySuggestions}
               isLoading={isLoading}
               onRegenerate={handleRegenerateA11y}
               dismissed={a11yDismissed}
-              onDismiss={(i) => {
-                const newDismissed = new Set(a11yDismissed)
-                newDismissed.add(`a11y-${i}`)
-                setA11yDismissed(newDismissed)
-              }}
+              onDismiss={(index) => setA11yDismissed((previous) => new Set(previous).add(index))}
             />
           )}
 
@@ -269,7 +265,6 @@ export const PublishWizard = ({
           {currentStep === "translation" && (
             <TranslationStep
               sourceLocale={locale}
-              targetLocale={locale === "fr" ? "en" : "fr"}
               sourceFields={sourceFields}
               translatedFields={translatedFields}
               isLoading={isLoading}
@@ -287,29 +282,26 @@ export const PublishWizard = ({
             <ConfirmationStep
               contentType={contentType}
               title={title}
-              locale={locale}
-              seoIssues={seoSuggestions.length - seoDismissed.size}
-              a11yIssues={a11ySuggestions.length - a11yDismissed.size}
-              aiChecked={aiAvailable !== false}
-              spellingAccepted={spellingAccepted.size}
-              spellingRemaining={spellingCorrections.length - spellingAccepted.size}
+              seoIssues={seoSuggestions && seoSuggestions.length - seoDismissed.size}
+              a11yIssues={a11ySuggestions && a11ySuggestions.length - a11yDismissed.size}
+              spelling={
+                spellingCorrections && {
+                  accepted: spellingAccepted.size,
+                  ignored: spellingCorrections.length - spellingAccepted.size,
+                }
+              }
               translationApplied={Object.keys(translatedFields).length > 0}
             />
           )}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-6">
-          <div className="text-muted-foreground text-xs">
+          <div className="text-muted-foreground text-sm">
             Étape {currentStepIndex + 1} sur {STEPS.length}
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={onCancel}
-              disabled={isLoading || isPublishing}
-            >
+            <Button type="button" variant="ghost" onClick={onCancel} disabled={isPublishing}>
               Annuler
             </Button>
 
@@ -325,7 +317,7 @@ export const PublishWizard = ({
               disabled={isFirstStep || isLoading || isPublishing}
               className="gap-1.5"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="size-4" aria-hidden="true" />
               Précédent
             </Button>
 
@@ -339,10 +331,10 @@ export const PublishWizard = ({
                   }
                 }}
                 disabled={!canGoNext || isLoading || isPublishing}
-                className="gap-1.5 bg-amber-600 hover:bg-amber-700"
+                className="gap-1.5"
               >
                 Suivant
-                <ChevronRight className="h-4 w-4" />
+                <ChevronRight className="size-4" aria-hidden="true" />
               </Button>
             )}
 
@@ -351,9 +343,9 @@ export const PublishWizard = ({
                 type="button"
                 onClick={handlePublish}
                 disabled={isPublishing || isLoading}
-                className="gap-1.5 bg-green-600 hover:bg-green-700"
+                className="gap-1.5"
               >
-                {isPublishing && <Loader2 className="h-4 w-4 animate-spin" />}
+                {isPublishing && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
                 Publier maintenant
               </Button>
             )}

@@ -1,18 +1,26 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 
-const { mockRequireRole, mockChat } = vi.hoisted(() => ({
+const { mockRequireRole, mockChat, mockText } = vi.hoisted(() => ({
   mockRequireRole: vi.fn(),
   mockChat: vi.fn(),
+  mockText: vi.fn(),
 }))
 
 vi.mock("@/lib/rbac", () => ({ requireRole: mockRequireRole }))
 vi.mock("@/lib/ai/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/ai/client")>()),
   chatCompletionWithUsage: mockChat,
+  chatCompletion: mockText,
 }))
 
 import { AiError } from "@/lib/ai/client"
-import { getAiAvailability, proposeAltText } from "./ai-publish"
+import {
+  checkAccessibility,
+  checkSEO,
+  checkSpelling,
+  getAiAvailability,
+  proposeAltText,
+} from "./ai-publish"
 
 const usage = {
   provider: "gateway",
@@ -117,5 +125,34 @@ describe("proposeAltText", () => {
       error:
         "L'IA est momentanément indisponible (quota atteint ou service saturé). Réessayez plus tard.",
     })
+  })
+})
+
+describe("publication checks", () => {
+  const checks = [
+    ["checkSEO", () => checkSEO("Titre", "Texte", "fr")],
+    ["checkAccessibility", () => checkAccessibility("<p>Texte</p>")],
+    ["checkSpelling", () => checkSpelling("Texte", "fr")],
+  ] as const
+
+  beforeEach(() => {
+    mockRequireRole.mockReset().mockResolvedValue({ id: "u", role: "EDITOR", departments: [] })
+    mockText.mockReset()
+    enableAi()
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it.each(checks)("%s tells a check that did not run from a clean text", async (_name, run) => {
+    mockText.mockResolvedValueOnce("[]")
+    expect(await run()).toEqual([])
+
+    mockText.mockRejectedValueOnce(new AiError("unavailable", "quota"))
+    expect(await run()).toBeNull()
+
+    mockText.mockResolvedValueOnce("Désolé, je ne peux pas répondre.")
+    expect(await run()).toBeNull()
   })
 })

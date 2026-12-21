@@ -8,8 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { SEOCheckStep } from "@/components/admin/publish/seo-check-step"
-import { A11yCheckStep } from "@/components/admin/publish/a11y-check-step"
+import { IssueCheckStep, type IssueCheckKind } from "@/components/admin/publish/issue-check-step"
 import {
   checkAccessibility,
   checkSEO,
@@ -17,7 +16,7 @@ import {
   type SEOSuggestion,
 } from "@/lib/actions/ai-publish"
 
-export type AiCheckKind = "seo" | "a11y"
+export type AiCheckKind = IssueCheckKind
 
 type AiCheckDialogProps = {
   kind: AiCheckKind
@@ -28,21 +27,22 @@ type AiCheckDialogProps = {
 
 const HEADINGS: Record<AiCheckKind, { title: string; description: string }> = {
   seo: {
-    title: "Vérification SEO",
-    description: "Suggestions de l'IA sur le titre, la structure et les mots-clés (texte FR).",
+    title: "Vérifier le référencement",
+    description:
+      "Suggestions de l'IA pour que la page se trouve mieux sur Google : titre, structure, mots-clés (texte français).",
   },
   a11y: {
-    title: "Vérification RGAA",
+    title: "Vérifier l'accessibilité",
     description:
-      "Suggestions de l'IA sur les titres, textes de liens et alternatives d'images (texte FR).",
+      "Suggestions de l'IA sur les titres, textes de liens et textes alternatifs des images (texte français).",
   },
 }
 
 // Mounted only while open, so every opening analyses the current text.
 export const AiCheckDialog = ({ kind, title, content, onClose }: AiCheckDialogProps) => {
   const [isLoading, setIsLoading] = useState(true)
-  const [suggestions, setSuggestions] = useState<(SEOSuggestion | A11ySuggestion)[]>([])
-  const [dismissed, setDismissed] = useState<Set<string>>(new Set())
+  const [suggestions, setSuggestions] = useState<(SEOSuggestion | A11ySuggestion)[] | null>(null)
+  const [dismissed, setDismissed] = useState<Set<number>>(new Set())
 
   const run = async () => {
     setIsLoading(true)
@@ -51,6 +51,8 @@ export const AiCheckDialog = ({ kind, title, content, onClose }: AiCheckDialogPr
       setSuggestions(
         kind === "seo" ? await checkSEO(title, content, "fr") : await checkAccessibility(content)
       )
+    } catch {
+      setSuggestions(null)
     } finally {
       setIsLoading(false)
     }
@@ -62,9 +64,6 @@ export const AiCheckDialog = ({ kind, title, content, onClose }: AiCheckDialogPr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const dismiss = (index: number) =>
-    setDismissed((previous) => new Set(previous).add(`${kind}-${index}`))
-
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="bg-background max-w-2xl border-white/10 text-white">
@@ -73,23 +72,14 @@ export const AiCheckDialog = ({ kind, title, content, onClose }: AiCheckDialogPr
           <DialogDescription>{HEADINGS[kind].description}</DialogDescription>
         </DialogHeader>
         <div className="max-h-[70vh] overflow-y-auto py-2">
-          {kind === "seo" ? (
-            <SEOCheckStep
-              suggestions={suggestions as SEOSuggestion[]}
-              isLoading={isLoading}
-              onRegenerate={run}
-              dismissed={dismissed}
-              onDismiss={dismiss}
-            />
-          ) : (
-            <A11yCheckStep
-              suggestions={suggestions as A11ySuggestion[]}
-              isLoading={isLoading}
-              onRegenerate={run}
-              dismissed={dismissed}
-              onDismiss={dismiss}
-            />
-          )}
+          <IssueCheckStep
+            kind={kind}
+            suggestions={suggestions}
+            isLoading={isLoading}
+            onRegenerate={run}
+            dismissed={dismissed}
+            onDismiss={(index) => setDismissed((previous) => new Set(previous).add(index))}
+          />
         </div>
       </DialogContent>
     </Dialog>

@@ -5,6 +5,7 @@ import { Loader2, Sparkles } from "lucide-react"
 import { Label } from "@/components/ui/label"
 import { ImageUpload } from "@/components/admin/image-upload"
 import { proposeAltText } from "@/lib/actions/ai-publish"
+import { ADMIN_TAG } from "@/lib/ui/classes"
 import { AltTextField } from "./alt-text-field"
 
 export type CoverAlt = { fr: string; en: string; byAi: boolean }
@@ -88,14 +89,14 @@ export const CoverImageField = ({
               </p>
             )}
             {autoAlt.status === "failed" && (
-              <p className="text-amber-300">
+              <p className="text-foreground">
                 Texte alternatif non généré : {autoAlt.message} Rédigez-le ci-dessous.
               </p>
             )}
             {alt.byAi && alt.fr && (
-              <p className="flex items-center gap-2 text-amber-300">
-                <Sparkles className="size-4" aria-hidden="true" />
-                <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-medium">
+              <p className="flex items-center gap-2">
+                <span className={ADMIN_TAG}>
+                  <Sparkles className="size-3" aria-hidden="true" />
                   Généré par IA
                 </span>
                 <span className="text-muted-foreground text-xs">

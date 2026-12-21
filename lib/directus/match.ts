@@ -121,8 +121,18 @@ const hasPoint = <T extends { latitude: number | null; longitude: number | null 
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
-const parisDay = (date: Date) =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(date)
+// One formatter for every comparison: a new one per pair (sources × candidates,
+// millions of them) filled several GB of memory and froze the server.
+const PARIS_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" })
+const parisDays = new WeakMap<Date, string>()
+
+const parisDay = (date: Date) => {
+  const known = parisDays.get(date)
+  if (known) return known
+  const day = PARIS_DAY.format(date)
+  parisDays.set(date, day)
+  return day
+}
 
 const titleYears = (title: string) => title.match(/\b20\d{2}\b/g) ?? []
 
@@ -190,9 +200,7 @@ export const matchSources = (
     const source = sources[index]
     return eligible[index].filter(
       (c) =>
-        !used.has(c.id) &&
-        samePlace(source, c, radius) &&
-        !differentKinds(source.title, c.title)
+        !used.has(c.id) && samePlace(source, c, radius) && !differentKinds(source.title, c.title)
     )
   }
 

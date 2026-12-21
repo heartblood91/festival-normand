@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import type { Department, Prisma } from "@prisma/client"
+import { withEvent } from "@/lib/events/with-event"
 import { prisma } from "@/lib/prisma"
 import { requireRole } from "@/lib/rbac"
 import {
@@ -86,7 +87,7 @@ export const getTourinsoftChangesOverview = async (filters: TourinsoftChangeFilt
     prisma.tourinsoftChange.findMany({ where, distinct: ["eventId"], select: { eventId: true } }),
   ])
   return {
-    changes,
+    changes: withEvent(changes),
     total,
     page: filters.page,
     totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
@@ -155,7 +156,7 @@ export const resolveTourinsoftChangesAction = async (
       message:
         (decision === "accept"
           ? `${plural(count, "valeur Tourinsoft acceptée", "valeurs Tourinsoft acceptées")}.`
-          : `${plural(count, "version de l'éditeur gardée", "versions de l'éditeur gardées")}.`) +
+          : `${plural(count, "version en ligne gardée", "versions en ligne gardées")}.`) +
         photosFailed,
     }
   } catch (error) {

@@ -71,7 +71,7 @@ test.describe("Themes", () => {
       try {
         await page.goto("/fr/admin/themes/new")
         await page.getByLabel("Nom *").fill(THEME.name)
-        await expect(page.getByLabel(/^Slug/)).toHaveValue(THEME.slug)
+        await expect(page.getByLabel(/^Adresse de la page/)).toHaveValue(THEME.slug)
         await page.getByRole("button", { name: "Créer la thématique" }).click()
         await expect(page).toHaveURL(/\/admin\/themes$/, { timeout: 15_000 })
         await expect(page.getByText(THEME.name)).toBeVisible()

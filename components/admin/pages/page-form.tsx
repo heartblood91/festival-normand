@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useCallback, useRef } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter } from "@/lib/i18n/routing"
 import { toast } from "sonner"
 import { useLocale } from "next-intl"
 import { Input } from "@/components/ui/input"
@@ -23,6 +23,7 @@ import { translateMissingFields } from "@/lib/admin/translate-missing"
 import { draftKey } from "@/lib/admin/form-draft"
 import { localeTabStatus } from "@/lib/admin/form-status"
 import type { Page } from "@prisma/client"
+import { ADMIN_NOTE } from "@/lib/ui/classes"
 
 const SYSTEM_SLUGS = ["festival", "inscription", "mentions-legales", "accessibilite"]
 
@@ -147,7 +148,7 @@ export const PageForm = ({ page }: PageFormProps) => {
       {draft && <DraftBanner draft={draft} onRestore={restoreDraft} onDiscard={discardDraft} />}
 
       {page && GENERATED_SLUGS.includes(page.slug) && (
-        <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
+        <p className={`${ADMIN_NOTE} p-4 text-sm`}>
           La déclaration d&apos;accessibilité est générée par le site à partir des tests
           d&apos;accessibilité : le texte enregistré ici n&apos;est pas affiché sur la page
           publique.
@@ -156,7 +157,9 @@ export const PageForm = ({ page }: PageFormProps) => {
 
       <Card className="border-white/10 bg-white/5">
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-white">Informations</CardTitle>
+          <CardTitle role="heading" aria-level={2} className="text-white">
+            Informations
+          </CardTitle>
           <LocaleTabs
             value={formLocale}
             onChange={setFormLocale}
@@ -191,7 +194,7 @@ export const PageForm = ({ page }: PageFormProps) => {
               <>
                 <div>
                   <Label htmlFor="titleEn" className="text-muted-foreground">
-                    Title
+                    Titre (anglais)
                   </Label>
                   <Input
                     id="titleEn"
@@ -213,7 +216,7 @@ export const PageForm = ({ page }: PageFormProps) => {
 
           <div>
             <Label htmlFor="slug" className="text-muted-foreground mb-2 block">
-              Slug
+              Adresse de la page
             </Label>
             <Input
               id="slug"
@@ -223,8 +226,13 @@ export const PageForm = ({ page }: PageFormProps) => {
               required
               className="bg-background text-muted-foreground cursor-not-allowed border-white/10 opacity-60"
               aria-invalid={!!errors.slug}
-              aria-describedby={errors.slug ? "slug-error" : undefined}
+              aria-describedby={errors.slug ? "slug-hint slug-error" : "slug-hint"}
             />
+            <p id="slug-hint" className="text-muted-foreground mt-1 text-xs">
+              {page
+                ? "Fixée à la création, pour que les liens déjà partagés restent valables."
+                : "Créée automatiquement à partir du titre."}
+            </p>
             {errors.slug && (
               <p id="slug-error" className="mt-1 text-sm text-red-400">
                 {errors.slug[0]}
@@ -236,19 +244,29 @@ export const PageForm = ({ page }: PageFormProps) => {
 
       <Card className="border-white/10 bg-white/5">
         <CardHeader>
-          <CardTitle className="text-white">Contenu</CardTitle>
+          <CardTitle role="heading" aria-level={2} className="text-white">
+            Contenu
+          </CardTitle>
         </CardHeader>
         <CardContent {...localePanelProps("page-panel-content", formLocale)}>
           {formLocale === "fr" ? (
             <>
-              <TiptapEditor content={contentFr} onChange={setContentFr} />
+              <TiptapEditor
+                content={contentFr}
+                onChange={setContentFr}
+                label="Contenu en français"
+              />
               {errors.contentFr && (
                 <p className="mt-1 text-sm text-red-400">{errors.contentFr[0]}</p>
               )}
             </>
           ) : (
             <>
-              <TiptapEditor content={contentEn} onChange={setContentEn} />
+              <TiptapEditor
+                content={contentEn}
+                onChange={setContentEn}
+                label="Contenu en anglais"
+              />
               {errors.contentEn && (
                 <p className="mt-1 text-sm text-red-400">{errors.contentEn[0]}</p>
               )}

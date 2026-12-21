@@ -11,6 +11,7 @@ import { getEventQualityIssues } from "@/lib/actions/quality"
 import { getEventTourinsoftChanges } from "@/lib/actions/tourinsoft-changes"
 import { getAgentSettings, getEventProposals } from "@/lib/actions/quality-agent"
 import { isFalcOutdated } from "@/lib/events/falc"
+import { ADMIN_H1 } from "@/lib/ui/classes"
 
 export const metadata = {
   title: "Modifier l'événement - Administration",
@@ -54,10 +55,8 @@ const EditEventRoute = async ({ params }: Props) => {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl xl:max-w-7xl">
-      <h1 className="mb-6 font-serif text-2xl font-bold text-amber-500">
-        Modifier l&apos;événement
-      </h1>
+    <div className="w-full max-w-4xl xl:max-w-7xl">
+      <h1 className={`${ADMIN_H1} mb-6`}>Modifier l&apos;événement</h1>
       {/* Accepting a Tourinsoft value changes the event: remount to show it. */}
       <EventForm
         key={event.updatedAt.toISOString()}

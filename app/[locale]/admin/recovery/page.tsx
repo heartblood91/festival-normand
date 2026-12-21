@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { getAuthenticatedUser } from "@/lib/rbac"
 import { previewLegacyRecovery } from "@/lib/actions/recovery"
 import { RecoveryForm } from "@/components/admin/recovery/recovery-form"
+import { ADMIN_CHIP, ADMIN_CHIP_SELECTED, ADMIN_H1 } from "@/lib/ui/classes"
 import { cn } from "@/lib/utils"
 
 export const metadata = {
@@ -43,7 +44,7 @@ const AdminRecoveryRoute = async ({ params, searchParams }: RecoveryPageProps) =
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h1 className="font-serif text-2xl font-bold text-amber-500">Sites à récupérer</h1>
+        <h1 className={ADMIN_H1}>Sites à récupérer</h1>
         <p className="text-muted-foreground max-w-3xl text-sm">
           Événements publiés sur l&apos;ancien site (pierresenlumieres.fr) qui manquent ici.
           L&apos;import crée des <strong className="text-foreground">brouillons</strong> à relire
@@ -59,12 +60,7 @@ const AdminRecoveryRoute = async ({ params, searchParams }: RecoveryPageProps) =
               key={value}
               href={`/${locale}/admin/recovery?year=${value}`}
               aria-current={value === year ? "page" : undefined}
-              className={cn(
-                "focus-visible:ring-primary/50 inline-flex min-h-11 items-center rounded-md border px-4 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none",
-                value === year
-                  ? "border-amber-500/60 bg-amber-500/15 text-amber-300"
-                  : "text-muted-foreground hover:text-foreground border-white/10 bg-white/5"
-              )}
+              className={cn(ADMIN_CHIP, value === year && ADMIN_CHIP_SELECTED)}
             >
               {value}
             </Link>
@@ -89,9 +85,9 @@ const AdminRecoveryRoute = async ({ params, searchParams }: RecoveryPageProps) =
               <dt className="text-muted-foreground text-sm">Déjà présents ici</dt>
               <dd className="text-foreground text-2xl font-semibold">{known}</dd>
             </div>
-            <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4">
-              <dt className="text-sm text-amber-200">À récupérer</dt>
-              <dd data-testid="recovery-missing" className="text-2xl font-semibold text-amber-300">
+            <div className="rounded-lg border border-amber-500/40 bg-white/5 p-4">
+              <dt className="text-muted-foreground text-sm">À récupérer</dt>
+              <dd data-testid="recovery-missing" className="text-foreground text-2xl font-semibold">
                 {preview.planned.length}
               </dd>
             </div>

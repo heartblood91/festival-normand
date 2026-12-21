@@ -4,7 +4,7 @@ import { getCurrentEdition } from "@/lib/queries/edition"
 import { AdminGalleryPage } from "@/components/admin/gallery/admin-gallery-page"
 
 export const metadata = {
-  title: "Retour en images - Administration",
+  title: "Photos de l'édition - Administration",
   robots: { index: false, follow: false },
 }
 

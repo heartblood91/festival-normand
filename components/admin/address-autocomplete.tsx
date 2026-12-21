@@ -172,13 +172,16 @@ export const AddressAutocomplete = ({ onSelect, defaultValue = "" }: AddressAuto
             setIsOpen(true)
           }
         }}
-        placeholder="Saisissez une adresse..."
+        placeholder="Saisissez une adresse…"
         required
         className="mt-1 border-white/10 bg-white/5 text-white"
         role="combobox"
         aria-autocomplete="list"
         aria-expanded={isOpen}
         aria-controls="address-suggestions"
+        aria-activedescendant={
+          isOpen && selectedIndex >= 0 ? `address-suggestion-${selectedIndex}` : undefined
+        }
         autoComplete="off"
       />
 
@@ -187,19 +190,21 @@ export const AddressAutocomplete = ({ onSelect, defaultValue = "" }: AddressAuto
           ref={dropdownRef}
           id="address-suggestions"
           role="listbox"
-          className="bg-background absolute top-full right-0 left-0 z-50 mt-2 rounded-lg border border-white/10 shadow-lg"
+          className="bg-background absolute top-full right-0 left-0 z-50 mt-2 rounded-lg border border-white/15"
         >
           {suggestions.map((suggestion, index) => (
             <button
               key={`${suggestion.name}-${index}`}
+              id={`address-suggestion-${index}`}
               type="button"
+              tabIndex={-1}
               onClick={() => handleSelectSuggestion(suggestion)}
               onMouseEnter={() => setSelectedIndex(index)}
               role="option"
               aria-selected={selectedIndex === index}
               className={`w-full px-4 py-3 text-left text-sm transition-colors ${
                 selectedIndex === index
-                  ? "bg-amber-500/20 text-amber-100"
+                  ? "text-foreground bg-white/15"
                   : "text-muted-foreground hover:bg-white/5"
               }`}
             >

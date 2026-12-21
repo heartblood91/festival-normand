@@ -32,13 +32,13 @@ export const TextCorrectionCard = ({ pending, aiConfigured }: TextCorrectionCard
   return (
     <section
       aria-labelledby="text-correction-title"
-      className="rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl"
+      className="rounded-xl border border-white/10 bg-white/5 p-6"
     >
       <h2
         id="text-correction-title"
-        className="text-foreground flex items-center gap-2 font-serif text-lg font-bold"
+        className="text-foreground font-display flex items-center gap-2 text-lg font-medium"
       >
-        <SpellCheck className="size-5 text-amber-500" aria-hidden="true" />
+        <SpellCheck className="text-ed-mute size-5" aria-hidden="true" />
         Correction des textes importés
       </h2>
       <p className="text-muted-foreground mt-2 text-sm">
@@ -58,7 +58,7 @@ export const TextCorrectionCard = ({ pending, aiConfigured }: TextCorrectionCard
             {running ? "Relecture en cours…" : "Relire les 10 suivantes"}
           </Button>
         ) : (
-          <p className="mt-3 text-sm text-amber-300">
+          <p className="text-muted-foreground mt-3 text-sm">
             La relecture demande l&apos;IA, qui n&apos;est pas disponible sur ce serveur.
           </p>
         ))}

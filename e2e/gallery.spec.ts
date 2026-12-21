@@ -26,7 +26,7 @@ const yearSection = (page: Page) =>
 
 const deleteTestPhotos = async (page: Page) => {
   await page.goto("/fr/admin/gallery")
-  await expect(page.getByRole("heading", { level: 1, name: "Retour en images" })).toBeVisible()
+  await expect(page.getByRole("heading", { level: 1, name: "Photos de l'édition" })).toBeVisible()
   const remove = yearSection(page).getByRole("button", { name: /^Supprimer/ })
   let count = await remove.count()
   while (count > 0) {

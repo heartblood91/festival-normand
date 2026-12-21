@@ -55,7 +55,7 @@ const SidebarNavItem = ({
         nested ? "pl-7" : "pl-3.5",
         active
           ? "text-foreground border-l-amber-500 bg-amber-500/[0.08] font-medium"
-          : "text-ed-bone hover:text-foreground border-l-transparent hover:bg-white/[0.04]"
+          : "text-muted-foreground hover:text-foreground border-l-transparent hover:bg-white/[0.04]"
       )}
     >
       <Icon

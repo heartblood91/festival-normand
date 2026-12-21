@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useCallback, useRef } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter } from "@/lib/i18n/routing"
 import { toast } from "sonner"
 import { useLocale } from "next-intl"
 import { Input } from "@/components/ui/input"
@@ -57,6 +57,8 @@ import { normalizeContact } from "@/lib/events/contact"
 import { descriptionToEditorHtml, descriptionToPlainText } from "@/lib/events/description"
 import { pendingSpelling } from "@/lib/quality/spelling"
 import type { Event } from "@prisma/client"
+import { OptionSwitch } from "@/components/admin/shared/option-switch"
+import { ADMIN_FIELD } from "@/lib/ui/classes"
 
 type EventFormProps = {
   event?: Event & { themes?: { id: string }[] }
@@ -109,7 +111,7 @@ const PricingTypeSelect = ({ name, label, value, onChange }: PricingTypeSelectPr
       value={value}
       onChange={(e) => onChange(e.target.value)}
       aria-describedby="pricingType-help"
-      className="mt-1 min-h-11 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:outline-none"
+      className={`${ADMIN_FIELD} mt-1`}
     >
       {PRICING_TYPE_OPTIONS.map((option) => (
         <option key={option.value} value={option.value} className="bg-background">
@@ -530,6 +532,7 @@ export const EventForm = ({
         <FormActionBar
           previewUrl={event ? `/${locale}/admin/preview/event/${event.id}` : undefined}
           isPublished={published}
+          everPublished={Boolean(event?.publishedAt || event?.unpublishedAt)}
           isDirty={dirty}
           onTogglePublish={setPublished}
           ai={{
@@ -648,7 +651,7 @@ export const EventForm = ({
                     <>
                       <div>
                         <Label htmlFor="titleEn" className="text-muted-foreground mb-2 block">
-                          Title
+                          Titre (anglais)
                         </Label>
                         <Input
                           id="titleEn"
@@ -667,7 +670,7 @@ export const EventForm = ({
 
                       <div>
                         <Label htmlFor="descriptionEn" className="text-muted-foreground mb-2 block">
-                          Description
+                          Description (anglais)
                         </Label>
                         <TiptapEditor
                           content={descriptionEn}
@@ -686,7 +689,7 @@ export const EventForm = ({
 
                 <div>
                   <Label htmlFor="slug" className="text-muted-foreground mb-2 block">
-                    Slug
+                    Adresse de la page
                   </Label>
                   <Input
                     id="slug"
@@ -696,8 +699,13 @@ export const EventForm = ({
                     required
                     className="bg-background text-muted-foreground cursor-not-allowed border-white/10 opacity-60"
                     aria-invalid={!!errors.slug}
-                    aria-describedby={errors.slug ? "slug-error" : undefined}
+                    aria-describedby={errors.slug ? "slug-hint slug-error" : "slug-hint"}
                   />
+                  <p id="slug-hint" className="text-muted-foreground mt-1 text-xs">
+                    {event
+                      ? "Fixée à la création, pour que les liens déjà partagés restent valables."
+                      : "Créée automatiquement à partir du titre."}
+                  </p>
                   {errors.slug && (
                     <p id="slug-error" className="mt-1 text-sm text-red-400">
                       {errors.slug[0]}
@@ -734,28 +742,42 @@ export const EventForm = ({
                 <div className="grid gap-4 md:grid-cols-2">
                   <div>
                     <Label htmlFor="city" className="text-muted-foreground">
-                      Ville
+                      Ville *
                     </Label>
                     <Input
                       id="city"
                       name="city"
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
+                      aria-invalid={!!errors.city}
+                      aria-describedby={errors.city ? "city-error" : undefined}
                       className="mt-1 border-white/10 bg-white/5 text-white"
                     />
+                    {errors.city && (
+                      <p id="city-error" className="mt-1 text-sm text-red-400">
+                        {errors.city[0]}
+                      </p>
+                    )}
                   </div>
 
                   <div>
                     <Label htmlFor="postalCode" className="text-muted-foreground">
-                      Code postal
+                      Code postal *
                     </Label>
                     <Input
                       id="postalCode"
                       name="postalCode"
                       value={postalCode}
                       onChange={(e) => setPostalCode(e.target.value)}
+                      aria-invalid={!!errors.postalCode}
+                      aria-describedby={errors.postalCode ? "postalCode-error" : undefined}
                       className="mt-1 border-white/10 bg-white/5 text-white"
                     />
+                    {errors.postalCode && (
+                      <p id="postalCode-error" className="mt-1 text-sm text-red-400">
+                        {errors.postalCode[0]}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -770,12 +792,12 @@ export const EventForm = ({
                       value={department}
                       onChange={(e) => setDepartment(e.target.value)}
                       required
-                      className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:outline-none"
+                      className={`${ADMIN_FIELD} mt-1`}
                       aria-invalid={!!errors.department}
                       aria-describedby={errors.department ? "department-error" : undefined}
                     >
                       <option value="" className="bg-background">
-                        Sélectionner...
+                        Sélectionner…
                       </option>
                       {departmentOptions.map((dept) => (
                         <option key={dept.value} value={dept.value} className="bg-background">
@@ -799,12 +821,12 @@ export const EventForm = ({
                       name="category"
                       defaultValue={event?.category ?? ""}
                       required
-                      className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:outline-none"
+                      className={`${ADMIN_FIELD} mt-1`}
                       aria-invalid={!!errors.category}
                       aria-describedby={errors.category ? "category-error" : undefined}
                     >
                       <option value="" className="bg-background">
-                        Sélectionner...
+                        Sélectionner…
                       </option>
                       {CATEGORY_OPTIONS.map((cat) => (
                         <option key={cat.value} value={cat.value} className="bg-background">
@@ -945,21 +967,21 @@ export const EventForm = ({
                         name="pricingFr"
                         value={pricingFr}
                         onChange={(e) => setPricingFr(e.target.value)}
-                        placeholder="Gratuit, 5€, etc."
+                        placeholder="Gratuit, 5 €…"
                         className="placeholder:text-muted-foreground mt-1 border-white/10 bg-white/5 text-white"
                       />
                     </div>
                   ) : (
                     <div>
                       <Label htmlFor="pricingEn" className="text-muted-foreground">
-                        Pricing
+                        Tarification (anglais)
                       </Label>
                       <Input
                         id="pricingEn"
                         name="pricingEn"
                         value={pricingEn}
                         onChange={(e) => setPricingEn(e.target.value)}
-                        placeholder="Free, 5€, etc."
+                        placeholder="Free, €5…"
                         className="placeholder:text-muted-foreground mt-1 border-white/10 bg-white/5 text-white"
                       />
                     </div>
@@ -988,9 +1010,17 @@ export const EventForm = ({
                       name="email"
                       type="email"
                       defaultValue={contact.email ?? ""}
-                      aria-describedby={contactFixed ? "contact-fixed" : undefined}
+                      aria-describedby={
+                        errors.email ? "email-error" : contactFixed ? "contact-fixed" : undefined
+                      }
+                      aria-invalid={!!errors.email}
                       className="mt-1 border-white/10 bg-white/5 text-white"
                     />
+                    {errors.email && (
+                      <p id="email-error" className="mt-1 text-sm text-red-400">
+                        {errors.email[0]}
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -1015,14 +1045,26 @@ export const EventForm = ({
                       name="website"
                       type="url"
                       defaultValue={contact.website ?? ""}
-                      aria-describedby={contactFixed ? "contact-fixed" : undefined}
-                      placeholder="https://..."
+                      aria-describedby={
+                        errors.website
+                          ? "website-error"
+                          : contactFixed
+                            ? "contact-fixed"
+                            : undefined
+                      }
+                      placeholder="https://…"
+                      aria-invalid={!!errors.website}
                       className="placeholder:text-muted-foreground mt-1 border-white/10 bg-white/5 text-white"
                     />
+                    {errors.website && (
+                      <p id="website-error" className="mt-1 text-sm text-red-400">
+                        {errors.website[0]}
+                      </p>
+                    )}
                   </div>
 
                   {contactFixed ? (
-                    <p id="contact-fixed" className="text-sm text-amber-300 md:col-span-3">
+                    <p id="contact-fixed" className="text-foreground text-sm md:col-span-3">
                       Contact importé corrigé pour pouvoir enregistrer (valeur d&apos;origine :{" "}
                       {[event?.email, event?.website].filter(Boolean).join(" · ")}). Vérifiez-le.
                     </p>
@@ -1037,7 +1079,7 @@ export const EventForm = ({
                       name="historyUrl"
                       type="url"
                       defaultValue={event?.historyUrl ?? ""}
-                      placeholder="https://fr.wikipedia.org/wiki/..."
+                      placeholder="https://fr.wikipedia.org/wiki/…"
                       className="placeholder:text-muted-foreground mt-1 border-white/10 bg-white/5 text-white"
                       aria-invalid={!!errors.historyUrl}
                       aria-describedby={
@@ -1108,54 +1150,18 @@ export const EventForm = ({
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <label className="flex cursor-pointer items-center justify-between rounded-lg border border-white/10 p-3 transition-colors hover:bg-white/5">
-                  <div>
-                    <p className="font-medium text-white">À la une</p>
-                    <p className="text-muted-foreground text-sm">
-                      Afficher cet événement dans la section &quot;À la une&quot; de la page
-                      d&apos;accueil
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={featured}
-                    onClick={() => setFeatured(!featured)}
-                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
-                      featured ? "bg-amber-500" : "bg-muted-foreground/40"
-                    }`}
-                  >
-                    <span
-                      className={`pointer-events-none block h-5 w-5 rounded-full bg-white shadow-lg ring-0 transition-transform ${
-                        featured ? "translate-x-5" : "translate-x-0"
-                      }`}
-                    />
-                  </button>
-                </label>
-
-                <label className="flex cursor-pointer items-center justify-between rounded-lg border border-white/10 p-3 transition-colors hover:bg-white/5">
-                  <div>
-                    <p className="font-medium text-white">Accessible PMR</p>
-                    <p className="text-muted-foreground text-sm">
-                      Cet événement est accessible aux personnes à mobilité réduite
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={accessible}
-                    onClick={() => setAccessible(!accessible)}
-                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
-                      accessible ? "bg-amber-500" : "bg-muted-foreground/40"
-                    }`}
-                  >
-                    <span
-                      className={`pointer-events-none block h-5 w-5 rounded-full bg-white shadow-lg ring-0 transition-transform ${
-                        accessible ? "translate-x-5" : "translate-x-0"
-                      }`}
-                    />
-                  </button>
-                </label>
+                <OptionSwitch
+                  label="À la une"
+                  description="Mettre cet événement en avant sur la page d'accueil."
+                  checked={featured}
+                  onChange={setFeatured}
+                />
+                <OptionSwitch
+                  label="Accessible aux personnes à mobilité réduite"
+                  description="Affiche la mention sur la fiche et dans les filtres du programme."
+                  checked={accessible}
+                  onChange={setAccessible}
+                />
               </CardContent>
             </Card>
 

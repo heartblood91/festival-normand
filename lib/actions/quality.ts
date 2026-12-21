@@ -20,6 +20,7 @@ import {
   requireRowsInScope,
   scopedDepartmentFilter,
 } from "@/lib/department-scope"
+import { withEvent } from "@/lib/events/with-event"
 import { expirePublicData, revalidatePublic } from "@/lib/revalidate-public"
 import { isSuggestionField, SEVERITIES, suggestionData } from "@/lib/quality/fields"
 import { detectIssues } from "@/lib/quality/rules"
@@ -140,7 +141,7 @@ export const getQualityOverview = async (filters: QualityFilters) => {
   >
   for (const row of bySeverity) severityTotals[row.severity] = row._count._all
   return {
-    issues,
+    issues: withEvent(issues),
     total,
     page: filters.page,
     totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)),

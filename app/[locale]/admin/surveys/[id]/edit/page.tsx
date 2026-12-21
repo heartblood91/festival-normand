@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 import { getAdminSurveyById } from "@/lib/actions/surveys"
 import { SurveyForm } from "@/components/admin/surveys/survey-form"
+import { ADMIN_H1 } from "@/lib/ui/classes"
 
 export const metadata = {
   title: "Modifier le questionnaire - Administration",
@@ -20,10 +21,8 @@ const EditSurveyRoute = async ({ params }: Props) => {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl">
-      <h1 className="mb-6 font-serif text-2xl font-bold text-amber-500">
-        Modifier le questionnaire
-      </h1>
+    <div className="w-full max-w-4xl">
+      <h1 className={`${ADMIN_H1} mb-6`}>Modifier le questionnaire</h1>
       <SurveyForm survey={survey} />
     </div>
   )
