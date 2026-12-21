@@ -90,7 +90,10 @@ describe("importDirectusEvents", () => {
         published: false,
       }),
     ])
-    const dry = await importDirectusEvents([v1("2", "Lumières à Agy")], { ...defaults, dryRun: true })
+    const dry = await importDirectusEvents([v1("2", "Lumières à Agy")], {
+      ...defaults,
+      dryRun: true,
+    })
     expect(dry.planned).toEqual([])
     expect(dry.duplicates).toEqual([
       expect.objectContaining({

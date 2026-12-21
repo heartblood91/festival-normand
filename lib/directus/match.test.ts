@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest"
+import { describe, it, expect, vi } from "vitest"
 import {
   differentKinds,
   distanceMeters,
@@ -233,5 +233,24 @@ describe("directus matching", () => {
       ]
     )
     expect(match).toEqual({ candidateId: "a", via: "title+commune" })
+  })
+
+  // A formatter per pair of events once took several GB and froze the recovery page.
+  it("creates no date formatter while comparing events", () => {
+    const formatter = vi.spyOn(Intl, "DateTimeFormat")
+    const dateStart = new Date("2026-05-29T00:00:00")
+    matchSources(
+      Array.from({ length: 20 }, (_, i) => ({
+        title: `Veillée ${i}`,
+        cities: ["AGY"],
+        ...OFFRANVILLE,
+        dateStart,
+      })),
+      Array.from({ length: 20 }, (_, i) =>
+        candidate({ id: `c${i}`, title: `Concert ${i}`, city: "AGY", ...NEAR, dateStart })
+      )
+    )
+    expect(formatter).not.toHaveBeenCalled()
+    formatter.mockRestore()
   })
 })
