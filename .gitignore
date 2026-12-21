@@ -60,6 +60,8 @@ scripts/_*.ts
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
-public/videos/
+public/videos/*
+# Hero video recovered from the previous site (lib/festival/hero-video.ts).
+!public/videos/hero.mp4
 .audit/
 .design-reference/

@@ -33,18 +33,7 @@
     "liveStatus": "The festival is on · tonight across Normandy",
     "pastStatus": "{year} edition over · see you in {nextYear}",
     "threeNights": {
-      "title": "{count, plural, =1 {One evening, one mood.} =2 {Two evenings, two moods.} =3 {Three evenings, three moods.} =4 {Four evenings, four moods.} other {# evenings, # moods.}}",
-      "roles": {
-        "opening": {
-          "sub": "The opening"
-        },
-        "main": {
-          "sub": "The big night"
-        },
-        "closing": {
-          "sub": "The closing"
-        }
-      },
+      "title": "{count, plural, =1 {One evening to make heritage shine.} =2 {Two evenings to make heritage shine.} =3 {Three evenings to make heritage shine.} =4 {Four evenings to make heritage shine.} other {# evenings to make heritage shine.}}",
       "count": "{count, plural, =0 {programme coming soon} one {# event} other {# events}}"
     },
     "newsSection": {
@@ -52,15 +41,15 @@
       "titlePast": "A look back at the edition."
     },
     "mapSection": {
-      "title": "All of Normandy, lit up.",
-      "text": "The nocturnal festival of Norman heritage. Born in the Orne in 2009, it now shines across all five departments: light, as a metaphor, as a craft, as an invitation.",
+      "title": "All of Normandy, illuminated.",
+      "text": "Born in the Orne in 2009, Pierres en Lumières is a night-time festival devoted to Norman heritage. Now held in all five departments of the region, it takes place over one weekend and invites visitors to rediscover monuments and heritage sites, lit up and brought to life for the occasion.",
       "mapLabel": "Map of Normandy lit up",
       "placesCount": "{count, plural, one {# place} other {# places}}",
       "soonList": "Programme coming soon: {list}."
     },
     "partnersSection": {
-      "title": "Partners & patrons.",
-      "note": "Pierres en Lumières is co-organised by the five Norman departments and the Fondation du Patrimoine, with the support of private patrons."
+      "title": "Partners.",
+      "note": "Pierres en Lumières is co-organised by the five Norman departments and the Fondation du Patrimoine."
     },
     "past": {
       "title": "Relive the {year} edition.",
@@ -320,7 +309,7 @@
     "registerDescription": "Want to participate in the festival? Register your site or monument.",
     "registerCta": "Register",
     "unavailable": "The form cannot send messages right now. Your message is ready: write to the department directly from your mailbox.",
-    "heading": "Let's light a stone <accent>together.</accent>",
+    "heading": "Let's make heritage shine <accent>together.</accent>",
     "required": "required",
     "requiredHint": "Fields marked with an asterisk are required.",
     "detailsTitle": "Contact details",

@@ -37,14 +37,19 @@ const ContactPage = async () => {
       lines: [
         { text: "Fondation du Patrimoine" },
         { text: t("contact.delegation") },
-        { text: "13 rue Saint-Romain, 76000 Rouen" },
+        { text: "Château de Bénouville, BP 05" },
+        { text: "14970 BÉNOUVILLE" },
       ],
     },
     {
       label: t("contact.press"),
       lines: [
         { text: "presse@pierresenlumieres.fr", href: "mailto:presse@pierresenlumieres.fr" },
-        { text: "+33 2 32 76 24 80", href: "tel:+33232762480" },
+        {
+          text: "sasha.dechanteloup@fondation-patrimoine.org",
+          href: "mailto:sasha.dechanteloup@fondation-patrimoine.org",
+        },
+        { text: "02 31 91 15 77", href: "tel:+33231911577" },
       ],
     },
   ]
@@ -72,7 +77,10 @@ const ContactPage = async () => {
                 <div key={block.label}>
                   <h3 className={cn(HEADING_3, "mb-2")}>{block.label}</h3>
                   {block.lines.map((line) => (
-                    <p key={line.text} className="text-ed-bone text-ev-meta font-sans tabular-nums">
+                    <p
+                      key={line.text}
+                      className="text-ed-bone text-ev-meta font-sans [overflow-wrap:anywhere] tabular-nums"
+                    >
                       {line.href ? (
                         <a
                           href={line.href}

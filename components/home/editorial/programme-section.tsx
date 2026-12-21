@@ -73,7 +73,6 @@ const ProgrammeSection = async ({
                 <span className="sr-only"> {year}</span>
               </span>
               <span className="text-ev-meta text-ed-mute">
-                {t(`editorial.threeNights.roles.${night.role}.sub`)} ·{" "}
                 {t("editorial.threeNights.count", { count })}
               </span>
             </>

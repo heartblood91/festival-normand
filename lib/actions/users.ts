@@ -2,10 +2,9 @@
 
 import { randomBytes } from "node:crypto"
 import { revalidatePath } from "next/cache"
-import { Resend } from "resend"
 import { hashPassword } from "better-auth/crypto"
 import { prisma } from "@/lib/prisma"
-import { isEmailEnabled } from "@/lib/email"
+import { isEmailEnabled, sendEmail } from "@/lib/email"
 import { requireRole } from "@/lib/rbac"
 import {
   inviteUserSchema,
@@ -14,8 +13,6 @@ import {
   updateRoleSchema,
 } from "@/lib/schemas/user"
 import type { Role } from "@prisma/client"
-
-const getResend = () => new Resend(process.env.RESEND_API_KEY)
 
 export type UserActionResult = {
   success: boolean
@@ -126,13 +123,11 @@ export const inviteUser = async (formData: FormData): Promise<UserActionResult> 
       }
     }
 
-    const fromAddress =
-      process.env.RESEND_FROM_EMAIL || "Pierres en Lumières <onboarding@resend.dev>"
-    await getResend().emails.send({
-      from: fromAddress,
-      to: data.email,
-      subject: "Invitation - Accès administrateur Pierres en Lumières",
-      html: `
+    try {
+      await sendEmail({
+        to: data.email,
+        subject: "Invitation - Accès administrateur Pierres en Lumières",
+        html: `
         <div style="font-family: sans-serif; max-width: 500px; margin: 0 auto; padding: 20px;">
           <h1 style="color: #f59e0b; font-size: 24px;">Pierres en Lumières</h1>
           <p>Vous avez été invité à rejoindre l'administration de Pierres en Lumières en tant que <strong>${data.role === "ADMIN" ? "Administrateur" : "Éditeur"}</strong>.</p>
@@ -145,7 +140,18 @@ export const inviteUser = async (formData: FormData): Promise<UserActionResult> 
           </p>
         </div>
       `,
-    })
+      })
+    } catch (error) {
+      // The account exists already: hand the link over instead of losing it.
+      console.error("Invite email error:", error)
+      return {
+        success: true,
+        message:
+          "Utilisateur créé, mais l'email n'a pas pu partir — partagez le lien ci-dessous manuellement.",
+        userId: user.id,
+        setupUrl,
+      }
+    }
 
     return {
       success: true,
