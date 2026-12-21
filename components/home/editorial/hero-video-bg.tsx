@@ -89,7 +89,7 @@ const HeroVideoBg = ({ src }: HeroVideoBgProps) => {
         type="button"
         onClick={toggle}
         aria-label={paused ? t("playVideo") : t("pauseVideo")}
-        className={cn(ICON_BUTTON, "absolute right-4 bottom-4 z-10")}
+        className={cn(ICON_BUTTON, "absolute right-12 bottom-4 z-10 md:right-14")}
       >
         {paused ? (
           <Play className="size-5" aria-hidden="true" />
