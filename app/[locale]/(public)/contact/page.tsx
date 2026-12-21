@@ -44,7 +44,10 @@ const ContactPage = async () => {
     {
       label: t("contact.press"),
       lines: [
-        { text: "presse@pierresenlumieres.fr", href: "mailto:presse@pierresenlumieres.fr" },
+        {
+          text: "sasha.dechanteloup@fondation-patrimoine.org",
+          href: "mailto:sasha.dechanteloup@fondation-patrimoine.org",
+        },
         { text: "02 31 91 15 77", href: "tel:+33231911577" },
       ],
     },
@@ -73,7 +76,7 @@ const ContactPage = async () => {
                 <div key={block.label}>
                   <h3 className={cn(HEADING_3, "mb-2")}>{block.label}</h3>
                   {block.lines.map((line) => (
-                    <p key={line.text} className="text-ed-bone text-ev-meta font-sans tabular-nums">
+                    <p key={line.text} className="text-ed-bone text-ev-meta font-sans tabular-nums [overflow-wrap:anywhere]">
                       {line.href ? (
                         <a
                           href={line.href}
