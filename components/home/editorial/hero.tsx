@@ -40,7 +40,7 @@ const Hero = async ({ edition, mode, countdownDays, tonight }: HeroProps) => {
 
   return (
     <section
-      className="relative isolate overflow-hidden px-4 pt-12 pb-14 text-center md:px-6 md:pt-16 md:pb-20 lg:pt-20 lg:pb-24"
+      className="relative isolate grid grid-cols-1 overflow-hidden text-center"
       aria-label={t("hero.badge")}
     >
       <HeroVideoBg src={heroVideoSrc()} />
@@ -54,7 +54,10 @@ const Hero = async ({ edition, mode, countdownDays, tonight }: HeroProps) => {
         aria-hidden="true"
       />
 
-      <div className="relative mx-auto max-w-4xl">
+      {/* Keeps the hero at least 16:9 so the whole video frame shows, as on the former site */}
+      <div className="aspect-video w-full [grid-area:1/1]" aria-hidden="true" />
+
+      <div className="relative mx-auto max-w-4xl self-center px-4 pt-12 pb-14 [grid-area:1/1] md:px-6 md:pt-16 md:pb-20 lg:pt-20 lg:pb-24">
         <h1 className="text-foreground font-display text-[clamp(2.75rem,8vw,7rem)] leading-[0.95] font-normal tracking-[-0.025em] text-balance">
           Pierres en <span className="text-primary italic">Lumières</span>
         </h1>
