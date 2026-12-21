@@ -29,7 +29,10 @@ const { mockPrisma, mockHashPassword, mockRequireRole, mockSend, mockIsEmailEnab
 
 vi.mock("@/lib/prisma", () => ({ prisma: mockPrisma }))
 vi.mock("@/lib/rbac", () => ({ requireRole: mockRequireRole }))
-vi.mock("@/lib/email", () => ({ isEmailEnabled: mockIsEmailEnabled }))
+vi.mock("@/lib/email", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/email")>()),
+  isEmailEnabled: mockIsEmailEnabled,
+}))
 vi.mock("better-auth/crypto", () => ({ hashPassword: mockHashPassword }))
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
 vi.mock("resend", () => ({
@@ -88,6 +91,20 @@ describe("inviteUser", () => {
     expect(result.setupUrl).toBeUndefined()
     expect(mockSend).toHaveBeenCalledTimes(1)
     expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({ to: "new@example.com" }))
+  })
+
+  it("hands the setup URL over when Resend refuses the email", async () => {
+    mockSend.mockResolvedValueOnce({ data: null, error: { name: "validation_error" } })
+    mockPrisma.user.findUnique.mockResolvedValue(null)
+    mockPrisma.user.create.mockResolvedValue({ id: "user-1", email: "new@example.com" })
+    mockPrisma.verification.create.mockResolvedValue({ id: "verif-1" })
+    vi.spyOn(console, "error").mockImplementation(() => {})
+
+    const result = await inviteUser(createFormData({ email: "new@example.com", role: "EDITOR" }))
+
+    expect(result.success).toBe(true)
+    expect(result.message).toContain("n'a pas pu partir")
+    expect(result.setupUrl).toContain("/admin/setup-account?token=")
   })
 
   it("returns the setup URL and skips email when email delivery is disabled", async () => {

@@ -2,15 +2,9 @@ import { betterAuth } from "better-auth"
 import { prismaAdapter } from "better-auth/adapters/prisma"
 import { magicLink, twoFactor } from "better-auth/plugins"
 import { APIError } from "better-auth/api"
-import { Resend } from "resend"
 import { prisma } from "@/lib/prisma"
 import { CLIENT_IP_HEADER } from "@/lib/auth-client-ip"
-import { isEmailEnabled } from "@/lib/email"
-
-const getResend = () => new Resend(process.env.RESEND_API_KEY)
-
-const fromAddress = () =>
-  process.env.RESEND_FROM_EMAIL || "Pierres en Lumières <onboarding@resend.dev>"
+import { isEmailEnabled, sendEmail } from "@/lib/email"
 
 export const auth = betterAuth({
   basePath: "/api/auth",
@@ -35,8 +29,7 @@ export const auth = betterAuth({
           message: "L'envoi d'email est désactivé sur cet environnement.",
         })
       }
-      await getResend().emails.send({
-        from: fromAddress(),
+      await sendEmail({
         to: user.email,
         subject: "Réinitialisation du mot de passe — Pierres en Lumières",
         html: `
@@ -68,8 +61,7 @@ export const auth = betterAuth({
         // Same answer for unknown addresses, so the form does not reveal who has an account.
         const user = await prisma.user.findUnique({ where: { email }, select: { id: true } })
         if (!user) return
-        await getResend().emails.send({
-          from: fromAddress(),
+        await sendEmail({
           to: email,
           subject: "Connexion à l'administration Pierres en Lumières",
           html: `

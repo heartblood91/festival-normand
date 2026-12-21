@@ -136,6 +136,16 @@ describe("sendContactEmail", () => {
     expect(result.message).toContain("erreur")
   })
 
+  it("does not report success when Resend refuses the email", async () => {
+    mockSend.mockResolvedValueOnce({ data: null, error: { name: "validation_error" } })
+
+    const result = await sendContactEmail(
+      initialState,
+      createFormData({ ...validFormData, email: "refused-test@example.fr" })
+    )
+    expect(result.success).toBe(false)
+  })
+
   it("keeps the submitted values when validation fails", async () => {
     const result = await sendContactEmail(
       initialState,

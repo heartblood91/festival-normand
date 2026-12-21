@@ -1,12 +1,9 @@
 "use server"
 
-import { Resend } from "resend"
 import { contactSchema, DEPARTMENT_EMAILS } from "@/lib/contact-schema"
-import { isEmailEnabled } from "@/lib/email"
+import { isEmailEnabled, sendEmail } from "@/lib/email"
 import { clientKey, createRateLimiter } from "@/lib/rate-limit"
 import { verifyTurnstile } from "@/lib/turnstile"
-
-const getResend = () => new Resend(process.env.RESEND_API_KEY)
 
 type ContactValues = {
   name: string
@@ -105,8 +102,7 @@ export const sendContactEmail = async (
       }
     }
 
-    await getResend().emails.send({
-      from: "Pierres en Lumières <contact@pierresenlumieres.fr>",
+    await sendEmail({
       to: recipientEmail,
       replyTo: email,
       subject: `[Contact] Message de ${name}`,

@@ -37,14 +37,15 @@ const ContactPage = async () => {
       lines: [
         { text: "Fondation du Patrimoine" },
         { text: t("contact.delegation") },
-        { text: "13 rue Saint-Romain, 76000 Rouen" },
+        { text: "Château de Bénouville, BP 05" },
+        { text: "14970 BÉNOUVILLE" },
       ],
     },
     {
       label: t("contact.press"),
       lines: [
         { text: "presse@pierresenlumieres.fr", href: "mailto:presse@pierresenlumieres.fr" },
-        { text: "+33 2 32 76 24 80", href: "tel:+33232762480" },
+        { text: "02 31 91 15 77", href: "tel:+33231911577" },
       ],
     },
   ]

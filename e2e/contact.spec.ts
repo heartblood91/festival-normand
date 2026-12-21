@@ -7,7 +7,9 @@ test.describe("Contact page", () => {
 
   test("renders page with correct title", async ({ page }) => {
     await expect(page).toHaveTitle(/Contact/)
-    await expect(page.getByRole("heading", { name: /Allumons une pierre/, level: 1 })).toBeVisible()
+    await expect(
+      page.getByRole("heading", { name: /Faisons briller le patrimoine/, level: 1 })
+    ).toBeVisible()
   })
 
   test("renders info section with description", async ({ page }) => {
