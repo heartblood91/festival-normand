@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { after } from "next/server"
 import { Prisma, type Department, type QualityProposalStatus } from "@prisma/client"
 import { getAiModel, isAiConfigured } from "@/lib/ai/client"
+import { withEvent } from "@/lib/events/with-event"
 import { prisma } from "@/lib/prisma"
 import { requireRole, type AuthenticatedUser } from "@/lib/rbac"
 import {
@@ -369,7 +370,7 @@ export const getProposalsOverview = async (filters: ProposalFilters) => {
   return {
     total,
     fieldTotals,
-    proposals,
+    proposals: withEvent(proposals),
     page: filters.page,
     totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
   }

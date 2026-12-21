@@ -1,4 +1,5 @@
 import type { Department, Prisma } from "@prisma/client"
+import { withEvent } from "@/lib/events/with-event"
 import { prisma } from "@/lib/prisma"
 import type { AuthenticatedUser } from "@/lib/rbac"
 import { isNationalUser, scopedDepartmentFilter } from "@/lib/department-scope"
@@ -189,12 +190,12 @@ export const getTodoItems = async (user: ScopedUser, department?: Department) =>
       ),
     ])
   return {
-    errors,
-    reviews,
-    changes,
-    proposals,
+    errors: errors && withEvent(errors),
+    reviews: reviews && withEvent(reviews),
+    changes: changes && withEvent(changes),
+    proposals: proposals && withEvent(proposals),
     confidentProposalIds: (confidentProposals ?? []).map((proposal) => proposal.id),
-    fundraising,
+    fundraising: fundraising && withEvent(fundraising),
     drafts,
     warnings: warnings
       ?.filter((row) => isQualityRuleCode(row.code))
