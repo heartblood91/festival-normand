@@ -124,6 +124,7 @@ describe("sendContactEmail", () => {
 
   it("handles Resend API errors gracefully", async () => {
     mockSend.mockRejectedValueOnce(new Error("API error"))
+    vi.spyOn(console, "error").mockImplementation(() => {})
 
     const result = await sendContactEmail(
       initialState,
@@ -133,17 +134,20 @@ describe("sendContactEmail", () => {
       })
     )
     expect(result.success).toBe(false)
-    expect(result.message).toContain("erreur")
+    expect(result.fallback?.email).toBe("patrimoine@calvados.fr")
   })
 
-  it("does not report success when Resend refuses the email", async () => {
+  it("falls back to the department address when Resend refuses the email", async () => {
     mockSend.mockResolvedValueOnce({ data: null, error: { name: "validation_error" } })
+    vi.spyOn(console, "error").mockImplementation(() => {})
 
     const result = await sendContactEmail(
       initialState,
       createFormData({ ...validFormData, email: "refused-test@example.fr" })
     )
     expect(result.success).toBe(false)
+    expect(result.fallback?.email).toBe("patrimoine@calvados.fr")
+    expect(result.fallback?.href).toMatch(/^mailto:patrimoine@calvados\.fr\?/)
   })
 
   it("keeps the submitted values when validation fails", async () => {

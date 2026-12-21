@@ -102,12 +102,23 @@ export const sendContactEmail = async (
       }
     }
 
-    await sendEmail({
-      to: recipientEmail,
-      replyTo: email,
-      subject: `[Contact] Message de ${name}`,
-      text: `Nom: ${name}\nEmail: ${email}\nDépartement: ${department}\n\nMessage:\n${message}`,
-    })
+    try {
+      await sendEmail({
+        to: recipientEmail,
+        replyTo: email,
+        subject: `[Contact] Message de ${name}`,
+        text: `Nom: ${name}\nEmail: ${email}\nDépartement: ${department}\n\nMessage:\n${message}`,
+      })
+    } catch (error) {
+      // Resend refused or was unreachable: the visitor keeps a way to reach the department.
+      console.error("Contact email failed", error instanceof Error ? error.message : "unknown")
+      return {
+        success: false,
+        message: "L'envoi a échoué : écrivez directement au département.",
+        values,
+        fallback: { email: recipientEmail, href: mailtoHref(recipientEmail, name, message) },
+      }
+    }
 
     return {
       success: true,
