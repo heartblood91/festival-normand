@@ -88,7 +88,7 @@ test.describe("Admin forms keep unsaved work", () => {
       "aria-labelledby",
       "locale-tab-en"
     )
-    await page.getByLabel("Title", { exact: true }).fill("Candlelight concert")
+    await page.getByLabel("Titre (anglais)").fill("Candlelight concert")
     await expect(en).toHaveAccessibleName("EN")
   })
 

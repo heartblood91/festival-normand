@@ -17,9 +17,9 @@ const nearbyTitles = (page: Page) =>
 const renameEvent = async (page: Page, id: string, title: string) => {
   await page.goto(`/fr/admin/events/${id}/edit`)
   await describeCoverIfMissing(page)
-  const slug = await page.getByLabel("Slug").inputValue()
+  const slug = await page.getByLabel("Adresse de la page").inputValue()
   await page.getByLabel("Titre *").fill(title)
-  expect(await page.getByLabel("Slug").inputValue()).toBe(slug)
+  expect(await page.getByLabel("Adresse de la page").inputValue()).toBe(slug)
   await page.getByRole("button", { name: "Mettre à jour" }).click()
   await expect(page).toHaveURL(/\/admin\/events(\?|$)/, { timeout: 15_000 })
 }

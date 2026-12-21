@@ -34,3 +34,42 @@ export const FILTER_CHIP =
 
 export const CHIP_SELECTED =
   "bg-primary text-primary-foreground border-primary hover:bg-ed-amber-soft"
+
+// ── Admin ────────────────────────────────────────────────────────────────────────────────────
+// Text is always neutral ink. Amber only marks the primary button (Button's default variant),
+// the active item, the focus ring and small count badges; `lib/ui/admin-ink.test.ts` checks it.
+
+export const ADMIN_FOCUS =
+  "focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none"
+
+export const ADMIN_H1 =
+  "text-foreground font-display text-[1.625rem] leading-tight font-medium text-balance md:text-[1.75rem]"
+
+export const ADMIN_H2 = "text-foreground font-display text-xl leading-snug font-medium text-balance"
+
+export const ADMIN_H3 = "text-foreground text-base leading-snug font-semibold"
+
+/** Link inside a sentence or a cell: ink, told apart by its underline. */
+export const ADMIN_LINK = `text-foreground rounded-sm underline decoration-white/40 underline-offset-4 transition-colors hover:decoration-amber-500 ${ADMIN_FOCUS}`
+
+/** Stand-alone link with a full touch target ("Tout voir", "Retour à la liste"). */
+export const ADMIN_LINK_QUIET = `inline-flex min-h-11 items-center gap-1.5 text-sm font-medium ${ADMIN_LINK}`
+
+/** Link drawn as an outlined button (pagination, filters to other views). */
+export const ADMIN_LINK_BUTTON = `text-foreground inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-white/15 px-4 text-sm font-medium transition-colors hover:bg-white/5 ${ADMIN_FOCUS}`
+
+/** Native select, input or textarea outside the shadcn fields. */
+export const ADMIN_FIELD =
+  "text-foreground placeholder:text-muted-foreground min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm focus-visible:border-amber-500/60 focus-visible:ring-2 focus-visible:ring-amber-500/40 focus-visible:outline-none"
+
+/** Something to notice (a proposal, a warning): a thin amber edge around neutral text. */
+export const ADMIN_NOTE = "text-foreground rounded-lg border border-amber-500/40 bg-white/5"
+
+/** Filter chips and view tabs. */
+export const ADMIN_CHIP = `text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/15 px-3 text-sm transition-colors hover:bg-white/5 ${ADMIN_FOCUS}`
+
+export const ADMIN_CHIP_SELECTED = "border-amber-500 bg-white/5 font-medium text-foreground"
+
+/** Small neutral label (source, status, "généré par IA"). */
+export const ADMIN_TAG =
+  "text-foreground inline-flex items-center gap-1 rounded-full border border-white/20 px-2 py-0.5 text-xs font-medium whitespace-nowrap"

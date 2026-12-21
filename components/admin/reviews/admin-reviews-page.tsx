@@ -41,6 +41,13 @@ import {
   type ReviewActionResult,
   type ReviewFilters,
 } from "@/lib/actions/reviews"
+import {
+  ADMIN_CHIP,
+  ADMIN_CHIP_SELECTED,
+  ADMIN_FIELD,
+  ADMIN_H1,
+  ADMIN_LINK,
+} from "@/lib/ui/classes"
 import { cn } from "@/lib/utils"
 
 /** URL parameters understood by the page, already validated. */
@@ -94,7 +101,7 @@ const ADVICE = {
     className: "border-emerald-400/30 bg-emerald-500/10 text-emerald-200",
   },
   reject: { label: "à refuser", className: "border-red-400/40 bg-red-500/10 text-red-200" },
-  doubt: { label: "à vérifier", className: "border-amber-400/40 bg-amber-500/10 text-amber-200" },
+  doubt: { label: "à vérifier", className: "border-amber-400/40 bg-white/5 text-foreground" },
 } as const
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -105,9 +112,6 @@ const CATEGORY_LABELS: Record<string, string> = {
   political: "contenu politique",
   other: "autre motif",
 }
-
-const FIELD_CLASS =
-  "min-h-11 w-full rounded-lg border border-white/10 bg-white/5 px-3 text-sm text-white focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:outline-none"
 
 const plural = (count: number, one: string, many: string) => `${count} ${count > 1 ? many : one}`
 
@@ -232,9 +236,9 @@ export const AdminReviewsPage = ({
   )
 
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <div className="w-full">
       <div className="mb-6">
-        <h1 className="font-serif text-2xl font-bold text-amber-500">Avis visiteurs</h1>
+        <h1 className={ADMIN_H1}>Avis visiteurs</h1>
         <p className="text-muted-foreground mt-1 text-sm">
           {aiConfigured
             ? "L'IA publie les avis clairement acceptables et refuse le spam ou les insultes évidents. Les autres attendent votre décision, et vous pouvez revenir sur chaque décision."
@@ -255,12 +259,7 @@ export const AdminReviewsPage = ({
                 <Link
                   href={hrefFor({ ...query, statut: tab.param })}
                   aria-current={current ? "page" : undefined}
-                  className={cn(
-                    "inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none",
-                    current
-                      ? "border-amber-500 bg-amber-500/15 text-amber-300"
-                      : "border-white/10 bg-white/5 text-white hover:border-white/30"
-                  )}
+                  className={cn(ADMIN_CHIP, current && ADMIN_CHIP_SELECTED)}
                 >
                   {tab.label}
                   <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs">{count}</span>
@@ -312,7 +311,7 @@ export const AdminReviewsPage = ({
           <SlidersHorizontal className="size-4" aria-hidden="true" />
           {moreFilters ? "Masquer les filtres" : "Plus de filtres"}
           {refinements > 0 && (
-            <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-xs text-amber-200">
+            <span className="text-foreground rounded-full bg-white/15 px-2 py-0.5 text-xs">
               {refinements}
             </span>
           )}
@@ -326,7 +325,7 @@ export const AdminReviewsPage = ({
               id="reviews-decision"
               name="decision"
               defaultValue={query.decision ?? ""}
-              className={FIELD_CLASS}
+              className={ADMIN_FIELD}
               onChange={(changeEvent) => changeEvent.currentTarget.form?.requestSubmit()}
             >
               <option value="" className="bg-background">
@@ -352,7 +351,7 @@ export const AdminReviewsPage = ({
                 id="reviews-department"
                 name="departement"
                 defaultValue={query.departement ?? ""}
-                className={FIELD_CLASS}
+                className={ADMIN_FIELD}
                 onChange={(changeEvent) => changeEvent.currentTarget.form?.requestSubmit()}
               >
                 <option value="" className="bg-background">
@@ -375,7 +374,7 @@ export const AdminReviewsPage = ({
               name="du"
               type="date"
               defaultValue={query.du}
-              className={FIELD_CLASS}
+              className={ADMIN_FIELD}
             />
           </div>
           <div>
@@ -387,7 +386,7 @@ export const AdminReviewsPage = ({
               name="au"
               type="date"
               defaultValue={query.au}
-              className={FIELD_CLASS}
+              className={ADMIN_FIELD}
             />
           </div>
         </div>
@@ -404,7 +403,7 @@ export const AdminReviewsPage = ({
             </Link>
           )}
           {event && (
-            <span className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-amber-500/40 px-3 text-sm text-amber-200">
+            <span className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/20 px-3 text-sm">
               Lieu : {event.titleFr}
               <Link
                 href={hrefFor({ ...query, evenement: undefined })}
@@ -419,7 +418,7 @@ export const AdminReviewsPage = ({
       </form>
 
       {reviews.length > 0 && (
-        <div className="bg-background/95 sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-2 border-b border-white/10 py-2 backdrop-blur-none">
+        <div className="bg-background sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-2 border-b border-white/10 py-2">
           <label className="flex min-h-11 cursor-pointer items-center gap-2 px-1 text-sm">
             <input
               type="checkbox"
@@ -546,7 +545,7 @@ export const AdminReviewsPage = ({
                               href={`/fr/evenement/${review.event.slug}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-amber-300 underline-offset-4 hover:underline"
+                              className={cn(ADMIN_LINK, "inline-flex items-center gap-1")}
                             >
                               {review.event.titleFr}
                               <ExternalLink className="size-3" aria-hidden="true" />
@@ -561,9 +560,9 @@ export const AdminReviewsPage = ({
                           <Decision review={review} />
                         </p>
                       </div>
-                      <p className="flex shrink-0 items-center gap-1 text-amber-400">
+                      <p className="flex shrink-0 items-center gap-1">
                         <span className="sr-only">Note : </span>
-                        <span className="flex" aria-hidden="true">
+                        <span className="flex text-amber-400" aria-hidden="true">
                           {[1, 2, 3, 4, 5].map((star) => (
                             <Star
                               key={star}

@@ -34,7 +34,8 @@ const reviewStatus = async (id: string) =>
   (await query<{ status: string }>(`SELECT status FROM event_reviews WHERE id = $1`, [id]))[0]
     ?.status
 
-const reviewsSection = (page: Page) => page.getByRole("region", { name: /Avis visiteurs à modérer/ })
+const reviewsSection = (page: Page) =>
+  page.getByRole("region", { name: /Avis visiteurs à modérer/ })
 
 /** Tests run in parallel: the exact button name tells their reviews apart. */
 const publishButton = (page: Page, author: string) =>
@@ -48,7 +49,7 @@ test.describe("Admin « À traiter »", () => {
     await page.goto("/fr/admin")
     await page.waitForLoadState("networkidle")
     await expect(page.getByRole("heading", { level: 1, name: "À traiter" })).toBeVisible()
-    await expect(page.getByTestId("todo-sync")).toContainText("Synchro Tourinsoft")
+    await expect(page.getByTestId("todo-sync")).toContainText("Synchronisation Tourinsoft")
     await expect(page.getByText("Événements publiés")).toHaveCount(0)
 
     await page.getByTestId("todo-sync").getByRole("link", { name: "Détails" }).click()
@@ -132,9 +133,9 @@ test.describe("Admin « À traiter »", () => {
       await expect(publishButton(page, `${AUTHOR} Orne`)).toBeVisible()
       await expect(publishButton(page, outOfScope)).toHaveCount(0)
       await expect(page.getByRole("navigation", { name: "Département" })).toHaveCount(0)
-      await expect(page.getByRole("region", { name: "Correction des textes importés" })).toHaveCount(
-        0
-      )
+      await expect(
+        page.getByRole("region", { name: "Correction des textes importés" })
+      ).toHaveCount(0)
     } finally {
       await query(`DELETE FROM event_reviews WHERE id IN ($1, $2)`, [orne, manche])
     }

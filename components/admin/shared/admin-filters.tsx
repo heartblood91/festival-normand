@@ -1,7 +1,8 @@
 "use client"
 
-import { useRouter, useSearchParams } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 import { X } from "lucide-react"
+import { useRouter } from "@/lib/i18n/routing"
 import { cn } from "@/lib/utils"
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
@@ -70,7 +71,7 @@ export const AdminFilters = ({ filters, baseUrl, currentValues }: AdminFiltersPr
     if (filter.label === option.label) {
       return option.label
     }
-    return `${filter.label}: ${option.label}`
+    return `${filter.label} : ${option.label}`
   }
 
   return (
@@ -91,8 +92,8 @@ export const AdminFilters = ({ filters, baseUrl, currentValues }: AdminFiltersPr
                 <SelectTrigger
                   aria-label={getDisplayLabel(filter, currentValue ?? "")}
                   className={cn(
-                    "border-white/10 bg-white/5",
-                    isActive && "border-amber-500/30 bg-amber-500/10 text-amber-400"
+                    "border-white/15 bg-white/5",
+                    isActive && "border-amber-500 font-medium"
                   )}
                 >
                   <span className="truncate">{getDisplayLabel(filter, currentValue ?? "")}</span>
@@ -109,26 +110,23 @@ export const AdminFilters = ({ filters, baseUrl, currentValues }: AdminFiltersPr
                 </SelectContent>
               </Select>
               {isActive && (
-                <button
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
                   onClick={() => handleClearFilter(filter.key)}
-                  className="text-muted-foreground hover:text-amber-400"
                   aria-label={`Retirer le filtre ${filter.label}`}
                 >
-                  <X className="h-4 w-4" />
-                </button>
+                  <X className="size-4" aria-hidden="true" />
+                </Button>
               )}
             </div>
           )
         })}
 
         {hasActiveFilters && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleClearAll}
-            className="border border-white/10 bg-white/5 hover:bg-white/10"
-          >
-            <X className="mr-2 h-4 w-4" />
+          <Button type="button" variant="outline" onClick={handleClearAll}>
+            <X className="mr-2 size-4" aria-hidden="true" />
             Effacer les filtres
           </Button>
         )}

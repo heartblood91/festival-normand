@@ -29,6 +29,7 @@ import {
   type AdminGalleryPhoto,
 } from "@/lib/actions/gallery"
 import { GALLERY_MAX_YEAR, GALLERY_MIN_YEAR, MAX_GALLERY_UPLOADS } from "@/lib/schemas/gallery"
+import { ADMIN_H1 } from "@/lib/ui/classes"
 import { cn } from "@/lib/utils"
 
 type AdminGalleryPageProps = {
@@ -133,7 +134,7 @@ const UploadCard = ({ defaultYear }: { defaultYear: number }) => {
             </Button>
           </div>
         </div>
-        <p role="status" className="text-sm text-amber-300">
+        <p role="status" className="text-sm">
           {progress ? `Téléversement ${progress.done} / ${progress.total}…` : ""}
         </p>
       </CardContent>
@@ -201,13 +202,13 @@ const PhotoCard = ({ photo, index, count, onMove, onDeleted, aiEnabled }: PhotoC
         <span
           className={cn(
             "absolute top-2 left-2 rounded-md px-2 py-1 text-xs font-medium",
-            isLive ? "bg-emerald-900/90 text-emerald-200" : "bg-amber-900/90 text-amber-200"
+            isLive ? "bg-emerald-900/90 text-emerald-200" : "bg-black/80 text-white"
           )}
         >
           {status}
         </span>
         {photo.altByAi && isLive && (
-          <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-md bg-black/80 px-2 py-1 text-xs font-medium text-amber-200">
+          <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-md bg-black/80 px-2 py-1 text-xs font-medium text-white">
             <Sparkles className="size-3" aria-hidden="true" />
             Généré par IA
           </span>
@@ -225,7 +226,7 @@ const PhotoCard = ({ photo, index, count, onMove, onDeleted, aiEnabled }: PhotoC
         />
         <AltTextField
           id={`alt-en-${photo.id}`}
-          label="Texte alternatif (English)"
+          label="Texte alternatif (anglais)"
           value={altEn}
           onChange={setAltEn}
           error={errors.altEn?.[0]}
@@ -360,9 +361,9 @@ export const AdminGalleryPage = ({
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-8">
+    <div className="w-full space-y-8">
       <div className="flex flex-wrap items-baseline gap-x-3">
-        <h1 className="font-serif text-2xl font-bold text-amber-500">Retour en images</h1>
+        <h1 className={ADMIN_H1}>Photos de l&apos;édition</h1>
         <span className="text-muted-foreground text-sm">
           ({photos.length} photo{photos.length !== 1 ? "s" : ""}
           {drafts ? `, ${drafts} à compléter` : ""})
@@ -374,8 +375,8 @@ export const AdminGalleryPage = ({
       {years.length === 0 ? (
         <div className="rounded-xl border border-white/10 bg-white/5 p-12 text-center">
           <p className="text-muted-foreground">
-            Aucune photo pour le moment. La galerie reste invisible sur le site tant qu&apos;elle
-            est vide.
+            Aucune photo pour le moment. La page « Retour en images » reste invisible sur le site
+            tant qu&apos;elle est vide.
           </p>
         </div>
       ) : (
@@ -383,7 +384,10 @@ export const AdminGalleryPage = ({
           const group = photos.filter((photo) => photo.year === year)
           return (
             <section key={year} aria-labelledby={`gallery-year-${year}`} className="space-y-4">
-              <h2 id={`gallery-year-${year}`} className="font-serif text-xl text-white">
+              <h2
+                id={`gallery-year-${year}`}
+                className="font-display text-xl font-medium text-white"
+              >
                 Édition {year}{" "}
                 <span className="text-muted-foreground text-sm">
                   ({group.length} photo{group.length !== 1 ? "s" : ""})

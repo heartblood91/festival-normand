@@ -20,6 +20,7 @@ import {
   verticalListSortingStrategy,
   useSortable,
   arrayMove,
+  sortableKeyboardCoordinates,
 } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
 import { Button } from "@/components/ui/button"
@@ -35,6 +36,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { deletePartner, reorderPartners, type AdminPartnerListItem } from "@/lib/actions/partners"
+import { ADMIN_FOCUS, ADMIN_H1 } from "@/lib/ui/classes"
 
 type AdminPartnersPageProps = {
   partners: AdminPartnerListItem[]
@@ -66,12 +68,13 @@ const SortablePartnerItem = ({
       style={style}
       className={`flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-4 transition-colors ${
         isDragging ? "opacity-50" : ""
-      } hover:border-amber-500/30 hover:bg-white/10`}
+      } hover:border-white/25 hover:bg-white/10`}
     >
       <button
+        type="button"
         {...attributes}
         {...listeners}
-        className="flex shrink-0 cursor-grab items-center justify-center rounded-lg p-1 hover:bg-white/10 active:cursor-grabbing"
+        className={`${ADMIN_FOCUS} flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg hover:bg-white/10 active:cursor-grabbing`}
         aria-label={`Réordonner ${partner.nameFr}`}
       >
         <GripVertical className="text-muted-foreground h-4 w-4" aria-hidden="true" />
@@ -81,7 +84,7 @@ const SortablePartnerItem = ({
         <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white/10">
           <Image
             src={partner.logo}
-            alt={`Logo ${partner.nameFr}`}
+            alt=""
             fill
             sizes="40px"
             className="object-contain"
@@ -91,7 +94,12 @@ const SortablePartnerItem = ({
       )}
 
       <div className="min-w-0 flex-1">
-        <p className="font-medium break-words text-white">{partner.nameFr}</p>
+        <Link
+          href={`/admin/partners/${partner.id}/edit`}
+          className={`${ADMIN_FOCUS} text-foreground rounded-sm font-medium break-words underline-offset-4 hover:underline`}
+        >
+          {partner.nameFr}
+        </Link>
         {partner.website && (
           <p className="text-muted-foreground truncate text-xs">{partner.website}</p>
         )}
@@ -122,7 +130,7 @@ const SortablePartnerItem = ({
             <AlertDialogHeader>
               <AlertDialogTitle>Supprimer le partenaire</AlertDialogTitle>
               <AlertDialogDescription>
-                Êtes-vous sûr de vouloir supprimer &quot;{partner.nameFr}&quot; ? Cette action est
+                Êtes-vous sûr de vouloir supprimer « {partner.nameFr} » ? Cette action est
                 irréversible.
               </AlertDialogDescription>
             </AlertDialogHeader>
@@ -133,7 +141,7 @@ const SortablePartnerItem = ({
                 onClick={() => onDelete(partner.id)}
                 disabled={isDeletingId === partner.id}
               >
-                {isDeletingId === partner.id ? "Suppression..." : "Supprimer"}
+                {isDeletingId === partner.id ? "Suppression…" : "Supprimer"}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -152,7 +160,7 @@ export const AdminPartnersPage = ({ partners: initialPartners }: AdminPartnersPa
     useSensor(PointerSensor, {
       activationConstraint: { distance: 8 },
     }),
-    useSensor(KeyboardSensor)
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   )
 
   const partnerIds = useMemo(() => partners.map((p) => p.id), [partners])
@@ -194,12 +202,12 @@ export const AdminPartnersPage = ({ partners: initialPartners }: AdminPartnersPa
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <div className="w-full">
       <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-wrap items-baseline gap-x-3">
-          <h1 className="font-serif text-2xl font-bold text-amber-500">Partenaires</h1>
+          <h1 className={ADMIN_H1}>Partenaires</h1>
           <span className="text-muted-foreground text-sm">
-            ({partners.length} partenaire{partners.length !== 1 ? "s" : ""})
+            ({partners.length} partenaire{partners.length > 1 ? "s" : ""})
           </span>
         </div>
         <Button asChild className="w-full md:w-auto">
@@ -219,7 +227,12 @@ export const AdminPartnersPage = ({ partners: initialPartners }: AdminPartnersPa
           </p>
         </div>
       ) : (
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+        <DndContext
+          id="partners"
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={handleDragEnd}
+        >
           <SortableContext items={partnerIds} strategy={verticalListSortingStrategy}>
             <div className="space-y-2">
               {partners.map((partner, index) => (

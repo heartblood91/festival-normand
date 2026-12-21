@@ -38,7 +38,7 @@ test.describe("Admin Tourinsoft events and unpublishing", () => {
 
     // admin-publish edits the first and last rows: stay clear of them in parallel runs.
     const row = page.locator("tbody tr").nth(1)
-    const title = (await row.locator("td").nth(1).locator("span").first().textContent())!.trim()
+    const title = (await row.locator("td").nth(1).getByRole("link").textContent())!.trim()
     const editHref = await row.getByRole("link", { name: /^Modifier / }).getAttribute("href")
     const editUrl = editHref ?? ""
 

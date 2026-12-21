@@ -6,6 +6,7 @@ import {
   PROPOSAL_FIELD_LABELS,
   isProposalField,
 } from "@/lib/quality/agent/targets"
+import { ADMIN_LINK } from "@/lib/ui/classes"
 import { cn } from "@/lib/utils"
 
 export type ProposalDetailsData = {
@@ -23,9 +24,9 @@ export const proposalFieldLabel = (field: string) =>
   isProposalField(field) ? PROPOSAL_FIELD_LABELS[field] : field
 
 const CONFIDENCE_CLASS: Record<string, string> = {
-  élevée: "border-emerald-500/40 bg-emerald-500/10 text-emerald-200",
-  moyenne: "border-amber-500/40 bg-amber-500/10 text-amber-200",
-  faible: "border-rose-500/40 bg-rose-500/10 text-rose-200",
+  élevée: "border-emerald-500/40 bg-emerald-500/10",
+  moyenne: "border-amber-500/40 bg-amber-500/10",
+  faible: "border-red-500/40 bg-red-500/10",
 }
 
 /** A source shown as a link when it is a web page, as its name otherwise. */
@@ -35,7 +36,7 @@ export const ProposalSource = ({ source }: { source: string }) =>
       href={source}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex min-h-11 items-center gap-1 break-all text-amber-300 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none"
+      className={cn(ADMIN_LINK, "inline-flex min-h-11 items-center gap-1 break-all")}
     >
       {source}
       <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
@@ -74,7 +75,7 @@ export const ProposalDetails = ({ proposal }: { proposal: ProposalDetailsData })
           <>
             <dt className="text-muted-foreground">Extrait</dt>
             <dd>
-              <blockquote className="border-l-2 border-amber-500/40 pl-2 text-white/80 italic">
+              <blockquote className="border-l-2 border-white/30 pl-2 text-white/80 italic">
                 « {proposal.sourceQuote} »
               </blockquote>
             </dd>
@@ -82,7 +83,12 @@ export const ProposalDetails = ({ proposal }: { proposal: ProposalDetailsData })
         )}
         <dt className="text-muted-foreground">Confiance</dt>
         <dd>
-          <span className={cn("rounded-full border px-2 py-0.5 text-xs", CONFIDENCE_CLASS[level])}>
+          <span
+            className={cn(
+              "text-foreground rounded-full border px-2 py-0.5 text-xs",
+              CONFIDENCE_CLASS[level]
+            )}
+          >
             {level} ({Math.round(proposal.confidence * 100)} %)
           </span>
         </dd>

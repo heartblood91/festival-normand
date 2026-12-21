@@ -155,7 +155,7 @@ export const resolveTourinsoftChangesAction = async (
       message:
         (decision === "accept"
           ? `${plural(count, "valeur Tourinsoft acceptée", "valeurs Tourinsoft acceptées")}.`
-          : `${plural(count, "version de l'éditeur gardée", "versions de l'éditeur gardées")}.`) +
+          : `${plural(count, "version en ligne gardée", "versions en ligne gardées")}.`) +
         photosFailed,
     }
   } catch (error) {

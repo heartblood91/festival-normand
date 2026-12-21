@@ -17,6 +17,13 @@ const STALE_SYNC_MS = 26 * 60 * 60 * 1000
 
 const DRAFT: Prisma.EventWhereInput = { published: false, publishedAt: null, unpublishedAt: null }
 
+/** Errors visitors can see: an unpublished event is checked again before it is published. */
+const visibleErrors = (event: Prisma.EventWhereInput): Prisma.QualityIssueWhereInput => ({
+  severity: "ERROR",
+  dismissedAt: null,
+  event: { ...event, published: true },
+})
+
 /** Event-linked rows (issues, reviews, changes…) of the chosen and allowed departments. */
 const related = (event: Prisma.EventWhereInput) => (Object.keys(event).length ? { event } : {})
 
@@ -33,9 +40,7 @@ export const getTodoCounts = async (user: ScopedUser, department?: Department) =
   const national = isNationalUser(user)
   const [errors, reviews, changes, proposals, fundraising, drafts, textCorrections] =
     await Promise.all([
-      prisma.qualityIssue.count({
-        where: { severity: "ERROR", dismissedAt: null, ...related(event) },
-      }),
+      prisma.qualityIssue.count({ where: visibleErrors(event) }),
       prisma.eventReview.count({ where: { status: "PENDING", ...related(event) } }),
       prisma.tourinsoftChange.count({ where: { status: "PENDING", ...related(event) } }),
       prisma.qualityProposal.count({ where: { status: "PROPOSED", ...related(event) } }),
@@ -81,9 +86,8 @@ export const getTodoItems = async (user: ScopedUser, department?: Department) =>
     await Promise.all([
       orNull(
         prisma.qualityIssue.findMany({
-          where: { severity: "ERROR", dismissedAt: null, ...related(event) },
-          // Published events first: visitors see their errors.
-          orderBy: [{ event: { published: "desc" } }, { detectedAt: "asc" }, { id: "asc" }],
+          where: visibleErrors(event),
+          orderBy: [{ detectedAt: "asc" }, { id: "asc" }],
           take: TODO_ITEMS,
           select: {
             id: true,

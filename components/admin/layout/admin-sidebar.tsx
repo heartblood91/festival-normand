@@ -131,7 +131,7 @@ const isActivePath = (pathname: string, base: string, item: NavItem) => {
 }
 
 const LINK_ROW =
-  "flex min-h-11 w-full items-center gap-3 px-3 text-sm text-ed-bone transition-colors hover:bg-white/[0.04] hover:text-foreground focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none focus-visible:ring-inset"
+  "flex min-h-11 w-full items-center gap-3 px-3 text-sm text-muted-foreground transition-colors hover:bg-white/[0.04] hover:text-foreground focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none focus-visible:ring-inset"
 
 const GroupLabel = ({ children, id }: { children: React.ReactNode; id?: string }) => (
   <span

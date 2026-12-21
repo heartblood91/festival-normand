@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/select"
 import { inviteUser } from "@/lib/actions/users"
 import { DepartmentCheckboxes } from "./department-checkboxes"
+import { ADMIN_NOTE } from "@/lib/ui/classes"
 
 type InviteUserDialogProps = {
   open: boolean
@@ -102,7 +103,7 @@ export const InviteUserDialog = ({ open, onOpenChange, emailEnabled }: InviteUse
   const renderForm = () => (
     <form onSubmit={handleSubmit} className="space-y-4">
       {!emailEnabled && (
-        <div className="flex items-start gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-100">
+        <div className={`${ADMIN_NOTE} flex items-start gap-3 p-3 text-sm`}>
           <MailX className="mt-0.5 size-4 shrink-0" aria-hidden />
           <p className="leading-snug">
             L&apos;envoi d&apos;email est désactivé sur cet environnement. Le lien d&apos;invitation
@@ -162,7 +163,7 @@ export const InviteUserDialog = ({ open, onOpenChange, emailEnabled }: InviteUse
         </Button>
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? (
-            "Envoi en cours..."
+            "Envoi en cours…"
           ) : (
             <>
               {emailEnabled ? <Mail className="size-4" /> : <MailX className="size-4" />}
@@ -190,7 +191,7 @@ export const InviteUserDialog = ({ open, onOpenChange, emailEnabled }: InviteUse
             value={setupUrl ?? ""}
             readOnly
             onFocus={(e) => e.currentTarget.select()}
-            className="h-10 border-white/10 bg-white/5 font-mono text-xs text-white"
+            className="border-white/10 bg-white/5 font-mono text-xs text-white"
           />
           <Button
             type="button"
@@ -213,7 +214,7 @@ export const InviteUserDialog = ({ open, onOpenChange, emailEnabled }: InviteUse
 
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? onOpenChange(true) : handleClose())}>
-      <DialogContent className="border-white/10 bg-white/5 backdrop-blur-xl">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{setupUrl ? "Lien d'invitation" : "Inviter un utilisateur"}</DialogTitle>
           <DialogDescription>

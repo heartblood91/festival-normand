@@ -79,7 +79,7 @@ describe("survey actions", () => {
 
     mockPrisma.survey.findFirst.mockResolvedValue({ id: "other" })
     const taken = await saveSurvey(null, valid)
-    expect(taken.errors?.slug).toEqual(["Ce slug est déjà utilisé"])
+    expect(taken.errors?.slug).toEqual(["Cette adresse est déjà utilisée"])
     expect(mockPrisma.survey.create).not.toHaveBeenCalled()
   })
 })

@@ -5,9 +5,9 @@ import { RefreshCw } from "lucide-react"
 import type { SyncRunSummary } from "@/lib/tourinsoft/sync"
 
 const STATUS_COLORS: Record<SyncRunSummary["status"], string> = {
-  RUNNING: "bg-blue-400/10 text-blue-300",
+  RUNNING: "bg-white/10 text-foreground",
   SUCCESS: "bg-emerald-400/10 text-emerald-300",
-  PARTIAL: "bg-amber-500/10 text-amber-300",
+  PARTIAL: "border border-amber-500/50 text-foreground",
   FAILED: "bg-red-500/10 text-red-300",
 }
 
@@ -18,14 +18,14 @@ export const SyncStatusCard = ({ lastRun }: { lastRun: SyncRunSummary | null }) 
   return (
     <section
       aria-labelledby="sync-status-title"
-      className="rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl"
+      className="rounded-xl border border-white/10 bg-white/5 p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2
           id="sync-status-title"
-          className="text-foreground flex items-center gap-2 font-serif text-lg font-bold"
+          className="text-foreground font-display flex items-center gap-2 text-lg font-medium"
         >
-          <RefreshCw className="size-5 text-amber-500" aria-hidden="true" />
+          <RefreshCw className="text-ed-mute size-5" aria-hidden="true" />
           {t("title")}
         </h2>
         {lastRun && (

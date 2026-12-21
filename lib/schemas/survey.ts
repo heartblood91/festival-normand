@@ -82,11 +82,11 @@ export const surveySchema = z.object({
   titleEn: optionalText(150),
   slug: z
     .string()
-    .min(2, "Le slug doit contenir au moins 2 caractères")
-    .max(60, "Le slug ne peut pas dépasser 60 caractères")
+    .min(2, "L'adresse doit contenir au moins 2 caractères")
+    .max(60, "L'adresse ne peut pas dépasser 60 caractères")
     .regex(
       /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-      "Le slug ne peut contenir que des lettres minuscules, chiffres et tirets"
+      "L'adresse ne peut contenir que des lettres minuscules, des chiffres et des tirets"
     ),
   introFr: optionalText(2000),
   introEn: optionalText(2000),

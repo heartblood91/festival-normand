@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { RATING_VALUES } from "@/lib/schemas/survey"
 import type { SurveyResults as SurveyResultsData } from "@/lib/actions/surveys"
 import type { QuestionSummary } from "@/lib/survey-results"
+import { ADMIN_H1 } from "@/lib/ui/classes"
 
 const percent = (count: number, total: number) => (total ? Math.round((count / total) * 100) : 0)
 
@@ -84,7 +85,7 @@ const QuestionResult = ({ summary }: { summary: QuestionSummary }) => {
 }
 
 export const SurveyResults = ({ results }: { results: SurveyResultsData }) => (
-  <div className="mx-auto w-full max-w-4xl space-y-6">
+  <div className="w-full max-w-4xl space-y-6">
     <Button asChild variant="ghost">
       <Link href="/admin/surveys">
         <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
@@ -92,7 +93,7 @@ export const SurveyResults = ({ results }: { results: SurveyResultsData }) => (
       </Link>
     </Button>
     <div>
-      <h1 className="font-serif text-2xl font-bold text-amber-500">{results.titleFr}</h1>
+      <h1 className={ADMIN_H1}>{results.titleFr}</h1>
       <p className="text-muted-foreground mt-1 text-sm">
         {results.total} réponse{results.total > 1 ? "s" : ""} ·{" "}
         {results.published ? "ouvert aux réponses" : "fermé"}

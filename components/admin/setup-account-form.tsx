@@ -4,8 +4,12 @@ import { useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { setupAccount } from "@/lib/actions/users"
+import { TRY_AGAIN } from "@/lib/auth-error-message"
+import { Link } from "@/lib/i18n/routing"
+import { FormError } from "@/components/admin/shared/form-error"
 import { Button } from "@/components/ui/button"
 import { PasswordInput } from "@/components/ui/password-input"
+import { ADMIN_H1 } from "@/lib/ui/classes"
 
 type SetupAccountFormProps = {
   token?: string
@@ -19,46 +23,45 @@ export const SetupAccountForm = ({ token, email }: SetupAccountFormProps) => {
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [error, setError] = useState("")
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    if (!token || !email) {
-      toast.error("Lien d'invitation invalide.")
-      return
-    }
+    if (!token || !email) return
 
     if (!password || !confirmPassword) {
-      toast.error("Veuillez remplir tous les champs.")
+      setError("Saisissez votre mot de passe deux fois.")
       return
     }
 
     if (password.length < 8) {
-      toast.error("Le mot de passe doit contenir au moins 8 caractères.")
+      setError("Le mot de passe doit contenir au moins 8 caractères.")
       return
     }
 
     if (password !== confirmPassword) {
-      toast.error("Les mots de passe ne correspondent pas.")
+      setError("Les deux mots de passe ne sont pas identiques.")
       return
     }
 
+    setError("")
     setIsSubmitting(true)
 
     try {
       const result = await setupAccount({ token, email, password })
 
       if (!result.success) {
-        toast.error(result.message)
+        setError(result.message)
         return
       }
 
-      toast.success("Compte configuré. Redirection vers la connexion...")
+      toast.success("Votre compte est prêt : connectez-vous.")
       setTimeout(() => {
         router.push(`/${locale}/admin/login`)
       }, 1500)
     } catch {
-      toast.error("Une erreur est survenue lors de la configuration du compte.")
+      setError(TRY_AGAIN)
     } finally {
       setIsSubmitting(false)
     }
@@ -66,19 +69,23 @@ export const SetupAccountForm = ({ token, email }: SetupAccountFormProps) => {
 
   if (!token || !email) {
     return (
-      <div className="w-full max-w-md rounded-xl border border-white/10 bg-white/5 p-8 backdrop-blur-xl">
-        <h1 className="mb-4 font-serif text-2xl font-bold text-amber-500">Lien invalide</h1>
-        <p className="text-muted-foreground">Ce lien d&apos;invitation est invalide ou a expiré.</p>
+      <div className="w-full max-w-md rounded-xl border border-white/10 bg-white/5 p-8">
+        <h1 className={`${ADMIN_H1} mb-4`}>Lien invalide</h1>
+        <p className="text-muted-foreground mb-6">
+          Ce lien d&apos;invitation est incomplet ou n&apos;est plus valable. Demandez une nouvelle
+          invitation à un administrateur. Si votre compte existe déjà, connectez-vous.
+        </p>
+        <Button asChild variant="outline" size="lg" className="w-full">
+          <Link href="/admin/login">Aller à la connexion</Link>
+        </Button>
       </div>
     )
   }
 
   return (
-    <div className="w-full max-w-md rounded-xl border border-white/10 bg-white/5 p-8 backdrop-blur-xl">
+    <div className="w-full max-w-md rounded-xl border border-white/10 bg-white/5 p-8">
       <div className="mb-8">
-        <h1 className="mb-2 font-serif text-2xl font-bold text-amber-500">
-          Configurer votre compte
-        </h1>
+        <h1 className={`${ADMIN_H1} mb-2`}>Configurer votre compte</h1>
         <p className="text-muted-foreground text-sm">
           Créez un mot de passe pour accéder à l&apos;administration.
         </p>
@@ -120,14 +127,12 @@ export const SetupAccountForm = ({ token, email }: SetupAccountFormProps) => {
           />
         </div>
 
-        <Button type="submit" disabled={isSubmitting} className="mt-6 w-full">
-          {isSubmitting ? "Configuration..." : "Créer mon compte"}
+        <FormError message={error} />
+
+        <Button type="submit" disabled={isSubmitting} size="lg" className="w-full">
+          {isSubmitting ? "Création…" : "Créer mon compte"}
         </Button>
       </form>
-
-      <p className="text-muted-foreground mt-6 text-center text-xs">
-        Cette page est sécurisée et utilise le chiffrement SSL.
-      </p>
     </div>
   )
 }

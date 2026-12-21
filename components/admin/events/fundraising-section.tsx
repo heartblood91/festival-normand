@@ -35,7 +35,7 @@ const FIELDS = [
   {
     key: "image",
     name: "fundraisingImage",
-    label: "Image (URL, facultative)",
+    label: "Lien de l'image (facultatif)",
     type: "url",
     placeholder: "https://strapi-upload.cdn.fondation-patrimoine.org/…",
   },
@@ -90,7 +90,7 @@ export const FundraisingSection = ({
     <Card className="border-white/10 bg-white/5">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-white">
-          <HandHeart className="size-5 text-amber-500" aria-hidden="true" />
+          <HandHeart className="text-ed-mute size-5" aria-hidden="true" />
           Collecte Fondation du patrimoine
         </CardTitle>
       </CardHeader>
@@ -151,7 +151,7 @@ export const FundraisingSection = ({
                     </div>
                     <div className="flex shrink-0 gap-2">
                       {attached ? (
-                        <span className="inline-flex min-h-11 items-center text-sm text-amber-500">
+                        <span className="text-foreground inline-flex min-h-11 items-center text-sm font-medium">
                           Associée
                         </span>
                       ) : (
@@ -162,7 +162,7 @@ export const FundraisingSection = ({
                             disabled={isPending}
                             onClick={() => attach(item.id)}
                             aria-label={`Associer la collecte « ${item.title} »`}
-                            className="min-h-11 bg-amber-500 text-slate-950 hover:bg-amber-400"
+                            className="min-h-11"
                           >
                             Associer
                           </Button>

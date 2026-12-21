@@ -53,8 +53,8 @@ export const SEVERITY_LABELS: Record<QualitySeverityValue, string> = {
 /** Badge colours on the dark admin: red, amber, sky. */
 export const SEVERITY_CLASSES: Record<QualitySeverityValue, string> = {
   ERROR: "border-red-400/40 bg-red-500/15 text-red-200",
-  WARNING: "border-amber-400/40 bg-amber-500/15 text-amber-200",
-  INFO: "border-sky-400/30 bg-sky-500/10 text-sky-200",
+  WARNING: "border-amber-400/40 bg-amber-500/15 text-foreground",
+  INFO: "border-sky-400/30 bg-sky-500/10 text-foreground",
 }
 
 const FOCUSABLE = "input, select, textarea, [contenteditable='true']"

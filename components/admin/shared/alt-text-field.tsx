@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { proposeAltText } from "@/lib/actions/ai-publish"
 import { ALT_MAX_LENGTH } from "@/lib/admin/alt-text"
+import { ADMIN_NOTE } from "@/lib/ui/classes"
 import { useAiAvailability } from "./use-ai-availability"
 
 type AltTextFieldProps = {
@@ -107,10 +108,9 @@ export const AltTextField = ({
       )}
       <div role="status">
         {proposal && (
-          <div className="space-y-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3">
+          <div className={`${ADMIN_NOTE} space-y-2 p-3`}>
             <p className="text-foreground text-sm">
-              <span className="font-medium text-amber-300">Proposition IA, à relire :</span>{" "}
-              {proposal.alt}
+              <span className="font-medium">Proposition de l'IA, à relire :</span> {proposal.alt}
             </p>
             <div className="flex gap-2">
               <Button

@@ -52,7 +52,7 @@ export const SocialBulkSearch = ({ missing }: SocialBulkSearchProps) => {
     <div className="mb-6 flex flex-col gap-3 rounded-lg border border-white/10 bg-white/5 p-4 md:flex-row md:items-center md:justify-between">
       <p className="text-muted-foreground text-sm">
         {missing > 0
-          ? `${missing} site${missing > 1 ? "s ont" : " a"} un site officiel mais aucun réseau social renseigné.`
+          ? `${missing} fiche${missing > 1 ? "s ont" : " a"} un site officiel mais aucun réseau social renseigné.`
           : "Tous les sites officiels ont été analysés."}{" "}
         <span role="status">{status}</span>
       </p>

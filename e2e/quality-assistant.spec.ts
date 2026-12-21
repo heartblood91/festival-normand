@@ -70,7 +70,7 @@ test.describe("Content quality: fixes that wait for the editor", () => {
       await expect(panel).toContainText("Église Saint-Étienne")
       await expect(panel).toContainText("Titre venu de Tourinsoft")
 
-      await panel.getByRole("button", { name: "Accepter la version Tourinsoft (Lieu)" }).click()
+      await panel.getByRole("button", { name: "Prendre la version Tourinsoft (Lieu)" }).click()
       await expect(
         page.getByRole("region", { name: "Modifications Tourinsoft à valider (1)" })
       ).toBeVisible()
@@ -82,7 +82,7 @@ test.describe("Content quality: fixes that wait for the editor", () => {
 
       await page
         .getByRole("region", { name: "Modifications Tourinsoft à valider (1)" })
-        .getByRole("button", { name: "Garder la version de l'éditeur (Titre)" })
+        .getByRole("button", { name: "Garder la version en ligne (Titre)" })
         .click()
       await expect(page.getByRole("region", { name: /^Modifications Tourinsoft/ })).toHaveCount(0)
       expect(await titleOf(event.id)).toBe(event.title)
@@ -214,19 +214,18 @@ test.describe("Content quality: fixes that wait for the editor", () => {
       await expect(panel.getByRole("listitem").filter({ hasText: "Heure de début" })).toHaveCount(0)
     })
 
-    test("the Propositions IA tab rejects a proposal without touching the event", async ({
-      page,
-    }) => {
+    test("the proposals tab rejects a proposal without touching the event", async ({ page }) => {
       await page.goto("/fr/admin/qualite?vue=propositions&champ=email")
-      await expect(page.getByRole("link", { name: /^Propositions IA/ })).toHaveAttribute(
-        "aria-current",
-        "page"
-      )
+      await expect(
+        page.getByRole("link", { name: /^Propositions de l'assistant/ })
+      ).toHaveAttribute("aria-current", "page")
       // Model names are provider details, kept for admins.
-      await expect(page.getByRole("region", { name: "Recherche par lot" })).toBeVisible()
-      await expect(page.getByRole("region", { name: "Recherche par lot" })).not.toContainText(
-        "Modèle :"
-      )
+      await expect(
+        page.getByRole("region", { name: "Chercher dans plusieurs fiches" })
+      ).toBeVisible()
+      await expect(
+        page.getByRole("region", { name: "Chercher dans plusieurs fiches" })
+      ).not.toContainText("Modèle :")
       const item = page
         .getByRole("list", { name: "Propositions" })
         .getByRole("listitem")

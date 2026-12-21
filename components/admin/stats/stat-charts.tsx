@@ -1,3 +1,4 @@
+import { ADMIN_LINK_QUIET } from "@/lib/ui/classes"
 import { cn } from "@/lib/utils"
 
 type StatTileProps = {
@@ -9,7 +10,7 @@ type StatTileProps = {
 export const StatTile = ({ label, value, detail }: StatTileProps) => (
   <div className="rounded-xl border border-white/10 bg-white/5 p-4">
     <dt className="text-muted-foreground text-sm">{label}</dt>
-    <dd className="mt-1 font-serif text-3xl font-bold text-white tabular-nums">{value}</dd>
+    <dd className="font-display mt-1 text-3xl font-medium text-white tabular-nums">{value}</dd>
     {detail ? <dd className="text-muted-foreground mt-1 text-xs">{detail}</dd> : null}
   </div>
 )
@@ -81,7 +82,7 @@ export const DailyColumns = ({ caption, days, tableSummary }: DailyColumnsProps)
         <span>{days.at(-1)?.label}</span>
       </div>
       <details className="text-sm">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center text-amber-400 focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none">
+        <summary className={`${ADMIN_LINK_QUIET} cursor-pointer`}>
           Voir les données sous forme de tableau
         </summary>
         <table className="mt-2 w-full text-left">

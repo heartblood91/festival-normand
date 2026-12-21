@@ -46,10 +46,8 @@ export const DismissDialog = ({ open, onOpenChange, count, onConfirm }: DismissD
             <DialogTitle>Ce n&apos;est pas un problème</DialogTitle>
             <DialogDescription>
               {count > 1
-                ? `Les ${count} signalements ne seront plus affichés`
-                : "Le signalement ne sera plus affiché"}{" "}
-              tant que la valeur concernée ne change pas. Il reste consultable dans les signalements
-              ignorés.
+                ? `Les ${count} signalements ne seront plus affichés tant que la valeur concernée ne change pas. Ils restent consultables dans les signalements ignorés.`
+                : "Le signalement ne sera plus affiché tant que la valeur concernée ne change pas. Il reste consultable dans les signalements ignorés."}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">

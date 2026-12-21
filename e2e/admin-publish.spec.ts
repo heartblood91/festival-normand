@@ -70,7 +70,7 @@ test.describe("Admin publish workflow", () => {
       .click()
     await expect(page).toHaveURL(/\/admin\/events\/[^/]+\/edit/, { timeout: 15_000 })
     const editUrl = page.url()
-    const slug = await page.getByLabel("Slug").inputValue()
+    const slug = await page.getByLabel("Adresse de la page").inputValue()
     expect(await sitemapEntries(page, slug)).toBe(2)
 
     try {
@@ -82,7 +82,7 @@ test.describe("Admin publish workflow", () => {
       expect(await sitemapEntries(page, slug)).toBe(0)
 
       await page.goto(editUrl)
-      await expect(page.getByText("Brouillon", { exact: true })).toBeVisible()
+      await expect(page.getByText("Dépublié", { exact: true })).toBeVisible()
       await describeCoverIfMissing(page)
       const wizard = await openPublishReview(page)
       await wizard.getByRole("button", { name: "Confirmation" }).click()
@@ -110,7 +110,7 @@ test.describe("Admin publish workflow", () => {
     await page.goto("/fr/admin/events/new")
     // Design audit #19: say why, in words, not only in a mouse tooltip.
     await expect(page.getByText(/^IA indisponible/)).toBeVisible()
-    for (const name of ["Traduire", "SEO", "RGAA"]) {
+    for (const name of ["Traduire", "Référencement", "Accessibilité"]) {
       const button = page.getByRole("button", { name, exact: true })
       await expect(button).toBeDisabled()
       await expect(button).toHaveAccessibleDescription(/l'IA n'est pas disponible/)

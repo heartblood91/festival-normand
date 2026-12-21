@@ -3,6 +3,7 @@
 import { useId, useState } from "react"
 import { Tag } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { ADMIN_FIELD } from "@/lib/ui/classes"
 import { cn } from "@/lib/utils"
 
 export type BulkPricingType = "FREE" | "PAID"
@@ -28,7 +29,7 @@ export const BulkPricing = ({ count, disabled, onApply, className }: BulkPricing
         value={pricingType}
         onChange={(e) => setPricingType(e.target.value as BulkPricingType)}
         disabled={disabled}
-        className="min-h-11 rounded-lg border border-white/10 bg-white/5 px-3 text-sm text-white focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:outline-none disabled:opacity-50"
+        className={cn(ADMIN_FIELD, "w-auto disabled:opacity-50")}
       >
         <option value="FREE" className="bg-background">
           Gratuit

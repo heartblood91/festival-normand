@@ -2,6 +2,7 @@
 
 import { History } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { ADMIN_NOTE } from "@/lib/ui/classes"
 import type { FormDraft } from "@/lib/admin/form-draft"
 
 const savedAtFormat = new Intl.DateTimeFormat("fr-FR", {
@@ -21,10 +22,10 @@ export const DraftBanner = ({
 }) => (
   <section
     aria-labelledby="draft-banner-title"
-    className="flex flex-col gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 md:flex-row md:items-center md:justify-between"
+    className={`${ADMIN_NOTE} flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between`}
   >
     <div className="flex items-start gap-3">
-      <History className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" aria-hidden="true" />
+      <History className="text-ed-mute mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
       <div>
         <h2 id="draft-banner-title" className="text-sm font-semibold text-white">
           Brouillon non enregistré

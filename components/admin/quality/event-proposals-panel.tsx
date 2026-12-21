@@ -18,6 +18,7 @@ import {
   type EventProposal,
 } from "@/lib/actions/quality-agent"
 import { NO_AI_EXPLANATION } from "@/lib/quality/agent/targets"
+import { ADMIN_NOTE } from "@/lib/ui/classes"
 import { cn } from "@/lib/utils"
 
 type EventProposalsPanelProps = {
@@ -90,15 +91,15 @@ export const EventProposalsPanel = ({
       id="propositions"
       aria-labelledby="proposals-heading"
       aria-busy={busy !== null}
-      className="space-y-4 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 md:p-6"
+      className="space-y-4 rounded-xl border border-white/20 bg-white/5 p-4 md:p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="max-w-2xl space-y-1">
           <h2
             id="proposals-heading"
-            className="flex items-center gap-2 font-serif text-lg font-semibold text-white"
+            className="font-display flex items-center gap-2 text-lg font-medium text-white"
           >
-            <Sparkles className="size-4 text-amber-300" aria-hidden="true" />
+            <Sparkles className="text-ed-mute size-4" aria-hidden="true" />
             Assistant de correction{open.length ? ` (${open.length})` : ""}
           </h2>
           <p className="text-sm text-white/80">
@@ -107,7 +108,7 @@ export const EventProposalsPanel = ({
             source ; rien n&apos;est modifié sans votre validation.
           </p>
           {!settings.aiConfigured && (
-            <p role="note" className="text-sm text-amber-200">
+            <p role="note" className="text-foreground text-sm font-medium">
               {NO_AI_EXPLANATION}
             </p>
           )}
@@ -125,7 +126,7 @@ export const EventProposalsPanel = ({
       </div>
 
       {dirty && open.length > 0 && (
-        <p role="status" className="text-sm font-medium text-amber-300">
+        <p role="status" className={cn(ADMIN_NOTE, "px-3 py-2 text-sm")}>
           Enregistrez d&apos;abord vos modifications du formulaire : valider une proposition
           recharge la fiche.
         </p>
@@ -154,7 +155,7 @@ export const EventProposalsPanel = ({
                   onChange={() =>
                     setSelected(allChosen ? new Set() : new Set(open.map((p) => p.id)))
                   }
-                  className="size-5 accent-amber-500"
+                  className="size-5 shrink-0 accent-amber-500"
                 />
                 Tout sélectionner
               </label>
@@ -190,7 +191,7 @@ export const EventProposalsPanel = ({
                 <li
                   key={proposal.id}
                   className={cn(
-                    "flex gap-3 rounded-lg border border-white/10 bg-[#0f172a]/60 p-3",
+                    "bg-background flex gap-3 rounded-lg border border-white/10 p-3",
                     selected.has(proposal.id) && "border-amber-500/50"
                   )}
                 >
@@ -204,13 +205,13 @@ export const EventProposalsPanel = ({
                         type="checkbox"
                         checked={selected.has(proposal.id)}
                         onChange={() => toggle(proposal.id)}
-                        className="mt-0.5 size-5 accent-amber-500"
+                        className="mt-0.5 size-5 shrink-0 accent-amber-500"
                       />
                       <span className="sr-only">Sélectionner : {label}</span>
                     </label>
                   )}
                   <div className="min-w-0 flex-1 space-y-3">
-                    <h3 className="text-sm font-semibold text-amber-200">{label}</h3>
+                    <h3 className="text-foreground text-sm font-semibold">{label}</h3>
                     <ProposalDetails proposal={proposal} />
                     <div className="flex flex-wrap gap-2">
                       <Button

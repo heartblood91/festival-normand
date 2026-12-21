@@ -61,12 +61,10 @@ const ValueBox = ({
   <div
     className={cn(
       "rounded-lg border p-3",
-      tone === "editor"
-        ? "border-white/10 bg-white/[0.03]"
-        : "border-violet-500/30 bg-violet-500/10"
+      tone === "editor" ? "border-white/10 bg-white/[0.03]" : "border-white/25 bg-white/[0.07]"
     )}
   >
-    <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">{title}</p>
+    <p className="text-muted-foreground text-xs font-medium">{title}</p>
     {photos ? (
       <PhotoList value={photos} />
     ) : (
@@ -97,9 +95,7 @@ export const ChangeDiff = ({
     <div className="space-y-3">
       {parts && (
         <div>
-          <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-            Différences
-          </p>
+          <p className="text-muted-foreground text-xs font-medium">Différences</p>
           <p className="mt-1 max-h-48 overflow-y-auto rounded-lg border border-white/10 bg-black/20 p-3 text-sm break-words whitespace-pre-line text-white/90">
             {parts.map((part, index) =>
               part.kind === "removed" ? (
@@ -133,7 +129,7 @@ export const ChangeDiff = ({
       )}
       <div className="grid gap-3 md:grid-cols-2">
         <ValueBox
-          title="Version de l'éditeur (en ligne)"
+          title="Version en ligne"
           value={editor}
           photos={field === "photos" ? editorValue : null}
           tone="editor"

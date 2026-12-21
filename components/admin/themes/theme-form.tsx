@@ -1,8 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
-import { Link } from "@/lib/i18n/routing"
+import { Link, useRouter } from "@/lib/i18n/routing"
 import { ArrowLeft, ExternalLink, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -16,6 +15,7 @@ import { slugify } from "@/lib/schemas/event"
 import { DEFAULT_PIN_COLOR } from "@/lib/themes/marker"
 import { SKINS } from "@/lib/skins/registry"
 import type { Theme } from "@prisma/client"
+import { ADMIN_FIELD } from "@/lib/ui/classes"
 
 type ThemeFormProps = {
   theme?: Theme
@@ -124,7 +124,7 @@ export const ThemeForm = ({ theme }: ThemeFormProps) => {
           </div>
           <div>
             <Label htmlFor="descriptionFr" className="text-muted-foreground">
-              Présentation (accueil)
+              Présentation sur l&apos;accueil
             </Label>
             <Textarea
               id="descriptionFr"
@@ -140,18 +140,19 @@ export const ThemeForm = ({ theme }: ThemeFormProps) => {
         </CardContent>
       </Card>
 
-      <Card className="border-white/10 bg-white/5" lang="en">
+      <Card className="border-white/10 bg-white/5">
         <CardHeader>
-          <CardTitle className="text-white">English</CardTitle>
+          <CardTitle className="text-white">Anglais</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
             <Label htmlFor="nameEn" className="text-muted-foreground">
-              Name
+              Nom (anglais)
             </Label>
             <Input
               id="nameEn"
               name="nameEn"
+              lang="en"
               defaultValue={theme?.nameEn ?? ""}
               className={FIELD_CLASS}
               aria-invalid={!!errors.nameEn}
@@ -161,11 +162,12 @@ export const ThemeForm = ({ theme }: ThemeFormProps) => {
           </div>
           <div>
             <Label htmlFor="descriptionEn" className="text-muted-foreground">
-              Introduction (home page)
+              Présentation sur l&apos;accueil (anglais)
             </Label>
             <Textarea
               id="descriptionEn"
               name="descriptionEn"
+              lang="en"
               defaultValue={theme?.descriptionEn ?? ""}
               rows={3}
               className={FIELD_CLASS}
@@ -184,7 +186,7 @@ export const ThemeForm = ({ theme }: ThemeFormProps) => {
         <CardContent className="space-y-4">
           <div>
             <Label htmlFor="slug" className="text-muted-foreground">
-              Slug (adresse du filtre) *
+              Adresse de la page *
             </Label>
             <Input
               id="slug"
@@ -263,7 +265,7 @@ export const ThemeForm = ({ theme }: ThemeFormProps) => {
               type="checkbox"
               checked={showOnHome}
               onChange={(e) => setShowOnHome(e.target.checked)}
-              className="size-5 accent-amber-500"
+              className="size-5 shrink-0 accent-amber-500"
             />
             <span>
               <span className="block font-medium text-white">Section sur l&apos;accueil</span>
@@ -311,7 +313,7 @@ export const ThemeForm = ({ theme }: ThemeFormProps) => {
               id="skin"
               name="skin"
               defaultValue={theme?.skin ?? ""}
-              className="mt-1 block h-11 w-full max-w-md rounded-md border border-white/10 bg-white/5 px-3 text-white"
+              className={`${ADMIN_FIELD} mt-1 max-w-md`}
               aria-invalid={!!errors.skin}
               aria-describedby={["skin-hint", describedBy("skin")].filter(Boolean).join(" ")}
             >

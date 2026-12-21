@@ -147,7 +147,7 @@ test.describe("Tourinsoft sync after an editor's first action", () => {
     await expect(panel).toContainText("Abbaye aux Hommes")
     await expect(panel).toContainText("abbaye-hommes.jpg")
 
-    await panel.getByRole("button", { name: "Accepter la version Tourinsoft (Photos)" }).click()
+    await panel.getByRole("button", { name: "Prendre la version Tourinsoft (Photos)" }).click()
     await expect(
       page.getByRole("region", { name: "Modifications Tourinsoft à valider (1)" })
     ).toBeVisible({ timeout: 15_000 })

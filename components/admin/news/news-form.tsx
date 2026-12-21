@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useCallback, useRef } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter } from "@/lib/i18n/routing"
 import { toast } from "sonner"
 import { useLocale } from "next-intl"
 import { Input } from "@/components/ui/input"
@@ -33,6 +33,7 @@ import { translateMissingFields } from "@/lib/admin/translate-missing"
 import type { SpellingTexts } from "@/lib/quality/spelling"
 import { slugify } from "@/lib/schemas/event"
 import type { News } from "@prisma/client"
+import { ADMIN_FIELD } from "@/lib/ui/classes"
 
 type NewsFormProps = {
   article?: News
@@ -250,6 +251,7 @@ export const NewsForm = ({ article }: NewsFormProps) => {
         <FormActionBar
           previewUrl={article ? `/${locale}/admin/preview/news/${article.id}` : undefined}
           isPublished={published}
+          everPublished={wasPublished || Boolean(article?.unpublishedAt)}
           isDirty={dirty}
           onTogglePublish={setPublished}
           ai={{
@@ -285,7 +287,9 @@ export const NewsForm = ({ article }: NewsFormProps) => {
 
         <Card className="border-white/10 bg-white/5">
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-white">Informations générales</CardTitle>
+            <CardTitle role="heading" aria-level={2} className="text-white">
+              Informations générales
+            </CardTitle>
             <LocaleTabs
               value={formLocale}
               onChange={setFormLocale}
@@ -320,7 +324,7 @@ export const NewsForm = ({ article }: NewsFormProps) => {
 
                   <div>
                     <Label htmlFor="excerptFr" className="text-muted-foreground">
-                      Extrait
+                      Résumé
                     </Label>
                     <textarea
                       id="excerptFr"
@@ -328,8 +332,8 @@ export const NewsForm = ({ article }: NewsFormProps) => {
                       value={excerptFr}
                       onChange={(e) => setExcerptFr(e.target.value)}
                       rows={4}
-                      className="placeholder:text-muted-foreground mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:outline-none"
-                      placeholder="Résumé court de l'article..."
+                      className={`${ADMIN_FIELD} mt-1`}
+                      placeholder="Deux ou trois phrases, affichées dans la liste des actualités."
                     />
                   </div>
                 </>
@@ -337,7 +341,7 @@ export const NewsForm = ({ article }: NewsFormProps) => {
                 <>
                   <div>
                     <Label htmlFor="titleEn" className="text-muted-foreground">
-                      Title
+                      Titre (anglais)
                     </Label>
                     <Input
                       id="titleEn"
@@ -356,7 +360,7 @@ export const NewsForm = ({ article }: NewsFormProps) => {
 
                   <div>
                     <Label htmlFor="excerptEn" className="text-muted-foreground">
-                      Excerpt
+                      Résumé (anglais)
                     </Label>
                     <textarea
                       id="excerptEn"
@@ -364,8 +368,8 @@ export const NewsForm = ({ article }: NewsFormProps) => {
                       value={excerptEn}
                       onChange={(e) => setExcerptEn(e.target.value)}
                       rows={4}
-                      className="placeholder:text-muted-foreground mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:outline-none"
-                      placeholder="Short article summary..."
+                      className={`${ADMIN_FIELD} mt-1`}
+                      placeholder="Two or three sentences, shown in the news list."
                     />
                   </div>
                 </>
@@ -374,7 +378,7 @@ export const NewsForm = ({ article }: NewsFormProps) => {
 
             <div>
               <Label htmlFor="slug" className="text-muted-foreground mb-2 block">
-                Slug
+                Adresse de la page
               </Label>
               <Input
                 id="slug"
@@ -384,8 +388,13 @@ export const NewsForm = ({ article }: NewsFormProps) => {
                 required
                 className="bg-background text-muted-foreground cursor-not-allowed border-white/10 opacity-60"
                 aria-invalid={!!errors.slug}
-                aria-describedby={errors.slug ? "slug-error" : undefined}
+                aria-describedby={errors.slug ? "slug-hint slug-error" : "slug-hint"}
               />
+              <p id="slug-hint" className="text-muted-foreground mt-1 text-xs">
+                {article
+                  ? "Fixée à la création, pour que les liens déjà partagés restent valables."
+                  : "Créée automatiquement à partir du titre."}
+              </p>
               {errors.slug && (
                 <p id="slug-error" className="mt-1 text-sm text-red-400">
                   {errors.slug[0]}
@@ -429,19 +438,29 @@ export const NewsForm = ({ article }: NewsFormProps) => {
 
         <Card className="border-white/10 bg-white/5">
           <CardHeader>
-            <CardTitle className="text-white">Contenu</CardTitle>
+            <CardTitle role="heading" aria-level={2} className="text-white">
+              Contenu
+            </CardTitle>
           </CardHeader>
           <CardContent {...localePanelProps("news-panel-content", formLocale)}>
             {formLocale === "fr" ? (
               <>
-                <TiptapEditor content={contentFr} onChange={setContentFr} />
+                <TiptapEditor
+                  content={contentFr}
+                  onChange={setContentFr}
+                  label="Contenu en français"
+                />
                 {errors.contentFr && (
                   <p className="mt-1 text-sm text-red-400">{errors.contentFr[0]}</p>
                 )}
               </>
             ) : (
               <>
-                <TiptapEditor content={contentEn} onChange={setContentEn} />
+                <TiptapEditor
+                  content={contentEn}
+                  onChange={setContentEn}
+                  label="Contenu en anglais"
+                />
                 {errors.contentEn && (
                   <p className="mt-1 text-sm text-red-400">{errors.contentEn[0]}</p>
                 )}

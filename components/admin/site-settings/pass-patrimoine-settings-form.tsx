@@ -70,7 +70,7 @@ export const PassPatrimoineSettingsForm = ({
       <Card className="border-white/10 bg-white/5">
         <CardHeader>
           <CardTitle className="text-foreground flex items-center gap-2">
-            <Ticket className="size-5 text-amber-500" aria-hidden="true" />
+            <Ticket className="text-ed-mute size-5" aria-hidden="true" />
             Pass Patrimoine
           </CardTitle>
         </CardHeader>
@@ -221,7 +221,7 @@ export const PassPatrimoineSettingsForm = ({
                       name="bannerPages"
                       value={option.value}
                       defaultChecked={settings.bannerPages.includes(option.value)}
-                      className="size-5 accent-amber-500"
+                      className="size-5 shrink-0 accent-amber-500"
                     />
                     <span className="text-foreground text-sm">{option.label}</span>
                   </label>

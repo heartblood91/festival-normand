@@ -11,6 +11,7 @@ import { SparkleIcon } from "@/components/ui/sparkle-icon"
 import { ToolbarButton } from "@/components/admin/tiptap-editor"
 import { generateFalcDescription, type FalcInput } from "@/lib/actions/falc"
 import { descriptionToPlainText } from "@/lib/events/description"
+import { ADMIN_NOTE } from "@/lib/ui/classes"
 
 const LABEL_ID = "descriptionFalc-label"
 const HELP_ID = "descriptionFalc-help"
@@ -193,7 +194,7 @@ export const FalcField = ({
         <div
           id={WARNING_ID}
           role="status"
-          className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200"
+          className={`${ADMIN_NOTE} mb-3 flex flex-wrap items-center gap-3 px-3 py-2 text-sm`}
         >
           <span>La description en français a changé depuis cette version facile à lire.</span>
           <Button type="button" variant="ghost" size="sm" onClick={onAligned} className="min-h-11">
@@ -203,7 +204,7 @@ export const FalcField = ({
       )}
       <FalcEditor content={value} onChange={onChange} describedBy={describedBy} />
       {numbersToCheck.length > 0 && (
-        <p role="status" className="mt-2 text-sm text-amber-200">
+        <p role="status" className="text-foreground mt-2 text-sm">
           Nombres absents de la fiche, à vérifier : {numbersToCheck.join(", ")}.
         </p>
       )}

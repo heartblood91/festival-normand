@@ -1,25 +1,33 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
-const { mockPrisma, mockRequireRole, mockUpdateTag, mockAfter, mockFillAlts, mockSpelling } =
-  vi.hoisted(() => ({
-    mockUpdateTag: vi.fn(),
-    mockAfter: vi.fn(),
-    mockFillAlts: vi.fn(),
-    mockSpelling: vi.fn(),
-    mockPrisma: {
-      news: {
-        findMany: vi.fn(),
-        findUnique: vi.fn(),
-        findFirst: vi.fn(),
-        create: vi.fn(),
-        update: vi.fn(),
-        delete: vi.fn(),
-        count: vi.fn(),
-      },
-      $queryRawUnsafe: vi.fn().mockResolvedValue([]),
+const {
+  mockPrisma,
+  mockRequireRole,
+  mockUpdateTag,
+  mockRevalidatePath,
+  mockAfter,
+  mockFillAlts,
+  mockSpelling,
+} = vi.hoisted(() => ({
+  mockUpdateTag: vi.fn(),
+  mockRevalidatePath: vi.fn(),
+  mockAfter: vi.fn(),
+  mockFillAlts: vi.fn(),
+  mockSpelling: vi.fn(),
+  mockPrisma: {
+    news: {
+      findMany: vi.fn(),
+      findUnique: vi.fn(),
+      findFirst: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+      count: vi.fn(),
     },
-    mockRequireRole: vi.fn(),
-  }))
+    $queryRawUnsafe: vi.fn().mockResolvedValue([]),
+  },
+  mockRequireRole: vi.fn(),
+}))
 
 mockRequireRole.mockResolvedValue({
   id: "admin-1",
@@ -33,7 +41,7 @@ vi.mock("@/lib/rbac", () => ({
   requireRole: mockRequireRole,
   getAuthenticatedUser: mockRequireRole,
 }))
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: mockUpdateTag }))
+vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath, updateTag: mockUpdateTag }))
 vi.mock("next/server", () => ({ after: mockAfter }))
 vi.mock("@/lib/images/auto-alt", () => ({ fillNewsAlts: mockFillAlts }))
 vi.mock("@/lib/quality/spelling-review", () => ({ reviewNewsSpelling: mockSpelling }))
@@ -122,6 +130,7 @@ describe("createNews", () => {
 describe("updateNews", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockPrisma.news.findUnique.mockResolvedValue({ slug: validNewsData.slug, published: true })
   })
 
   it("updates news article successfully", async () => {
@@ -166,6 +175,42 @@ describe("updateNews", () => {
 
     expect(result.success).toBe(false)
     expect(result.errors?.slug).toBeDefined()
+  })
+
+  it("dates the article when the form takes it offline, and forgets that date once online", async () => {
+    mockPrisma.news.findFirst.mockResolvedValue(null)
+    mockPrisma.news.update.mockResolvedValue({ id: "test-id", slug: validNewsData.slug })
+
+    await updateNews("test-id", createFormData({ ...validNewsData, published: "false" }))
+    expect(mockPrisma.news.update.mock.calls[0][0].data.unpublishedAt).toBeInstanceOf(Date)
+
+    mockPrisma.news.findUnique.mockResolvedValue({ slug: validNewsData.slug, published: false })
+    await updateNews("test-id", createFormData({ ...validNewsData, published: "false" }))
+    expect(mockPrisma.news.update.mock.calls[1][0].data).not.toHaveProperty("unpublishedAt")
+
+    await updateNews("test-id", createFormData(validNewsData))
+    expect(mockPrisma.news.update.mock.calls[2][0].data.unpublishedAt).toBeNull()
+  })
+
+  it("refreshes the former address when the article moves", async () => {
+    mockPrisma.news.findUnique.mockResolvedValue({ slug: "ancienne-adresse", published: true })
+    mockPrisma.news.findFirst.mockResolvedValue(null)
+    mockPrisma.news.update.mockResolvedValue({ id: "test-id", slug: validNewsData.slug })
+
+    await updateNews("test-id", createFormData(validNewsData))
+
+    const paths = mockRevalidatePath.mock.calls.map(([path]) => path).join(" ")
+    expect(paths).toContain("/actualite/ancienne-adresse")
+    expect(paths).toContain(`/actualite/${validNewsData.slug}`)
+  })
+
+  it("says so when the article no longer exists", async () => {
+    mockPrisma.news.findUnique.mockResolvedValue(null)
+
+    const result = await updateNews("test-id", createFormData(validNewsData))
+
+    expect(result).toEqual({ success: false, message: "Cet article n'existe plus." })
+    expect(mockPrisma.news.update).not.toHaveBeenCalled()
   })
 })
 
@@ -221,6 +266,17 @@ describe("getAdminNews", () => {
         where: {},
         orderBy: { publishedAt: "desc" },
       })
+    )
+  })
+
+  it("lists as drafts the articles never put online, whatever their date", async () => {
+    mockPrisma.news.count.mockResolvedValue(0)
+    mockPrisma.news.findMany.mockResolvedValue([])
+
+    await getAdminNews({ status: "draft" })
+
+    expect(mockPrisma.news.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { published: false, unpublishedAt: null } })
     )
   })
 

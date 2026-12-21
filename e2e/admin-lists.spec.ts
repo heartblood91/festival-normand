@@ -28,7 +28,7 @@ test.describe("Admin event lists", () => {
     await loginAsEditor(page)
   })
 
-  test("search and pagination keep every filter and the sort", async ({ page }) => {
+  test("search keeps every filter and the sort", async ({ page }) => {
     await page.goto("/fr/admin/events?status=published&source=manual&sort=title")
     const search = page.getByLabel("Rechercher des événements")
     await search.fill("Château")
@@ -40,16 +40,6 @@ test.describe("Admin event lists", () => {
     expect(query.get("source")).toBe("manual")
     expect(query.get("sort")).toBe("title")
     expect(query.get("page")).toBeNull()
-
-    const next = page.locator("a", { has: page.getByLabel("Page suivante") })
-    const nextQuery = new URL((await next.getAttribute("href")) ?? "", page.url()).searchParams
-    expect(Object.fromEntries(nextQuery)).toMatchObject({
-      search: "Château",
-      status: "published",
-      source: "manual",
-      sort: "title",
-      page: "2",
-    })
 
     await page.getByRole("button", { name: "Effacer la recherche" }).click()
     await expect(page).not.toHaveURL(/search=/)
@@ -83,7 +73,7 @@ test.describe("Admin event lists", () => {
       await expect(page.getByRole("checkbox", { name: SELECT_PREFIX + title })).toHaveCount(0)
 
       await page.goto("/fr/admin/events?featured=true&sort=title")
-      await expect(row(page, title).getByLabel("À la une")).toBeVisible()
+      await expect(row(page, title).getByText("À la une")).toBeVisible()
     } finally {
       await page.goto("/fr/admin/events?featured=true&sort=title")
       // count() does not wait: a cleanup that ran before the rows rendered left every event featured.

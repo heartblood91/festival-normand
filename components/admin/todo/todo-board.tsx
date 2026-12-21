@@ -31,6 +31,7 @@ import {
   dismissFundraisingSuggestion,
 } from "@/lib/actions/fundraising"
 import type { TodoEvent, TodoView } from "@/lib/admin/todo-view"
+import { ADMIN_LINK, ADMIN_LINK_QUIET } from "@/lib/ui/classes"
 import { cn } from "@/lib/utils"
 
 /** How long the "Annuler" toast leaves before the decision is sent. */
@@ -51,8 +52,8 @@ type TodoBoardProps = {
 const SECTION_TITLES: Record<SectionKey, string> = {
   errors: "Erreurs visibles sur le site",
   reviews: "Avis visiteurs à modérer",
-  changes: "Changements Tourinsoft à arbitrer",
-  proposals: "Suggestions de l'assistant à valider",
+  changes: "Modifications Tourinsoft à arbitrer",
+  proposals: "Propositions de l'assistant à valider",
   fundraising: "Collectes à associer",
   drafts: "Fiches à relire avant publication",
 }
@@ -61,18 +62,17 @@ const SECTION_TITLES: Record<SectionKey, string> = {
 const SECTION_NAMES: Record<SectionKey, string> = {
   errors: "erreurs",
   reviews: "avis",
-  changes: "changements Tourinsoft",
-  proposals: "suggestions",
+  changes: "modifications Tourinsoft",
+  proposals: "propositions",
   fundraising: "collectes",
   drafts: "fiches à relire",
 }
 
 const ITEM = "space-y-2 py-3 first:pt-0 last:pb-0"
 const ACTIONS = "flex flex-col gap-2 pt-1 sm:flex-row sm:flex-wrap"
-const PRIMARY = "min-h-11 bg-amber-500 text-slate-950 hover:bg-amber-400"
-const SECONDARY = "min-h-11 border-white/15 bg-white/5"
-const LINK =
-  "text-amber-300 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none"
+// Row buttons stay neutral: twenty amber buttons in a column would hide what matters.
+const MAIN = { variant: "outline", className: "min-h-11 border-white/15 bg-white/5" } as const
+const OTHER = { variant: "ghost", className: "min-h-11" } as const
 
 /** On phones a section shows its first three items; "Tout voir" leads to the rest. */
 const mobileLimit = (index: number) => (index >= 3 ? "hidden md:block" : undefined)
@@ -83,7 +83,10 @@ const EventLine = ({ event, anchor = "" }: { event: TodoEvent; anchor?: string }
   const locale = useLocale()
   return (
     <p className="text-sm">
-      <Link href={`/${locale}/admin/events/${event.id}/edit${anchor}`} className={cn(LINK, "font-medium")}>
+      <Link
+        href={`/${locale}/admin/events/${event.id}/edit${anchor}`}
+        className={cn(ADMIN_LINK, "font-medium")}
+      >
         {event.title}
       </Link>
       <span className="text-muted-foreground"> · {event.place}</span>
@@ -114,10 +117,10 @@ const Section = ({ id, count, intro, seeAll, failed, wide, children, footer }: S
     <h2
       id={`todo-${id}`}
       tabIndex={-1}
-      className="text-foreground flex items-baseline justify-between gap-3 font-serif text-lg font-bold focus:outline-none"
+      className="text-foreground font-display flex items-baseline justify-between gap-3 text-lg font-medium focus:outline-none"
     >
       <span>{SECTION_TITLES[id]}</span>
-      <span className="font-mono text-base text-amber-500" data-testid="todo-count">
+      <span className="text-muted-foreground font-mono text-base" data-testid="todo-count">
         <span className="sr-only">, </span>
         {count}
       </span>
@@ -133,9 +136,12 @@ const Section = ({ id, count, intro, seeAll, failed, wide, children, footer }: S
     {footer}
     {seeAll ? (
       <p className="mt-4 text-right text-sm">
-        <Link href={seeAll} className={cn(LINK, "inline-flex min-h-11 items-center")}>
-          Tout voir ({count})
-          <span className="sr-only"> : {SECTION_TITLES[id].toLowerCase()}</span> →
+        <Link href={seeAll} className={ADMIN_LINK_QUIET}>
+          <span>
+            Tout voir ({count})
+            <span className="sr-only"> : {SECTION_TITLES[id].toLowerCase()}</span>
+          </span>
+          <span aria-hidden="true">→</span>
         </Link>
       </p>
     ) : null}
@@ -244,11 +250,13 @@ export const TodoBoard = ({ view, qualityQuery, eventsQuery }: TodoBoardProps) =
   const shown = <T extends { id: string }>(section: SectionKey, items: T[] | null) =>
     (items ?? []).filter((item) => !hidden.has(`${section}:${item.id}`))
 
-  const count = (section: SectionKey) =>
-    Math.max(
-      0,
-      view.counts[section] - [...hidden].filter((key) => key.startsWith(`${section}:`)).length
-    )
+  // Decided items leave the count at once; after a refresh the server has already removed them,
+  // so only those still in the list are taken away.
+  const count = (section: SectionKey) => {
+    const items = view[section] ?? []
+    const decided = items.filter((item) => hidden.has(`${section}:${item.id}`)).length
+    return Math.max(0, view.counts[section] - decided)
+  }
 
   const errors = shown("errors", view.errors)
   const reviews = shown("reviews", view.reviews)
@@ -286,14 +294,14 @@ export const TodoBoard = ({ view, qualityQuery, eventsQuery }: TodoBoardProps) =
       {nothingLeft ? (
         <div className="rounded-xl border border-dashed border-white/15 p-8 text-center">
           <CheckCircle2 className="mx-auto size-8 text-emerald-400" aria-hidden="true" />
-          <p className="text-foreground mt-3 font-serif text-lg font-bold">
+          <p className="text-foreground font-display mt-3 text-lg font-medium">
             Rien à traiter pour le moment.
           </p>
           <p className="mt-4 flex flex-col items-center justify-center gap-2 text-sm sm:flex-row sm:gap-6">
-            <Link href={`${base}/events/new`} className={cn(LINK, "inline-flex min-h-11 items-center")}>
+            <Link href={`${base}/events/new`} className={ADMIN_LINK_QUIET}>
               Créer un événement
             </Link>
-            <Link href={`${base}/stats`} className={cn(LINK, "inline-flex min-h-11 items-center")}>
+            <Link href={`${base}/stats`} className={ADMIN_LINK_QUIET}>
               Voir les statistiques
             </Link>
           </p>
@@ -307,27 +315,21 @@ export const TodoBoard = ({ view, qualityQuery, eventsQuery }: TodoBoardProps) =
             wide
             count={count("errors")}
             failed={view.errors === null}
-            intro="Ces fiches ont un défaut que les visiteurs voient, d'abord les fiches publiées."
-            seeAll={`${base}/qualite?gravite=erreur${qualityQuery}`}
+            intro="Ces fiches publiées ont un défaut que les visiteurs voient."
+            seeAll={`${base}/qualite?gravite=erreur&publication=publie${qualityQuery}`}
           >
             {errors.map((issue, index) => (
               <li key={issue.id} className={cn(ITEM, mobileLimit(index))}>
                 <EventLine event={issue.event} />
-                <p className="text-ed-bone text-sm">
-                  {issue.message}
-                  {issue.published ? null : (
-                    <span className="text-muted-foreground"> (fiche non publiée)</span>
-                  )}
-                </p>
+                <p className="text-muted-foreground text-sm">{issue.message}</p>
                 <div className={ACTIONS}>
-                  <Button asChild className={PRIMARY}>
+                  <Button asChild {...MAIN}>
                     <Link href={`${base}/events/${issue.event.id}/edit#qualite`}>
                       Corriger<span className="sr-only"> « {issue.event.title} »</span>
                     </Link>
                   </Button>
                   <Button
-                    variant="outline"
-                    className={SECONDARY}
+                    {...OTHER}
                     onClick={(event) =>
                       decide(
                         "errors",
@@ -388,11 +390,13 @@ export const TodoBoard = ({ view, qualityQuery, eventsQuery }: TodoBoardProps) =
                   </p>
                   <EventLine event={review.event} />
                   {review.excerpt ? (
-                    <p className="text-ed-bone line-clamp-2 text-sm">« {review.excerpt} »</p>
+                    <p className="text-muted-foreground line-clamp-2 text-sm">
+                      « {review.excerpt} »
+                    </p>
                   ) : null}
                   {review.verdict ? (
                     <p className="text-muted-foreground text-sm">
-                      IA :{" "}
+                      Recommandation de l&apos;IA :{" "}
                       {review.verdict === "approve"
                         ? "publier"
                         : review.verdict === "reject"
@@ -405,8 +409,7 @@ export const TodoBoard = ({ view, qualityQuery, eventsQuery }: TodoBoardProps) =
                     {buttons.map((button) => (
                       <Button
                         key={button.label}
-                        variant={button.primary ? "default" : "outline"}
-                        className={button.primary ? PRIMARY : SECONDARY}
+                        {...(button.primary ? MAIN : OTHER)}
                         onClick={(event) => button.run(event.currentTarget)}
                       >
                         {button.label}
@@ -435,16 +438,16 @@ export const TodoBoard = ({ view, qualityQuery, eventsQuery }: TodoBoardProps) =
                 <dl className="text-sm">
                   <div className="flex gap-2">
                     <dt className="text-muted-foreground shrink-0">En ligne :</dt>
-                    <dd className="text-ed-bone min-w-0 break-words">{change.current}</dd>
+                    <dd className="text-muted-foreground min-w-0 break-words">{change.current}</dd>
                   </div>
                   <div className="flex gap-2">
                     <dt className="text-muted-foreground shrink-0">Tourinsoft :</dt>
-                    <dd className="text-ed-bone min-w-0 break-words">{change.upstream}</dd>
+                    <dd className="text-muted-foreground min-w-0 break-words">{change.upstream}</dd>
                   </div>
                 </dl>
                 <div className={ACTIONS}>
                   <Button
-                    className={PRIMARY}
+                    {...MAIN}
                     onClick={(event) =>
                       decide(
                         "changes",
@@ -462,19 +465,18 @@ export const TodoBoard = ({ view, qualityQuery, eventsQuery }: TodoBoardProps) =
                     </span>
                   </Button>
                   <Button
-                    variant="outline"
-                    className={SECONDARY}
+                    {...OTHER}
                     onClick={(event) =>
                       decide(
                         "changes",
                         change.id,
-                        "Votre version est gardée.",
+                        "Version en ligne gardée.",
                         () => resolveTourinsoftChangesAction([change.id], "keep"),
                         event.currentTarget
                       )
                     }
                   >
-                    Garder la mienne
+                    Garder la version en ligne
                     <span className="sr-only">
                       {" "}
                       : {change.field}, {change.event.title}
@@ -498,7 +500,10 @@ export const TodoBoard = ({ view, qualityQuery, eventsQuery }: TodoBoardProps) =
                 <AlertDialog>
                   <AlertDialogTrigger
                     render={
-                      <Button variant="outline" className={cn(SECONDARY, "mt-4 w-full sm:w-auto")} />
+                      <Button
+                        variant="outline"
+                        className={cn(MAIN.className, "mt-4 w-full sm:w-auto")}
+                      />
                     }
                     disabled={bulkPending}
                   >
@@ -506,15 +511,15 @@ export const TodoBoard = ({ view, qualityQuery, eventsQuery }: TodoBoardProps) =
                       <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                     ) : null}
                     Valider les {confident.length}{" "}
-                    {plural(confident.length, "suggestion", "suggestions")} à confiance élevée
+                    {plural(confident.length, "proposition", "propositions")} à confiance élevée
                   </AlertDialogTrigger>
                   <AlertDialogContent>
                     <AlertDialogHeader>
-                      <AlertDialogTitle>Valider les suggestions sûres</AlertDialogTitle>
+                      <AlertDialogTitle>Valider les propositions sûres</AlertDialogTitle>
                       <AlertDialogDescription>
                         {confident.length}{" "}
                         {plural(confident.length, "valeur sera écrite", "valeurs seront écrites")}{" "}
-                        sur les fiches, comme si vous les validiez une à une. Les suggestions à
+                        sur les fiches, comme si vous les validiez une à une. Les propositions à
                         confiance moyenne ou faible restent à relire.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
@@ -542,7 +547,7 @@ export const TodoBoard = ({ view, qualityQuery, eventsQuery }: TodoBoardProps) =
                       href={proposal.source}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={cn(LINK, "inline-flex items-center gap-1")}
+                      className={cn(ADMIN_LINK, "inline-flex items-center gap-1")}
                     >
                       Source
                       <ExternalLink className="size-3" aria-hidden="true" />
@@ -558,12 +563,12 @@ export const TodoBoard = ({ view, qualityQuery, eventsQuery }: TodoBoardProps) =
                 </p>
                 <div className={ACTIONS}>
                   <Button
-                    className={PRIMARY}
+                    {...MAIN}
                     onClick={(event) =>
                       decide(
                         "proposals",
                         proposal.id,
-                        "Suggestion validée.",
+                        "Proposition validée.",
                         () => acceptProposalsAction([proposal.id]),
                         event.currentTarget
                       )
@@ -576,13 +581,12 @@ export const TodoBoard = ({ view, qualityQuery, eventsQuery }: TodoBoardProps) =
                     </span>
                   </Button>
                   <Button
-                    variant="outline"
-                    className={SECONDARY}
+                    {...OTHER}
                     onClick={(event) =>
                       decide(
                         "proposals",
                         proposal.id,
-                        "Suggestion rejetée.",
+                        "Proposition rejetée.",
                         () => rejectProposalsAction([proposal.id]),
                         event.currentTarget
                       )
@@ -616,7 +620,7 @@ export const TodoBoard = ({ view, qualityQuery, eventsQuery }: TodoBoardProps) =
                       href={suggestion.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={LINK}
+                      className={ADMIN_LINK}
                     >
                       {suggestion.title}
                       <span className="sr-only"> (nouvel onglet)</span>
@@ -640,7 +644,7 @@ export const TodoBoard = ({ view, qualityQuery, eventsQuery }: TodoBoardProps) =
                 </p>
                 <div className={ACTIONS}>
                   <Button
-                    className={PRIMARY}
+                    {...MAIN}
                     onClick={(event) =>
                       decide(
                         "fundraising",
@@ -658,8 +662,7 @@ export const TodoBoard = ({ view, qualityQuery, eventsQuery }: TodoBoardProps) =
                     </span>
                   </Button>
                   <Button
-                    variant="outline"
-                    className={SECONDARY}
+                    {...OTHER}
                     onClick={(event) =>
                       decide(
                         "fundraising",
@@ -714,7 +717,7 @@ export const TodoBoard = ({ view, qualityQuery, eventsQuery }: TodoBoardProps) =
                 <Button
                   asChild
                   variant="outline"
-                  className={cn(SECONDARY, "mt-2 w-full sm:mt-0 sm:w-auto")}
+                  className={cn(MAIN.className, "mt-2 w-full sm:mt-0 sm:w-auto")}
                 >
                   <Link href={`${base}/events/${draft.id}/edit`}>
                     Relire<span className="sr-only"> « {draft.event.title} »</span>
@@ -727,8 +730,11 @@ export const TodoBoard = ({ view, qualityQuery, eventsQuery }: TodoBoardProps) =
       </div>
 
       {view.warnings && view.warnings.length > 0 ? (
-        <details className="rounded-xl border border-white/10 bg-white/5" data-testid="todo-warnings">
-          <summary className="text-foreground flex min-h-11 cursor-pointer items-center px-4 py-3 font-serif font-bold md:px-6">
+        <details
+          className="rounded-xl border border-white/10 bg-white/5"
+          data-testid="todo-warnings"
+        >
+          <summary className="text-foreground font-display flex min-h-11 cursor-pointer items-center px-4 py-3 font-medium md:px-6">
             À compléter avant le festival (
             {view.warnings.reduce((sum, warning) => sum + warning.count, 0)}{" "}
             {plural(
@@ -743,7 +749,7 @@ export const TodoBoard = ({ view, qualityQuery, eventsQuery }: TodoBoardProps) =
               <li key={warning.code}>
                 <Link
                   href={`${base}/qualite?gravite=a-verifier&regle=${warning.code}${qualityQuery}`}
-                  className="hover:text-foreground text-ed-bone flex min-h-11 items-center justify-between gap-3 px-4 py-2 text-sm focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none focus-visible:ring-inset md:px-6"
+                  className="hover:text-foreground text-muted-foreground flex min-h-11 items-center justify-between gap-3 px-4 py-2 text-sm focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none focus-visible:ring-inset md:px-6"
                 >
                   {warning.label}
                   <span className="text-muted-foreground shrink-0">
@@ -757,9 +763,12 @@ export const TodoBoard = ({ view, qualityQuery, eventsQuery }: TodoBoardProps) =
       ) : null}
 
       {upToDate.length > 0 && !nothingLeft ? (
-        <p className="text-muted-foreground flex items-start gap-2 text-sm" data-testid="todo-up-to-date">
-          <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-400" aria-hidden="true" />
-          À jour : {upToDate.map((section) => SECTION_NAMES[section]).join(", ")}.
+        <p
+          className="text-muted-foreground flex items-start gap-2 text-sm"
+          data-testid="todo-up-to-date"
+        >
+          <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-400" aria-hidden="true" />À
+          jour : {upToDate.map((section) => SECTION_NAMES[section]).join(", ")}.
         </p>
       ) : null}
     </div>

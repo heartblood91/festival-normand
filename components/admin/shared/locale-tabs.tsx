@@ -78,8 +78,10 @@ export const LocaleTabs = ({
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(locale)}
             onKeyDown={onKeyDown}
-            className={`relative inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none ${
-              selected ? "bg-amber-500 text-slate-950" : "text-muted-foreground hover:text-white"
+            className={`relative inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none ${
+              selected
+                ? "text-foreground bg-white/15"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             {label}
