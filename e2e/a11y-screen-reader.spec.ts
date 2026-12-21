@@ -120,6 +120,10 @@ test.describe("screen reader: home content", () => {
 test.describe("screen reader: contact details", () => {
   test("press email and phone are links", async ({ page }) => {
     await page.goto("/fr/contact")
+    await expect(page.getByRole("link", { name: "presse@pierresenlumieres.fr" })).toHaveAttribute(
+      "href",
+      "mailto:presse@pierresenlumieres.fr"
+    )
     await expect(
       page.getByRole("link", { name: "sasha.dechanteloup@fondation-patrimoine.org" })
     ).toHaveAttribute("href", "mailto:sasha.dechanteloup@fondation-patrimoine.org")
