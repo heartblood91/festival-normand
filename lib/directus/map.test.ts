@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { directusEdition, mapDirectusEvent, toMatchSource } from "./map"
+import { calendarDay, directusEdition, mapDirectusEvent, toMatchSource } from "./map"
 import type { DirectusEvent } from "./types"
 
 const record: DirectusEvent = {
@@ -45,7 +45,7 @@ describe("mapDirectusEvent", () => {
       phone: "0600000000",
       latitude: 49.26592,
       longitude: -0.0570388,
-      dateStart: new Date("2026-05-30T00:00:00"),
+      dateStart: new Date("2026-05-30T00:00:00Z"),
     })
     expect(mapped.photos).toEqual([
       {
@@ -93,7 +93,14 @@ describe("toMatchSource", () => {
       cities: ["GRANGUES", "GRANGUES"],
       latitude: 49.26592,
       longitude: -0.0570388,
-      dateStart: new Date("2026-05-30T00:00:00"),
+      dateStart: new Date("2026-05-30T00:00:00Z"),
     })
+  })
+})
+
+describe("calendarDay", () => {
+  it("keeps the calendar day whatever the server's time zone", () => {
+    expect(calendarDay("2026-05-30T00:00:00").toISOString()).toBe("2026-05-30T00:00:00.000Z")
+    expect(calendarDay("2026-12-01T00:00:00").toISOString()).toBe("2026-12-01T00:00:00.000Z")
   })
 })

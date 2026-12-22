@@ -34,7 +34,7 @@ const existing = (overrides: Record<string, unknown>) => ({
   city: "Ailleurs",
   latitude: null,
   longitude: null,
-  dateStart: new Date("2026-05-28T22:00:00Z"),
+  dateStart: new Date("2026-05-29T00:00:00Z"),
   ...overrides,
 })
 
@@ -103,7 +103,7 @@ describe("importDirectusEvents", () => {
           id: "b",
           title: "Lumières à Agy",
           city: "Agy",
-          dateStart: "2026-05-28T22:00:00.000Z",
+          dateStart: "2026-05-29T00:00:00.000Z",
           published: false,
         },
       }),
@@ -131,7 +131,7 @@ describe("importDirectusEvents", () => {
         title: "Lumières à Agy",
         city: "Agy",
         department: "EURE",
-        dateStart: new Date("2026-05-29T00:00:00").toISOString(),
+        dateStart: "2026-05-29T00:00:00.000Z",
       },
     ])
   })
