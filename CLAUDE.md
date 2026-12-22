@@ -104,6 +104,11 @@ site-settings,quality,quality-agent,tourinsoft-changes,falc}.ts`) call `requireR
   everything stays PENDING without AI. The review text is data, never instructions.
   Each decision records who took it (`decidedBy` AI with model and reason, or EDITOR
   with name) and when; an editor can override any decision in `/admin/reviews`.
+- Demo pages (`/demo`, `/demo/avis`, `/demo/pendant`, `/demo/apres`) and the simulated review
+  sorting (`lib/reviews/demo-moderation.ts`: demo event, or no AI configured) exist only where
+  `isDemoSite()` is true (`lib/demo/site.ts`: every deployment without `SITE_INDEXING=on`).
+  `/demo/avis` is public there and shows recent reviews of the demo event, pending ones included:
+  never open it on production.
 - `lib/actions/review-preview.ts` calls `requireRole("EDITOR")`: it only tells the static
   event page whether to honour `?apercu-avis=a-venir|ouvert|ferme`. The preview is
   display-only; the query param never changes what the server accepts.
