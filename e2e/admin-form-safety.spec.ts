@@ -52,6 +52,38 @@ test.describe("Admin forms keep unsaved work", () => {
     await expect(page.getByLabel("Titre *")).toHaveValue("Veillée e2e brouillon")
   })
 
+  test("a chosen address fills the position, and the place keeps its typed name", async ({
+    page,
+  }) => {
+    await page.route("https://api-adresse.data.gouv.fr/**", (route) =>
+      route.fulfill({
+        json: {
+          features: [
+            {
+              geometry: { type: "Point", coordinates: [-0.201729, 48.893274] },
+              properties: { name: "Place Guillaume", postcode: "14700", city: "Falaise" },
+            },
+          ],
+        },
+      })
+    )
+    await page.goto("/fr/admin/events/new")
+    const field = page.getByRole("combobox", { name: "Lieu *" })
+    const sent = (name: string) => page.locator(`input[type="hidden"][name="${name}"]`)
+
+    await field.fill("Place Guil")
+    await page.getByRole("option", { name: /Place Guillaume/ }).click()
+    await expect(sent("latitude")).toHaveValue("48.893274")
+    await expect(sent("longitude")).toHaveValue("-0.201729")
+    await expect(sent("department")).toHaveValue("CALVADOS")
+    await expect(sent("location")).toHaveValue("Place Guillaume")
+
+    await field.fill("Château Guillaume-le-Conquérant")
+    await expect(sent("location")).toHaveValue("Château Guillaume-le-Conquérant")
+    await expect(sent("city")).toHaveValue("Falaise")
+    await expect(sent("latitude")).toHaveValue("48.893274")
+  })
+
   test("an ignored draft is forgotten", async ({ page }) => {
     await page.goto("/fr/admin/events/new")
     await page.evaluate(

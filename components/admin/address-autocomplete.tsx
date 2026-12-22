@@ -3,15 +3,7 @@
 import { useState, useRef, useEffect } from "react"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-
-type ApiAddressProperty = {
-  name: string
-  postcode: string
-  citycode: string
-  city: string
-  lat: number
-  lon: number
-}
+import { parseAddressSuggestions, type AddressSuggestion } from "@/lib/geo/address-suggestions"
 
 type AddressResult = {
   location: string
@@ -24,6 +16,8 @@ type AddressResult = {
 
 type AddressAutocompleteProps = {
   onSelect: (result: AddressResult) => void
+  /** The place name as typed: many sites have a name the address service does not know. */
+  onNameChange: (name: string) => void
   defaultValue?: string
 }
 
@@ -47,9 +41,13 @@ const debounce = <T extends (...args: any[]) => any>(
   }
 }
 
-export const AddressAutocomplete = ({ onSelect, defaultValue = "" }: AddressAutocompleteProps) => {
+export const AddressAutocomplete = ({
+  onSelect,
+  onNameChange,
+  defaultValue = "",
+}: AddressAutocompleteProps) => {
   const [query, setQuery] = useState(defaultValue)
-  const [suggestions, setSuggestions] = useState<ApiAddressProperty[]>([])
+  const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([])
   const [isOpen, setIsOpen] = useState(false)
   const [selectedIndex, setSelectedIndex] = useState(-1)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -74,10 +72,9 @@ export const AddressAutocomplete = ({ onSelect, defaultValue = "" }: AddressAuto
         `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(q)}&limit=5`,
         { signal: abortControllerRef.current.signal }
       )
-      const data = await response.json()
-      const features = data.features || []
-      setSuggestions(features.map((f: { properties: ApiAddressProperty }) => f.properties))
-      setIsOpen(features.length > 0)
+      const results = parseAddressSuggestions(await response.json())
+      setSuggestions(results)
+      setIsOpen(results.length > 0)
       setSelectedIndex(-1)
     } catch {
       setSuggestions([])
@@ -89,11 +86,12 @@ export const AddressAutocomplete = ({ onSelect, defaultValue = "" }: AddressAuto
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setQuery(e.target.value)
+    onNameChange(e.target.value)
     debouncedFetch(e.target.value)
   }
 
-  const handleSelectSuggestion = (suggestion: ApiAddressProperty) => {
-    const { name, postcode, city, lat, lon } = suggestion
+  const handleSelectSuggestion = (suggestion: AddressSuggestion) => {
+    const { name, postcode, city, latitude, longitude } = suggestion
     const deptCode = postcode.substring(0, 2)
     const department = DEPARTMENT_CODE_MAP[deptCode] || ""
 
@@ -102,11 +100,11 @@ export const AddressAutocomplete = ({ onSelect, defaultValue = "" }: AddressAuto
       city,
       postalCode: postcode,
       department,
-      latitude: lat,
-      longitude: lon,
+      latitude,
+      longitude,
     })
 
-    setQuery(`${name}, ${postcode} ${city}`)
+    setQuery(name)
     setIsOpen(false)
     setSuggestions([])
     setSelectedIndex(-1)

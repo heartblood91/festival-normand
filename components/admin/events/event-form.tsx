@@ -725,6 +725,7 @@ export const EventForm = ({
               <CardContent className="space-y-4">
                 <AddressAutocomplete
                   key={restoreCount}
+                  onNameChange={setLocation}
                   onSelect={(result) => {
                     setLocation(result.location)
                     setCity(result.city)
@@ -733,7 +734,7 @@ export const EventForm = ({
                     setLatitude(result.latitude)
                     setLongitude(result.longitude)
                   }}
-                  defaultValue={location ? `${location}, ${postalCode} ${city}` : ""}
+                  defaultValue={location}
                 />
                 {errors.location && (
                   <p className="mt-1 text-sm text-red-400">{errors.location[0]}</p>
