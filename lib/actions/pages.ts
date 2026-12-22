@@ -54,8 +54,8 @@ export const createPage = async (formData: FormData): Promise<PageActionResult> 
     if (existing) {
       return {
         success: false,
-        message: "Ce slug est déjà utilisé par une autre page.",
-        errors: { slug: ["Ce slug est déjà utilisé"] },
+        message: "Cette adresse est déjà utilisée par une autre page.",
+        errors: { slug: ["Cette adresse est déjà utilisée"] },
       }
     }
 
@@ -108,8 +108,8 @@ export const updatePage = async (id: string, formData: FormData): Promise<PageAc
     if (existing) {
       return {
         success: false,
-        message: "Ce slug est déjà utilisé par une autre page.",
-        errors: { slug: ["Ce slug est déjà utilisé"] },
+        message: "Cette adresse est déjà utilisée par une autre page.",
+        errors: { slug: ["Cette adresse est déjà utilisée"] },
       }
     }
 

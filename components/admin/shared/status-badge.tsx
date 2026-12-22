@@ -3,16 +3,18 @@ import { cn } from "@/lib/utils"
 
 type StatusBadgeProps = {
   published: boolean
-  unpublishedAt: Date | null
+  unpublishedAt?: Date | null
+  /** Already online once, when the unpublication date is not at hand (edit forms). */
+  everPublished?: boolean
   className?: string
 }
 
 /** Publication status in words, readable at every width (icon alone said nothing on mobile). */
-const StatusBadge = ({ published, unpublishedAt, className }: StatusBadgeProps) => {
+const StatusBadge = ({ published, unpublishedAt, everPublished, className }: StatusBadgeProps) => {
   const [label, Icon, tone] = published
-    ? (["Publié", Eye, "bg-emerald-500/15 text-emerald-400"] as const)
-    : unpublishedAt
-      ? (["Dépublié", EyeOff, "bg-orange-500/15 text-orange-400"] as const)
+    ? (["Publié", Eye, "bg-emerald-500/15 text-emerald-300"] as const)
+    : unpublishedAt || everPublished
+      ? (["Dépublié", EyeOff, "border border-white/25 text-foreground"] as const)
       : (["Brouillon", FileEdit, "bg-white/10 text-muted-foreground"] as const)
   return (
     <span

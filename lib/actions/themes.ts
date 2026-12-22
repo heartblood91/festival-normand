@@ -95,8 +95,8 @@ const parseTheme = async (formData: FormData, id?: string) => {
     return {
       error: {
         success: false,
-        message: "Ce slug est déjà utilisé par une autre thématique.",
-        errors: { slug: ["Ce slug est déjà utilisé"] },
+        message: "Cette adresse est déjà utilisée par une autre thématique.",
+        errors: { slug: ["Cette adresse est déjà utilisée"] },
       },
     }
   }

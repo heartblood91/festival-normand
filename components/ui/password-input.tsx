@@ -29,11 +29,7 @@ const PasswordInput = ({
 
   return (
     <div className="flex items-stretch gap-2">
-      <Input
-        {...props}
-        type={revealed ? "text" : "password"}
-        className={cn("h-10 flex-1", className)}
-      />
+      <Input {...props} type={revealed ? "text" : "password"} className={cn("flex-1", className)} />
       <button
         type="button"
         onClick={() => setRevealed((v) => !v)}
@@ -41,7 +37,7 @@ const PasswordInput = ({
         aria-label={revealed ? hideLabel : showLabel}
         title={revealed ? hideLabel : showLabel}
         className={cn(
-          "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5",
+          "inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5",
           "text-slate-200 transition-colors",
           "hover:border-white/20 hover:bg-white/10 hover:text-white",
           "focus-visible:border-amber-400 focus-visible:ring-2 focus-visible:ring-amber-400/40 focus-visible:outline-none",

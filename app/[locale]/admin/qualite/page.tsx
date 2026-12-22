@@ -27,10 +27,10 @@ import { QUALITY_RULE_CODES, QUALITY_RULES } from "@/lib/quality/rules"
 import { AGENT_CODES, AGENT_TARGETS, isProposalField } from "@/lib/quality/agent/targets"
 import { MAX_RUN_EVENTS } from "@/lib/quality/agent/runner"
 import { requireAdminPage, requireRole } from "@/lib/rbac"
-import { isNationalUser } from "@/lib/department-scope"
+import { departmentScope, isNationalUser } from "@/lib/department-scope"
 
 export const metadata = {
-  title: "Qualité des fiches - Administration",
+  title: "Fiches à corriger - Administration",
   robots: { index: false, follow: false },
 }
 
@@ -69,7 +69,12 @@ const AdminQualityRoute = async ({ searchParams }: Props) => {
   const params = await searchParams
   await requireAdminPage()
   // Batch AI runs cover every department: only national editors start them.
-  const national = isNationalUser(await requireRole("EDITOR"))
+  const user = await requireRole("EDITOR")
+  const national = isNationalUser(user)
+  const scope = departmentScope(user)
+  const departments = DEPARTMENTS.filter((dept) => !scope || scope.includes(dept.enum)).map(
+    (dept) => ({ code: dept.code, name: dept.nameFr })
+  )
   const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1)
   const department: Department | undefined = DEPARTMENTS.find(
     (dept) => dept.code === params.departement
@@ -96,6 +101,7 @@ const AdminQualityRoute = async ({ searchParams }: Props) => {
     return (
       <AdminProposals
         overview={overview}
+        departments={departments}
         query={{
           champ: field,
           departement: department ? params.departement : undefined,
@@ -136,6 +142,7 @@ const AdminQualityRoute = async ({ searchParams }: Props) => {
     return (
       <AdminTourinsoftChanges
         overview={overview}
+        departments={departments}
         query={{ champ: field, departement: department ? params.departement : undefined }}
         tabs={
           <QualityViewTabs
@@ -181,6 +188,7 @@ const AdminQualityRoute = async ({ searchParams }: Props) => {
   return (
     <AdminQualityPage
       overview={overview}
+      departments={departments}
       missingAlts={missingAlts}
       rules={RULES}
       query={query}

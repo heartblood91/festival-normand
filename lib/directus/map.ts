@@ -77,6 +77,11 @@ export const directusTourinsoftId = (event: DirectusEvent): string =>
 export const directusEdition = (event: DirectusEvent): string | null =>
   clean(event.datehorairess?.[0]?.Datedebut)?.slice(0, 4) ?? null
 
+// v1 dates are calendar days written without an offset ("2026-05-30T00:00:00"):
+// `new Date()` would read them in the server's zone (22:00 UTC the day before in
+// Paris). Event dates are stored as UTC midnight, like the Tourinsoft import.
+export const calendarDay = (value: string): Date => new Date(`${value.slice(0, 10)}T00:00:00Z`)
+
 // Map a v1 record to the shape the Tourinsoft import already persists, so the
 // recovery reuses the same create path (photos, unique slug, coordinates).
 export const mapDirectusEvent = (event: DirectusEvent): MappedOffer => {
@@ -113,8 +118,8 @@ export const mapDirectusEvent = (event: DirectusEvent): MappedOffer => {
     category: mapCategory(event.categories),
     tourinsoftCategories: (event.categories ?? []).join(", ") || null,
     tourinsoftUpdatedAt: null,
-    dateStart: new Date(start),
-    dateEnd: end ? new Date(end) : null,
+    dateStart: calendarDay(start),
+    dateEnd: end ? calendarDay(end) : null,
     timeStart: clean(horaire?.Heureouvert1)?.slice(0, 5) ?? null,
     timeEnd: clean(horaire?.Heurefermeture1)?.slice(0, 5) ?? null,
     pricingFr: composePricing(event.tarifs),
@@ -147,6 +152,6 @@ export const toMatchSource = (event: DirectusEvent): MatchSource => {
       .filter((city): city is string => city !== null),
     latitude: event.geo?.coordinates?.[1] ?? null,
     longitude: event.geo?.coordinates?.[0] ?? null,
-    dateStart: start ? new Date(start) : null,
+    dateStart: start ? calendarDay(start) : null,
   }
 }

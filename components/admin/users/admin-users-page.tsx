@@ -27,9 +27,10 @@ import { deleteUser, updateUserRole, type AdminUser } from "@/lib/actions/users"
 import { InviteUserDialog } from "./invite-user-dialog"
 import { EditDepartmentsDialog } from "./edit-departments-dialog"
 import { departmentScopeLabel } from "./department-checkboxes"
+import { ADMIN_H1, ADMIN_TAG } from "@/lib/ui/classes"
 
 // Lets the closed select show the French label, not the raw role.
-const ROLE_ITEMS = { ADMIN: "Admin", EDITOR: "Éditeur" }
+const ROLE_ITEMS = { ADMIN: "Administrateur", EDITOR: "Éditeur" }
 
 type AdminUsersPageProps = {
   users: AdminUser[]
@@ -60,9 +61,6 @@ export const AdminUsersPage = ({ users, currentUserId, emailEnabled }: AdminUser
     }
 
     setIsDeleting(id)
-    const formData = new FormData()
-    formData.append("id", id)
-
     const result = await deleteUser(id)
     setIsDeleting(null)
 
@@ -106,18 +104,19 @@ export const AdminUsersPage = ({ users, currentUserId, emailEnabled }: AdminUser
       day: "numeric",
       month: "short",
       year: "numeric",
+      timeZone: "Europe/Paris",
     }).format(new Date(date))
   }
 
   const roleBadge = (user: AdminUser) =>
     user.role === "ADMIN" ? (
-      <span className="flex items-center gap-2 text-amber-500">
-        <Shield className="h-3.5 w-3.5" aria-hidden />
-        Admin
+      <span className="text-foreground flex items-center gap-2">
+        <Shield className="text-ed-mute size-3.5" aria-hidden />
+        Administrateur
       </span>
     ) : (
-      <span className="flex items-center gap-2 text-blue-400">
-        <Edit2 className="h-3.5 w-3.5" aria-hidden />
+      <span className="text-foreground flex items-center gap-2">
+        <Edit2 className="text-ed-mute size-3.5" aria-hidden />
         Éditeur
       </span>
     )
@@ -131,11 +130,11 @@ export const AdminUsersPage = ({ users, currentUserId, emailEnabled }: AdminUser
         onClick={() => setScopeUser(user)}
         aria-label={`Départements de ${user.name} : ${departmentScopeLabel(user.departments)}. Modifier`}
       >
-        <MapPin className="size-3.5 shrink-0 text-amber-500" aria-hidden />
+        <MapPin className="text-ed-mute size-3.5 shrink-0" aria-hidden />
         {departmentScopeLabel(user.departments)}
       </Button>
     ) : (
-      <span className="text-muted-foreground">Tous les départements</span>
+      <span className="text-muted-foreground block">Tous les départements</span>
     )
 
   const actions = (user: AdminUser) =>
@@ -149,12 +148,12 @@ export const AdminUsersPage = ({ users, currentUserId, emailEnabled }: AdminUser
         >
           <SelectTrigger
             aria-label={`Rôle de ${user.name}`}
-            className="min-h-11 w-28 border-white/10 bg-white/5 text-white md:min-h-0"
+            className="min-h-11 w-40 border-white/10 bg-white/5 text-white md:min-h-0"
           >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="ADMIN">Admin</SelectItem>
+            <SelectItem value="ADMIN">Administrateur</SelectItem>
             <SelectItem value="EDITOR">Éditeur</SelectItem>
           </SelectContent>
         </Select>
@@ -177,8 +176,7 @@ export const AdminUsersPage = ({ users, currentUserId, emailEnabled }: AdminUser
             <AlertDialogHeader>
               <AlertDialogTitle>Supprimer l&apos;utilisateur</AlertDialogTitle>
               <AlertDialogDescription>
-                Êtes-vous sûr de vouloir supprimer &quot;{user.name}&quot; ? Cette action est
-                irréversible.
+                Êtes-vous sûr de vouloir supprimer « {user.name} » ? Cette action est irréversible.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -188,7 +186,7 @@ export const AdminUsersPage = ({ users, currentUserId, emailEnabled }: AdminUser
                 onClick={() => handleDelete(user.id)}
                 disabled={isDeleting === user.id}
               >
-                {isDeleting === user.id ? "Suppression..." : "Supprimer"}
+                {isDeleting === user.id ? "Suppression…" : "Supprimer"}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -199,17 +197,17 @@ export const AdminUsersPage = ({ users, currentUserId, emailEnabled }: AdminUser
   const nameLine = (user: AdminUser) => (
     <div className="flex items-center gap-2">
       <span className="font-medium text-white">{user.name}</span>
-      {user.id === currentUserId && <span className="text-xs text-amber-400">Vous</span>}
+      {user.id === currentUserId && <span className={ADMIN_TAG}>Vous</span>}
     </div>
   )
 
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <div className="w-full">
       <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-amber-500">Utilisateurs</h1>
+          <h1 className={ADMIN_H1}>Utilisateurs</h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            {users.length} résultat{users.length !== 1 ? "s" : ""}
+            {users.length} compte{users.length > 1 ? "s" : ""}
           </p>
         </div>
         {isUserAdmin && (

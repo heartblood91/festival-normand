@@ -26,7 +26,7 @@ export const QualityViewTabs = ({
     {
       id: "propositions",
       href: "/admin/qualite?vue=propositions",
-      label: "Propositions IA",
+      label: "Propositions de l'assistant",
       count: openProposals,
     },
   ] as const
@@ -43,8 +43,8 @@ export const QualityViewTabs = ({
                 className={cn(
                   "inline-flex min-h-11 items-center gap-2 border-b-2 px-4 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none",
                   active
-                    ? "border-amber-500 text-amber-300"
-                    : "border-transparent text-white/80 hover:text-white"
+                    ? "text-foreground border-amber-500"
+                    : "text-muted-foreground hover:text-foreground border-transparent"
                 )}
               >
                 {tab.label}

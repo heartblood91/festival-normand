@@ -66,7 +66,7 @@ export const EventSidePanels = ({
             className={cn(
               "flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border px-4 text-left text-sm font-medium focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none xl:hidden",
               points
-                ? "border-amber-500/30 bg-amber-500/10 text-amber-300"
+                ? "text-foreground border-amber-500/40 bg-white/5"
                 : "text-muted-foreground border-white/10 bg-white/5"
             )}
           >

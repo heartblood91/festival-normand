@@ -1,12 +1,9 @@
 "use server"
 
-import { Resend } from "resend"
 import { contactSchema, DEPARTMENT_EMAILS } from "@/lib/contact-schema"
-import { isEmailEnabled } from "@/lib/email"
+import { isEmailEnabled, sendEmail } from "@/lib/email"
 import { clientKey, createRateLimiter } from "@/lib/rate-limit"
 import { verifyTurnstile } from "@/lib/turnstile"
-
-const getResend = () => new Resend(process.env.RESEND_API_KEY)
 
 type ContactValues = {
   name: string
@@ -105,13 +102,23 @@ export const sendContactEmail = async (
       }
     }
 
-    await getResend().emails.send({
-      from: "Pierres en Lumières <contact@pierresenlumieres.fr>",
-      to: recipientEmail,
-      replyTo: email,
-      subject: `[Contact] Message de ${name}`,
-      text: `Nom: ${name}\nEmail: ${email}\nDépartement: ${department}\n\nMessage:\n${message}`,
-    })
+    try {
+      await sendEmail({
+        to: recipientEmail,
+        replyTo: email,
+        subject: `[Contact] Message de ${name}`,
+        text: `Nom: ${name}\nEmail: ${email}\nDépartement: ${department}\n\nMessage:\n${message}`,
+      })
+    } catch (error) {
+      // Resend refused or was unreachable: the visitor keeps a way to reach the department.
+      console.error("Contact email failed", error instanceof Error ? error.message : "unknown")
+      return {
+        success: false,
+        message: "L'envoi a échoué : écrivez directement au département.",
+        values,
+        fallback: { email: recipientEmail, href: mailtoHref(recipientEmail, name, message) },
+      }
+    }
 
     return {
       success: true,

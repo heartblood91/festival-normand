@@ -303,6 +303,17 @@ html.high-contrast:has([data-public-layout]) {
   --ed-mute: #e5e5e5;
 }
 
+/* Admin: nothing under 13px and neutral menu highlights. On <html> because dialogs and menus are
+   portalled to <body>; high contrast keeps its own palette. */
+html:has([data-admin]) {
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: calc(1.125 / 0.8125);
+}
+html:not(.high-contrast):has([data-admin]) {
+  --accent: #334155;
+  --accent-foreground: #f8fafc;
+}
+
 /* Previous editions: a moonlit accent sets the archive apart from the live programme.
    High contrast keeps its own palette. */
 html:not(.high-contrast) [data-archive] {

@@ -2,8 +2,11 @@
 
 import { useState } from "react"
 import { useSearchParams } from "next/navigation"
-import { toast } from "sonner"
 import { authClient } from "@/lib/auth-client"
+import { authErrorMessage } from "@/lib/auth-error-message"
+import { Link } from "@/lib/i18n/routing"
+import { FormError } from "@/components/admin/shared/form-error"
+import { ADMIN_LINK_QUIET } from "@/lib/ui/classes"
 import { safeCallbackUrl } from "@/lib/utils/safe-callback"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -14,27 +17,28 @@ export const TwoFactorVerifyForm = () => {
   const [mode, setMode] = useState<"totp" | "backup">("totp")
   const [code, setCode] = useState("")
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState("")
   const searchParams = useSearchParams()
   const callbackUrl = safeCallbackUrl(searchParams.get("callbackUrl"))
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
-    const { error } =
+    setError("")
+    const { error: failure } =
       mode === "totp"
         ? await authClient.twoFactor.verifyTotp({ code })
         : await authClient.twoFactor.verifyBackupCode({ code })
     setLoading(false)
-    if (error) {
-      toast.error(mode === "totp" ? "Code invalide" : "Code de secours invalide")
+    if (failure) {
+      setError(authErrorMessage(failure))
       return
     }
-    toast.success("Connexion réussie")
     window.location.href = callbackUrl
   }
 
   return (
-    <Card className="border-white/10 bg-white/5 backdrop-blur-xl">
+    <Card className="border-white/10 bg-white/5">
       <CardHeader>
         <CardTitle className="text-white">
           {mode === "totp" ? "Code à 6 chiffres" : "Code de secours"}
@@ -66,11 +70,8 @@ export const TwoFactorVerifyForm = () => {
               className="border-white/10 bg-white/5 text-white"
             />
           </div>
-          <Button
-            type="submit"
-            disabled={loading || !code}
-            className="text-primary-foreground w-full bg-amber-500 hover:bg-amber-400"
-          >
+          <FormError message={error} />
+          <Button type="submit" disabled={loading || !code} size="lg" className="w-full">
             {loading ? "Vérification…" : "Valider"}
           </Button>
         </form>
@@ -80,13 +81,17 @@ export const TwoFactorVerifyForm = () => {
             onClick={() => {
               setMode(mode === "totp" ? "backup" : "totp")
               setCode("")
+              setError("")
             }}
-            className="text-muted-foreground text-sm transition-colors hover:text-amber-500"
+            className={ADMIN_LINK_QUIET}
           >
-            {mode === "totp"
-              ? "Utiliser un code de secours à la place"
-              : "Revenir au code de l'application"}
+            {mode === "totp" ? "Utiliser un code de secours" : "Revenir au code de l'application"}
           </button>
+        </div>
+        <div className="text-center">
+          <Link href="/admin/login" className={ADMIN_LINK_QUIET}>
+            Retour à la connexion
+          </Link>
         </div>
       </CardContent>
     </Card>

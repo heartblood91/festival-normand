@@ -7,7 +7,11 @@ const AdminLayout = async ({ children }: { children: React.ReactNode }) => {
 
   // No session → minimal wrapper (login page, or middleware will redirect)
   if (!user) {
-    return <div className="bg-background flex min-h-dvh flex-col">{children}</div>
+    return (
+      <main data-admin className="bg-background flex min-h-dvh flex-col">
+        {children}
+      </main>
+    )
   }
 
   const counts = await getTodoCounts(user)

@@ -92,76 +92,78 @@ const EventPreviewPage = async ({ params }: EventPreviewPageProps) => {
   const hasNormandyCoordinates = isInNormandyBounds(event)
 
   return (
-    <>
+    <div className="editorial bg-background text-foreground min-h-dvh pt-16 font-sans">
       <PreviewBar backUrl={`/admin/events/${id}/edit`} />
-      <article className="pb-16 font-sans">
-        <EventHero hero={hero} illustration={illustration} />
+      <main>
+        <article className="pb-16">
+          <EventHero hero={hero} illustration={illustration} />
 
-        <div className="mx-auto mt-5 max-w-7xl px-4 md:mt-6 md:px-6">
-          <h1 className="text-foreground font-display max-w-4xl text-[clamp(1.75rem,1.1rem+2.8vw,3.5rem)] leading-[1.05] font-normal tracking-[-0.02em] text-balance break-words italic">
-            {event.title}
-          </h1>
-        </div>
+          <div className="mx-auto mt-5 max-w-7xl px-4 md:mt-6 md:px-6">
+            <h1 className="text-foreground font-display max-w-4xl text-[clamp(1.75rem,1.1rem+2.8vw,3.5rem)] leading-[1.05] font-normal tracking-[-0.02em] text-balance break-words italic">
+              {event.title}
+            </h1>
+          </div>
 
-        <EventEssentials event={event} locale={locale} className="mt-5 md:mt-6" />
+          <EventEssentials event={event} locale={locale} className="mt-5 md:mt-6" />
 
-        <div className="mx-auto mt-10 max-w-7xl space-y-10 px-4 md:px-6">
-          {photos.length > 1 ? <EventGallery photos={photos} /> : null}
+          <div className="mx-auto mt-10 max-w-7xl space-y-10 px-4 md:px-6">
+            {photos.length > 1 ? <EventGallery photos={photos} /> : null}
 
-          <section aria-labelledby="about-title">
-            <h2 id="about-title" className={HEADING_2}>
-              {t("events.aboutTitle")}
-            </h2>
-            <div className="mt-6 max-w-[65ch]">
-              {isHtmlDescription(event.description) ? (
-                <MarkdownContent content={htmlToMarkdown(event.description)} variant="reading" />
-              ) : (
-                <div className="space-y-5">
-                  {event.description
-                    .split("\n")
-                    .filter((paragraph) => paragraph.trim().length > 0)
-                    .map((paragraph, i) => (
-                      <p
-                        key={i}
-                        className="text-ed-bone text-ev-body text-pretty break-words md:text-lg/[1.7]"
-                      >
-                        {paragraph}
-                      </p>
-                    ))}
-                </div>
-              )}
-            </div>
-          </section>
-
-          {hasNormandyCoordinates ? (
-            <section aria-labelledby="getting-there-title">
-              <h2 id="getting-there-title" className={HEADING_2}>
-                {t("events.gettingThere")}
+            <section aria-labelledby="about-title">
+              <h2 id="about-title" className={HEADING_2}>
+                {t("events.aboutTitle")}
               </h2>
-              <div className="mt-6">
-                <EventMapWrapper
-                  latitude={event.latitude as number}
-                  longitude={event.longitude as number}
-                  title={event.title}
-                  locale={locale}
-                  suggestions={[]}
-                  neighbours={[]}
-                  labels={{
-                    venue: t("events.mapVenue"),
-                    visitor: t("events.mapVisitor"),
-                    map: t("events.mapLabel", { title: event.title, count: 0 }),
-                  }}
-                />
+              <div className="mt-6 max-w-[65ch]">
+                {isHtmlDescription(event.description) ? (
+                  <MarkdownContent content={htmlToMarkdown(event.description)} variant="reading" />
+                ) : (
+                  <div className="space-y-5">
+                    {event.description
+                      .split("\n")
+                      .filter((paragraph) => paragraph.trim().length > 0)
+                      .map((paragraph, i) => (
+                        <p
+                          key={i}
+                          className="text-ed-bone text-ev-body text-pretty break-words md:text-lg/[1.7]"
+                        >
+                          {paragraph}
+                        </p>
+                      ))}
+                  </div>
+                )}
               </div>
             </section>
-          ) : null}
 
-          <div className="grid gap-10 lg:grid-cols-3">
-            <EventCommunity event={event} />
+            {hasNormandyCoordinates ? (
+              <section aria-labelledby="getting-there-title">
+                <h2 id="getting-there-title" className={HEADING_2}>
+                  {t("events.gettingThere")}
+                </h2>
+                <div className="mt-6">
+                  <EventMapWrapper
+                    latitude={event.latitude as number}
+                    longitude={event.longitude as number}
+                    title={event.title}
+                    locale={locale}
+                    suggestions={[]}
+                    neighbours={[]}
+                    labels={{
+                      venue: t("events.mapVenue"),
+                      visitor: t("events.mapVisitor"),
+                      map: t("events.mapLabel", { title: event.title, count: 0 }),
+                    }}
+                  />
+                </div>
+              </section>
+            ) : null}
+
+            <div className="grid gap-10 lg:grid-cols-3">
+              <EventCommunity event={event} />
+            </div>
           </div>
-        </div>
-      </article>
-    </>
+        </article>
+      </main>
+    </div>
   )
 }
 

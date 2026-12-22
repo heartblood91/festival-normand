@@ -1,8 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
-import { Link } from "@/lib/i18n/routing"
+import { Link, useRouter } from "@/lib/i18n/routing"
 import { ArrowDown, ArrowLeft, ArrowUp, Loader2, Plus, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -18,6 +17,7 @@ import {
   type QuestionType,
   type SurveyQuestion,
 } from "@/lib/schemas/survey"
+import { ADMIN_FIELD, ADMIN_NOTE } from "@/lib/ui/classes"
 
 type SurveyFormProps = {
   survey?: AdminSurvey
@@ -34,7 +34,7 @@ const FIELD_CLASS = "mt-1 border-white/10 bg-white/5 text-white"
 // Stable ids keep stored answers attached when questions are reordered or relabelled.
 const newId = () => crypto.randomUUID().slice(0, 8)
 
-const newOption = (): DraftOption => ({ id: newId(), labelFr: "", labelEn: "" })
+const newOption = (id = newId()): DraftOption => ({ id, labelFr: "", labelEn: "" })
 
 const newQuestion = (type: QuestionType = "single"): DraftQuestion => ({
   id: newId(),
@@ -44,6 +44,16 @@ const newQuestion = (type: QuestionType = "single"): DraftQuestion => ({
   required: false,
   options: type === "single" || type === "multiple" ? [newOption(), newOption()] : [],
 })
+
+// The question a new survey opens with: fixed ids, so the server and the browser agree.
+const FIRST_QUESTION: DraftQuestion = {
+  id: "q1",
+  type: "single",
+  labelFr: "",
+  labelEn: "",
+  required: false,
+  options: [newOption("q1-a"), newOption("q1-b")],
+}
 
 const toDraft = (question: SurveyQuestion): DraftQuestion => ({
   ...question,
@@ -69,7 +79,7 @@ export const SurveyForm = ({ survey }: SurveyFormProps) => {
   const [slugEdited, setSlugEdited] = useState(Boolean(survey))
   const [published, setPublished] = useState(survey?.published ?? false)
   const [questions, setQuestions] = useState<DraftQuestion[]>(
-    survey?.questions.length ? survey.questions.map(toDraft) : [newQuestion()]
+    survey?.questions.length ? survey.questions.map(toDraft) : [FIRST_QUESTION]
   )
 
   const describedBy = (field: string) => (errors[field] ? `${field}-error` : undefined)
@@ -84,7 +94,10 @@ export const SurveyForm = ({ survey }: SurveyFormProps) => {
       type,
       options:
         isChoice(type) && question.options.length < 2
-          ? [...question.options, ...Array.from({ length: 2 - question.options.length }, newOption)]
+          ? [
+              ...question.options,
+              ...Array.from({ length: 2 - question.options.length }, () => newOption()),
+            ]
           : question.options,
     })
 
@@ -139,7 +152,7 @@ export const SurveyForm = ({ survey }: SurveyFormProps) => {
       </Button>
 
       {survey && survey._count.responses > 0 && (
-        <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200">
+        <p className={`${ADMIN_NOTE} p-3 text-sm`}>
           Ce questionnaire a déjà {survey._count.responses} réponse
           {survey._count.responses > 1 ? "s" : ""}. Corriger un intitulé ou ajouter une question est
           sans risque ; supprimer une question ou un choix retire ses réponses de l&apos;export.
@@ -187,36 +200,39 @@ export const SurveyForm = ({ survey }: SurveyFormProps) => {
         </CardContent>
       </Card>
 
-      <Card className="border-white/10 bg-white/5" lang="en">
+      <Card className="border-white/10 bg-white/5">
         <CardHeader>
-          <CardTitle className="text-white">English</CardTitle>
+          <CardTitle className="text-white">Anglais</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
             <Label htmlFor="titleEn" className="text-muted-foreground">
-              Title
+              Titre (anglais)
             </Label>
             <Input
               id="titleEn"
               name="titleEn"
+              lang="en"
               defaultValue={survey?.titleEn ?? ""}
               className={FIELD_CLASS}
             />
           </div>
           <div>
             <Label htmlFor="introEn" className="text-muted-foreground">
-              Introduction
+              Introduction (anglais)
             </Label>
             <Textarea
               id="introEn"
               name="introEn"
+              lang="en"
               defaultValue={survey?.introEn ?? ""}
               rows={3}
               className={FIELD_CLASS}
             />
           </div>
           <p className="text-muted-foreground text-xs">
-            Without English text, visitors browsing in English see the French version.
+            Sans texte anglais, les visiteurs qui lisent le site en anglais voient la version
+            française.
           </p>
         </CardContent>
       </Card>
@@ -237,7 +253,7 @@ export const SurveyForm = ({ survey }: SurveyFormProps) => {
             {questions.map((question, index) => (
               <li key={question.id}>
                 <fieldset className="rounded-lg border border-white/10 p-4">
-                  <legend className="px-1 text-sm font-semibold text-amber-400">
+                  <legend className="text-foreground px-1 text-sm font-semibold">
                     Question {index + 1}
                   </legend>
                   <div className="grid gap-4 md:grid-cols-[1fr_14rem]">
@@ -260,7 +276,7 @@ export const SurveyForm = ({ survey }: SurveyFormProps) => {
                         id={`${question.id}-type`}
                         value={question.type}
                         onChange={(e) => changeType(question, e.target.value as QuestionType)}
-                        className="mt-1 block h-11 w-full rounded-md border border-white/10 bg-white/5 px-3 text-white"
+                        className={`${ADMIN_FIELD} mt-1`}
                       >
                         {QUESTION_TYPES.map((type) => (
                           <option key={type} value={type} className="bg-slate-900">
@@ -270,12 +286,13 @@ export const SurveyForm = ({ survey }: SurveyFormProps) => {
                       </select>
                     </div>
                   </div>
-                  <div className="mt-3" lang="en">
+                  <div className="mt-3">
                     <Label htmlFor={`${question.id}-labelEn`} className="text-muted-foreground">
-                      Question (English)
+                      Question (anglais)
                     </Label>
                     <Input
                       id={`${question.id}-labelEn`}
+                      lang="en"
                       value={question.labelEn}
                       onChange={(e) => updateQuestion(question.id, { labelEn: e.target.value })}
                       className={FIELD_CLASS}
@@ -306,8 +323,8 @@ export const SurveyForm = ({ survey }: SurveyFormProps) => {
                               onChange={(e) =>
                                 updateOption(question, option.id, { labelEn: e.target.value })
                               }
-                              aria-label={`Question ${index + 1}, choice ${optionIndex + 1} (English)`}
-                              placeholder="English"
+                              aria-label={`Traduction anglaise du choix ${optionIndex + 1}, question ${index + 1}`}
+                              placeholder="Anglais"
                               className="col-start-1 h-11 border-white/10 bg-white/5 text-white md:col-start-auto"
                             />
                             <Button
@@ -353,7 +370,7 @@ export const SurveyForm = ({ survey }: SurveyFormProps) => {
                         onChange={(e) =>
                           updateQuestion(question.id, { required: e.target.checked })
                         }
-                        className="size-5 accent-amber-500"
+                        className="size-5 shrink-0 accent-amber-500"
                       />
                       <span className="text-sm text-white">Réponse obligatoire</span>
                     </label>
@@ -419,7 +436,7 @@ export const SurveyForm = ({ survey }: SurveyFormProps) => {
         <CardContent className="space-y-4">
           <div>
             <Label htmlFor="slug" className="text-muted-foreground">
-              Slug (adresse du questionnaire) *
+              Adresse du questionnaire *
             </Label>
             <Input
               id="slug"
@@ -443,7 +460,7 @@ export const SurveyForm = ({ survey }: SurveyFormProps) => {
               type="checkbox"
               checked={published}
               onChange={(e) => setPublished(e.target.checked)}
-              className="size-5 accent-amber-500"
+              className="size-5 shrink-0 accent-amber-500"
             />
             <span>
               <span className="block font-medium text-white">Ouvert aux réponses</span>

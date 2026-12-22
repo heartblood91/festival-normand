@@ -6,10 +6,12 @@ import { toast } from "sonner"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { PreviewDrawer } from "./preview-drawer"
 import { AiCheckDialog, type AiCheckKind } from "./ai-check-dialog"
+import { StatusBadge } from "./status-badge"
 import { useAiAvailability } from "./use-ai-availability"
+import { ADMIN_TAG } from "@/lib/ui/classes"
 import Link from "next/link"
 
-/** French source analysed by the SEO/RGAA checks, and the EN auto-fill. */
+/** French source analysed by the search and accessibility checks, and the EN auto-fill. */
 export type FormAiTools = {
   title: string
   content: string
@@ -21,6 +23,8 @@ type FormActionBarProps = {
   previewUrl?: string
   /** Omitted for content without a publication state (static pages). */
   isPublished?: boolean
+  /** It was online before: "Dépublié" rather than "Brouillon" when it is not published. */
+  everPublished?: boolean
   /** Unsaved changes in the form. */
   isDirty?: boolean
   onTogglePublish?: (published: boolean) => void
@@ -34,6 +38,7 @@ type FormActionBarProps = {
 export const FormActionBar = ({
   previewUrl,
   isPublished,
+  everPublished = false,
   isDirty = false,
   onTogglePublish,
   ai,
@@ -54,7 +59,11 @@ export const FormActionBar = ({
     try {
       const filled = await ai.translateMissing()
       if (filled > 0) {
-        toast.success(`${filled} champ(s) anglais pré-rempli(s) : relisez l'onglet EN.`)
+        toast.success(
+          filled > 1
+            ? `${filled} champs anglais remplis : relisez l'onglet EN.`
+            : "1 champ anglais rempli : relisez l'onglet EN."
+        )
       } else {
         toast.info("Rien à traduire : les champs anglais sont déjà remplis.")
       }
@@ -67,30 +76,31 @@ export const FormActionBar = ({
 
   return (
     <>
-      {/* No backdrop filter below md: it would trap the fixed bottom actions. */}
-      <div className="bg-background/95 sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-3 py-3 md:bg-white/5 md:px-6 md:backdrop-blur-xl">
+      <div className="bg-background sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-3 py-3 md:px-6">
         <div className="flex flex-wrap items-center gap-2">
           {backUrl ? (
             <Link
               href={backUrl}
               aria-label="Retour à la liste"
-              className={buttonVariants({ variant: "ghost", size: "sm" })}
+              className={buttonVariants({ variant: "ghost", size: "icon" })}
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </Link>
           ) : null}
-          {isPublished === undefined ? null : isPublished ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-medium text-emerald-400">
-              Publié
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-3 py-1 text-xs font-medium text-amber-400">
-              Brouillon
-            </span>
+          {isPublished !== undefined && (
+            <StatusBadge published={isPublished} everPublished={everPublished} />
           )}
           {/* Always rendered so screen readers announce the change. */}
-          <span role="status" className="text-xs whitespace-nowrap text-amber-300">
-            {isDirty ? "Modifications non enregistrées" : ""}
+          <span
+            role="status"
+            className="text-foreground flex items-center gap-2 text-xs whitespace-nowrap"
+          >
+            {isDirty && (
+              <>
+                <span className="bg-primary size-2 rounded-full" aria-hidden="true" />
+                Modifications non enregistrées
+              </>
+            )}
           </span>
         </div>
 
@@ -122,7 +132,7 @@ export const FormActionBar = ({
                 aria-describedby={aiAvailable === false ? "ai-unavailable" : undefined}
               >
                 <Search className="mr-2 h-4 w-4" />
-                SEO
+                Référencement
               </Button>
 
               <Button
@@ -134,13 +144,13 @@ export const FormActionBar = ({
                 aria-describedby={aiAvailable === false ? "ai-unavailable" : undefined}
               >
                 <AccessibilityIcon className="mr-2 h-4 w-4" />
-                RGAA
+                Accessibilité
               </Button>
               {aiAvailable === false && (
                 <span
                   id="ai-unavailable"
                   title="Traduction et vérifications assistées désactivées : l'IA n'est pas disponible sur cet environnement"
-                  className="inline-flex items-center gap-1 rounded-full border border-white/15 px-2 py-0.5 text-xs whitespace-nowrap text-slate-300"
+                  className={ADMIN_TAG}
                 >
                   <Info className="size-3" aria-hidden="true" />
                   IA indisponible
@@ -160,21 +170,16 @@ export const FormActionBar = ({
             </Button>
           )}
 
-          <div className="bg-background/95 fixed inset-x-0 bottom-0 z-30 flex justify-end gap-2 border-t border-white/10 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] empty:hidden md:static md:z-auto md:border-0 md:bg-transparent md:p-0">
+          <div className="bg-background fixed inset-x-0 bottom-0 z-30 flex justify-end gap-2 border-t border-white/10 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] empty:hidden md:static md:z-auto md:border-0 md:bg-transparent md:p-0">
             {onTogglePublish && isPublished !== undefined && (
               <Button
                 type="button"
-                size="sm"
+                variant="outline"
                 onClick={() => {
                   onTogglePublish(!isPublished)
                   // Auto-submit after state update so the change persists
                   requestAnimationFrame(() => onSubmit?.())
                 }}
-                className={
-                  isPublished
-                    ? "border-orange-500/30 bg-orange-500/10 text-orange-400 hover:bg-orange-500/20"
-                    : "border-blue-500/30 bg-blue-500/10 text-blue-400 hover:bg-blue-500/20"
-                }
               >
                 {isPublished ? "Dépublier" : "Publier"}
               </Button>

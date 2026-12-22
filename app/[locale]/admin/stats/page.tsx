@@ -14,6 +14,7 @@ import { getLastTourinsoftRun } from "@/lib/tourinsoft/sync"
 import { GEO_REPORT_DAYS, getGeoReportStats } from "@/lib/geo/geo-reports"
 import { BarList, DailyColumns, StatTile } from "@/components/admin/stats/stat-charts"
 import { SyncStatusCard } from "@/components/admin/sync-status-card"
+import { ADMIN_H1, ADMIN_LINK_QUIET } from "@/lib/ui/classes"
 
 export const metadata = {
   title: "Statistiques - Administration",
@@ -29,9 +30,6 @@ const dayFormat = new Intl.DateTimeFormat("fr-FR", {
 
 const percent = (part: number, total: number) =>
   total > 0 ? `${Math.round((part / total) * 100)} %` : "—"
-
-const todoLink =
-  "inline-flex min-h-11 items-center rounded-sm text-amber-400 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none"
 
 const EVENT_PATH = /^\/(fr|en)\/evenement\/([\w-]+)\/?$/
 
@@ -53,7 +51,7 @@ const plural = (count: number, word: string) =>
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <section className="rounded-xl border border-white/10 bg-white/5 p-4 md:p-6">
-    <h2 className="mb-4 font-serif text-lg font-bold text-white">{title}</h2>
+    <h2 className="font-display mb-4 text-lg font-medium text-white">{title}</h2>
     {children}
   </section>
 )
@@ -111,9 +109,9 @@ const AdminStatsRoute = async () => {
   const { completeness } = site
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl gap-6">
+    <div className="grid w-full grid-cols-1 gap-6">
       <div>
-        <h1 className="font-serif text-2xl font-bold text-amber-500">Statistiques</h1>
+        <h1 className={ADMIN_H1}>Statistiques</h1>
         <p className="text-muted-foreground mt-1 text-sm">
           Les sites comptés sont ceux visibles sur le site public aujourd&apos;hui.
         </p>
@@ -171,12 +169,12 @@ const AdminStatsRoute = async () => {
         />
         <ul className="mt-4 flex flex-wrap gap-x-6 text-sm">
           <li>
-            <Link href="/admin/events?todo=missing-en" className={todoLink}>
+            <Link href="/admin/events?todo=missing-en" className={ADMIN_LINK_QUIET}>
               Fiches à traduire
             </Link>
           </li>
           <li>
-            <Link href="/admin/events?todo=missing-gps" className={todoLink}>
+            <Link href="/admin/events?todo=missing-gps" className={ADMIN_LINK_QUIET}>
               Fiches sans position sur la carte
             </Link>
           </li>
@@ -234,7 +232,7 @@ const AdminStatsRoute = async () => {
         ) : (
           <p className="text-muted-foreground text-sm" role="status">
             {configured
-              ? "PostHog ne répond pas pour le moment. Réessayez plus tard."
+              ? "La mesure d'audience ne répond pas pour le moment. Réessayez plus tard."
               : user.role === "ADMIN"
                 ? "Mesure d'audience non configurée : ajoutez POSTHOG_PERSONAL_API_KEY (clé personnelle en lecture) et POSTHOG_PROJECT_ID dans les variables d'environnement du serveur."
                 : "La mesure d'audience n'est pas encore activée. Un administrateur peut la configurer."}
@@ -322,7 +320,7 @@ const AdminStatsRoute = async () => {
         <Section title="Questionnaires">
           <BarList
             rows={site.surveys.map((survey) => ({
-              label: survey.published ? survey.title : `${survey.title} (brouillon)`,
+              label: survey.published ? survey.title : `${survey.title} (fermé)`,
               value: survey.responses,
             }))}
             formatValue={(value) => `${value} réponse${value > 1 ? "s" : ""}`}

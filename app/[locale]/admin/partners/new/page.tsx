@@ -2,6 +2,7 @@ import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { auth } from "@/lib/auth"
 import { PartnerForm } from "@/components/admin/partners/partner-form"
+import { ADMIN_H1 } from "@/lib/ui/classes"
 
 export const metadata = {
   title: "Nouveau partenaire - Administration",
@@ -18,8 +19,8 @@ const NewPartnerRoute = async () => {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl">
-      <h1 className="mb-6 font-serif text-2xl font-bold text-amber-500">Nouveau partenaire</h1>
+    <div className="w-full max-w-4xl">
+      <h1 className={`${ADMIN_H1} mb-6`}>Nouveau partenaire</h1>
       <PartnerForm />
     </div>
   )

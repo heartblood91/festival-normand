@@ -33,18 +33,7 @@
     "liveStatus": "Le festival est en cours · ce soir en Normandie",
     "pastStatus": "Édition {year} terminée · rendez-vous en {nextYear}",
     "threeNights": {
-      "title": "{count, plural, =1 {Un soir, une ambiance.} =2 {Deux soirs, deux ambiances.} =3 {Trois soirs, trois ambiances.} =4 {Quatre soirs, quatre ambiances.} other {# soirs, # ambiances.}}",
-      "roles": {
-        "opening": {
-          "sub": "L'ouverture"
-        },
-        "main": {
-          "sub": "Le grand soir"
-        },
-        "closing": {
-          "sub": "La clôture"
-        }
-      },
+      "title": "{count, plural, =1 {Une soirée pour faire rayonner le patrimoine.} =2 {Deux soirées pour faire rayonner le patrimoine.} =3 {Trois soirées pour faire rayonner le patrimoine.} =4 {Quatre soirées pour faire rayonner le patrimoine.} other {# soirées pour faire rayonner le patrimoine.}}",
       "count": "{count, plural, =0 {programme à venir} one {# événement} other {# événements}}"
     },
     "newsSection": {
@@ -52,15 +41,15 @@
       "titlePast": "Le bilan de l'édition."
     },
     "mapSection": {
-      "title": "Toute la Normandie, allumée.",
-      "text": "Le festival nocturne du patrimoine normand. Né dans l'Orne en 2009, il rayonne aujourd'hui dans les cinq départements : la lumière, comme métaphore, comme métier, comme invitation.",
+      "title": "Toute la Normandie, illuminée.",
+      "text": "Né dans l'Orne en 2009, Pierres en Lumières est un festival nocturne consacré au patrimoine normand. Présent aujourd'hui dans les cinq départements de la région, il se déroule le temps d'un week-end et invite à redécouvrir monuments et sites patrimoniaux, mis en lumière et animés pour l'occasion.",
       "mapLabel": "Carte de la Normandie illuminée",
       "placesCount": "{count, plural, one {# lieu} other {# lieux}}",
       "soonList": "Programme à venir : {list}."
     },
     "partnersSection": {
-      "title": "Partenaires & mécènes.",
-      "note": "Pierres en Lumières est co-organisé par les cinq départements normands et la Fondation du Patrimoine, avec le soutien de mécènes privés."
+      "title": "Partenaires.",
+      "note": "Pierres en Lumières est co-organisé par les cinq départements normands et la Fondation du Patrimoine."
     },
     "past": {
       "title": "Revivez l'édition {year}.",
@@ -320,7 +309,7 @@
     "registerDescription": "Vous souhaitez participer au festival ? Inscrivez votre site ou monument.",
     "registerCta": "S'inscrire",
     "unavailable": "L'envoi du formulaire est momentanément indisponible. Votre message est prêt : écrivez directement au département depuis votre messagerie.",
-    "heading": "Allumons une pierre <accent>ensemble.</accent>",
+    "heading": "Faisons briller le patrimoine <accent>ensemble.</accent>",
     "required": "obligatoire",
     "requiredHint": "Les champs marqués d'un astérisque sont obligatoires.",
     "detailsTitle": "Coordonnées",
@@ -379,12 +368,12 @@
       "groupAdmin": "Administration",
       "festival": "Paramètres du festival",
       "account": "Mon compte",
-      "connectedAs": "Connecté en tant que",
+      "connectedAs": "Votre compte",
       "userMenu": "Menu du compte",
       "pending": "{count, plural, one {# en attente} other {# en attente}}"
     },
     "syncStatus": {
-      "title": "Synchro Tourinsoft",
+      "title": "Synchronisation Tourinsoft",
       "never": "Aucune synchronisation enregistrée.",
       "lastRun": "Dernière exécution : {date}",
       "counts": "{created} créés · {updated} mis à jour · {skipped} inchangés · {failed} en échec",
@@ -631,7 +620,7 @@
     "empty": "Aucun avis pour l’instant. Vous avez visité ce site ? Partagez votre expérience.",
     "rating": "{value} sur 5",
     "formTitle": "Donner mon avis",
-    "formIntro": "Votre avis sera relu par l’équipe du festival avant une éventuelle publication.",
+    "formIntro": "Votre avis sera vérifié avant une éventuelle publication.",
     "required": "obligatoire",
     "ratingLabel": "Votre note, de 1 (décevant) à 5 (excellent)",
     "commentLabel": "Votre avis",
@@ -660,7 +649,7 @@
     "charterCourtesy": "Restez courtois : pas d’insulte, de moquerie ni d’attaque contre une personne ou un groupe.",
     "charterPolitics": "Pas de politique ni de propagande, pas de publicité, pas de lien.",
     "charterContact": "Ne donnez aucune coordonnée, ni la vôtre ni celle d’un tiers.",
-    "charterDecision": "Chaque avis est relu par l’équipe du festival, qui décide seule de sa publication. Un avis non publié ne fait pas l’objet d’une réponse.",
+    "charterDecision": "Chaque avis est vérifié avant publication, avec l’aide d’une IA ; en cas de doute, c’est l’équipe du festival qui décide. Un avis non publié ne fait pas l’objet d’une réponse.",
     "more": "{count, plural, one {Voir l’autre avis} other {Voir les # autres avis}}",
     "previewBadge": "Aperçu éditeur",
     "previewState": "{state, select, upcoming {avis à venir} open {avis ouverts} other {avis fermés}}. Seule l’équipe connectée voit cet aperçu.",

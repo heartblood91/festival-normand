@@ -2,11 +2,13 @@
 // server, so the board ships no Prisma types and no field tables.
 import { departmentByEnum } from "@/lib/festival/departments"
 import {
+  confidenceLabel,
   HIGH_CONFIDENCE,
   isProposalField,
   PROPOSAL_FIELD_LABELS,
 } from "@/lib/quality/agent/targets"
-import { changeFieldLabel, formatChangeValue } from "@/lib/tourinsoft/change-display"
+import { changeFieldLabel, EMPTY_VALUE, formatChangeValue } from "@/lib/tourinsoft/change-display"
+import { parsePhotos } from "@/lib/tourinsoft/tracked-fields"
 import type { SyncLine, TodoCounts, TodoItems } from "./todo"
 
 type EventRef = { id: string; titleFr: string; city: string; department: string }
@@ -15,7 +17,7 @@ export type TodoEvent = { id: string; title: string; place: string }
 
 export type TodoView = {
   counts: Omit<TodoCounts, "total" | "textCorrections">
-  errors: { id: string; event: TodoEvent; message: string; published: boolean }[] | null
+  errors: { id: string; event: TodoEvent; message: string }[] | null
   reviews:
     | {
         id: string
@@ -60,11 +62,13 @@ export type TodoView = {
 const EXCERPT_LENGTH = 180
 
 export const todoEvent = (event: EventRef): TodoEvent => {
-  const code = departmentByEnum(event.department)?.code
+  const department = departmentByEnum(event.department)
+  const city = event.city.trim()
   return {
     id: event.id,
     title: event.titleFr,
-    place: code ? `${event.city} (${code})` : event.city,
+    // Imported events may have no city: the department alone still says where.
+    place: !department ? city : city ? `${city} (${department.code})` : department.nameFr,
   }
 }
 
@@ -72,9 +76,6 @@ export const excerpt = (text: string, length = EXCERPT_LENGTH) => {
   const flat = text.replace(/\s+/g, " ").trim()
   return flat.length <= length ? flat : `${flat.slice(0, length - 1).trimEnd()}…`
 }
-
-export const confidenceLabel = (confidence: number) =>
-  confidence >= HIGH_CONFIDENCE ? "élevée" : confidence >= 0.5 ? "moyenne" : "faible"
 
 const VERDICTS = new Set(["approve", "reject", "doubt"])
 
@@ -96,7 +97,6 @@ export const toTodoView = (counts: TodoCounts, items: TodoItems): TodoView => ({
       id: issue.id,
       event: todoEvent(issue.event),
       message: issue.messageFr,
-      published: issue.event.published,
     })) ?? null,
   reviews:
     items.reviews?.map((review) => ({
@@ -115,8 +115,8 @@ export const toTodoView = (counts: TodoCounts, items: TodoItems): TodoView => ({
       id: change.id,
       event: todoEvent(change.event),
       field: changeFieldLabel(change.field),
-      current: excerpt(formatChangeValue(change.field, change.editorValue), 120),
-      upstream: excerpt(formatChangeValue(change.field, change.upstreamValue), 120),
+      current: changeSummary(change.field, change.editorValue, change.upstreamValue),
+      upstream: changeSummary(change.field, change.upstreamValue, change.editorValue),
     })) ?? null,
   proposals:
     items.proposals?.map((proposal) => ({
@@ -164,27 +164,42 @@ export const sinceLabel = (date: Date, now = new Date()) => {
   return relative.format(Math.round(hours / 24), "day")
 }
 
+/** A change value in a few words; photo lists are counted rather than listed by file name. */
+const changeSummary = (field: string, value: string | null, other: string | null) => {
+  if (field !== "photos") return excerpt(formatChangeValue(field, value), 120)
+  const photos = parsePhotos(value ?? "")
+  if (!photos.length) return EMPTY_VALUE
+  const known = new Set(parsePhotos(other ?? "").map((photo) => photo.url))
+  const added = photos.filter((photo) => !known.has(photo.url)).length
+  const total = `${photos.length} photo${photos.length > 1 ? "s" : ""}`
+  return added > 0 && known.size > 0
+    ? `${total}, dont ${added} différente${added > 1 ? "s" : ""}`
+    : total
+}
+
 export type SyncView = { tone: "ok" | "alert"; text: string }
 
 export const syncView = (line: SyncLine, now = new Date()): SyncView => {
-  if (!line.run) return { tone: "alert", text: "Synchro Tourinsoft : jamais lancée." }
+  if (!line.run) return { tone: "alert", text: "Synchronisation Tourinsoft : jamais lancée." }
   const { run } = line
   const since = sinceLabel(new Date(run.startedAt), now)
   if (run.status === "RUNNING")
-    return { tone: "ok", text: `Synchro Tourinsoft en cours (${since}).` }
+    return { tone: "ok", text: `Synchronisation Tourinsoft en cours (${since}).` }
   if (line.status === "alert") {
     const what = run.status === "FAILED" ? "en échec" : "partielle"
+    const failed =
+      run.failed > 0 ? ` : ${run.failed} fiche${run.failed > 1 ? "s" : ""} en erreur` : ""
     return {
       tone: "alert",
-      text: `Synchro Tourinsoft ${what} ${since} : ${run.failed} fiche(s) en erreur.`,
+      text: `Synchronisation Tourinsoft ${what} ${since}${failed}.`,
     }
   }
   if (line.status === "late") {
-    return { tone: "alert", text: `Synchro Tourinsoft en retard : dernière ${since}.` }
+    return { tone: "alert", text: `Synchronisation Tourinsoft en retard : dernière ${since}.` }
   }
   const updated = run.created + run.updated
   return {
     tone: "ok",
-    text: `Synchro Tourinsoft réussie ${since} · ${updated} fiche${updated > 1 ? "s" : ""} mise${updated > 1 ? "s" : ""} à jour.`,
+    text: `Synchronisation Tourinsoft réussie ${since} · ${updated} fiche${updated > 1 ? "s" : ""} mise${updated > 1 ? "s" : ""} à jour.`,
   }
 }

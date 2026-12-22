@@ -13,6 +13,7 @@ import { MAX_RUN_EVENTS, defaultMaxCostUsd } from "@/lib/quality/agent/runner"
 import { requireAdminPage, requireRole } from "@/lib/rbac"
 import { Button } from "@/components/ui/button"
 import { BarList, StatTile } from "@/components/admin/stats/stat-charts"
+import { ADMIN_FOCUS, ADMIN_H1, ADMIN_LINK_QUIET } from "@/lib/ui/classes"
 
 export const metadata = {
   title: "Consommation IA - Administration",
@@ -42,7 +43,7 @@ const monthLabel = (month: string) => monthFormat.format(new Date(`${month}-15T1
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <section className="rounded-xl border border-white/10 bg-white/5 p-4 md:p-6">
-    <h2 className="mb-4 font-serif text-lg font-bold text-white">{title}</h2>
+    <h2 className="font-display mb-4 text-lg font-medium text-white">{title}</h2>
     {children}
   </section>
 )
@@ -59,7 +60,12 @@ const TotalsTable = ({
   firstColumn: string
   rows: (UsageTotals & { key: string; label: string; note?: string })[]
 }) => (
-  <div className="overflow-x-auto">
+  <div
+    role="region"
+    aria-label={caption}
+    tabIndex={0}
+    className={`overflow-x-auto rounded-sm ${ADMIN_FOCUS}`}
+  >
     <table className="w-full min-w-[36rem] text-left text-sm">
       <caption className="sr-only">{caption}</caption>
       <thead>
@@ -71,10 +77,10 @@ const TotalsTable = ({
             Appels
           </th>
           <th scope="col" className={`${headCell} text-right`}>
-            Tokens entrée
+            Jetons lus
           </th>
           <th scope="col" className={`${headCell} text-right`}>
-            Tokens sortie
+            Jetons écrits
           </th>
           <th scope="col" className={`${headCell} text-right`}>
             Équivalent API
@@ -122,10 +128,10 @@ const AdminAiUsageRoute = async () => {
   const currentMonth = report.months.at(-1)
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl gap-6">
+    <div className="grid w-full grid-cols-1 gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-amber-500">Consommation IA</h1>
+          <h1 className={ADMIN_H1}>Consommation IA</h1>
           <p className="text-muted-foreground mt-1 max-w-3xl text-sm" role="status">
             {!status.enabled
               ? isAdmin
@@ -150,12 +156,12 @@ const AdminAiUsageRoute = async () => {
         <StatTile
           label={currentMonth ? `Ce mois-ci (${monthLabel(currentMonth.month)})` : "Ce mois-ci"}
           value={formatEur(report.current.costUsd)}
-          detail={`${numberFormat.format(tokens(report.current))} tokens, ${numberFormat.format(report.current.calls)} appels`}
+          detail={`${numberFormat.format(tokens(report.current))} jetons, ${numberFormat.format(report.current.calls)} appels`}
         />
         <StatTile
           label={`${REPORT_MONTHS} derniers mois`}
           value={formatEur(report.total.costUsd)}
-          detail={`${numberFormat.format(tokens(report.total))} tokens, ${numberFormat.format(report.total.calls)} appels`}
+          detail={`${numberFormat.format(tokens(report.total))} jetons, ${numberFormat.format(report.total.calls)} appels`}
         />
         <StatTile
           label="Projection sur 12 mois"
@@ -182,8 +188,8 @@ const AdminAiUsageRoute = async () => {
           formatValue={formatEur}
         />
         <details className="mt-4 text-sm">
-          <summary className="inline-flex min-h-11 cursor-pointer items-center text-amber-400 focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none">
-            Voir le détail des tokens par mois
+          <summary className={`${ADMIN_LINK_QUIET} cursor-pointer`}>
+            Voir le détail par mois
           </summary>
           <TotalsTable
             caption={`Consommation IA des ${REPORT_MONTHS} derniers mois`}
@@ -246,9 +252,10 @@ const AdminAiUsageRoute = async () => {
           pas une facture. 1 $ = {String(USD_TO_EUR).replace(".", ",")} €.
         </p>
         <p>
-          Quand l&apos;IA ne renvoie pas le nombre de tokens, il est estimé à partir de la longueur
-          des textes (environ 4 caractères par token, 800 par image). La projection suit le rythme
-          des {PROJECTION_DAYS} derniers jours et ignore la saison du festival.
+          Quand l&apos;IA ne renvoie pas le nombre de jetons (l&apos;unité facturée, un bout de
+          mot), il est estimé à partir de la longueur des textes (environ 4 caractères par jeton,
+          800 par image). La projection suit le rythme des {PROJECTION_DAYS} derniers jours et
+          ignore la saison du festival.
         </p>
         <p>
           Un lot de l&apos;assistant qualité traite au plus {MAX_RUN_EVENTS} fiches et s&apos;arrête

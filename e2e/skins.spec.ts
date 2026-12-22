@@ -183,7 +183,9 @@ test.describe("Millennium skin", () => {
       try {
         await page.goto("/fr/admin/themes/new")
         await page.getByLabel("Nom *").fill(CMS_THEME.name)
-        await page.getByLabel("Présentation (accueil)").fill("Un fil rouge pour les tests.")
+        await page
+          .getByLabel("Présentation sur l'accueil", { exact: true })
+          .fill("Un fil rouge pour les tests.")
         await page.getByRole("checkbox", { name: /Section sur l'accueil/ }).check()
         await page.getByLabel("Années d'affichage").fill("2027")
         await page.getByLabel("Habillage du site").selectOption("millennium")

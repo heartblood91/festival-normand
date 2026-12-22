@@ -16,6 +16,7 @@ import {
 import { DEPARTMENTS } from "@/lib/festival/departments"
 import { NO_AI_EXPLANATION } from "@/lib/quality/agent/targets"
 import type { Department } from "@prisma/client"
+import { ADMIN_FIELD } from "@/lib/ui/classes"
 
 type AgentRunPanelProps = {
   run: AgentRunView | null
@@ -28,9 +29,6 @@ type AgentRunPanelProps = {
 }
 
 const POLL_MS = 3000
-
-const SELECT_CLASS =
-  "mt-1 min-h-11 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:outline-none"
 
 const STATUS_LABELS: Record<AgentRunView["status"], string> = {
   RUNNING: "En cours",
@@ -107,16 +105,16 @@ export const AgentRunPanel = ({
   return (
     <section
       aria-labelledby="agent-run-heading"
-      className="space-y-4 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 md:p-6"
+      className="space-y-4 rounded-xl border border-white/10 bg-white/5 p-4 md:p-6"
     >
       <div className="space-y-1">
-        <h2 id="agent-run-heading" className="font-serif text-lg font-semibold text-white">
-          Recherche par lot
+        <h2 id="agent-run-heading" className="font-display text-lg font-medium text-white">
+          Chercher dans plusieurs fiches
         </h2>
         <p className="max-w-2xl text-sm text-white/80">
-          L&apos;assistant examine jusqu&apos;à {maxEvents} fiches par lot, trois à la fois, en
-          arrière-plan : vous pouvez quitter la page. Il ne modifie rien : ses propositions
-          attendent votre validation ci-dessous.{" "}
+          L&apos;assistant examine jusqu&apos;à {maxEvents} fiches à la fois. La recherche continue
+          si vous quittez la page. Il ne modifie rien : ses propositions attendent votre validation
+          ci-dessous.{" "}
           {eventsToSearch > 0
             ? `${eventsToSearch} fiche${eventsToSearch > 1 ? "s ont" : " a"} des points à examiner.`
             : "Aucune fiche n'a de point à examiner."}
@@ -124,7 +122,7 @@ export const AgentRunPanel = ({
         {aiConfigured ? (
           model && <p className="text-muted-foreground text-xs">Modèle : {model}</p>
         ) : (
-          <p role="note" className="text-sm text-amber-200">
+          <p role="note" className="text-foreground text-sm font-medium">
             {NO_AI_EXPLANATION}
           </p>
         )}
@@ -139,7 +137,7 @@ export const AgentRunPanel = ({
           <Label htmlFor="run-rule" className="text-muted-foreground">
             Signalement
           </Label>
-          <select id="run-rule" name="regle" defaultValue="" className={SELECT_CLASS}>
+          <select id="run-rule" name="regle" defaultValue="" className={`${ADMIN_FIELD} mt-1`}>
             <option value="" className="bg-background">
               Tous ceux que l&apos;assistant sait traiter
             </option>
@@ -160,7 +158,12 @@ export const AgentRunPanel = ({
           <Label htmlFor="run-department" className="text-muted-foreground">
             Département
           </Label>
-          <select id="run-department" name="departement" defaultValue="" className={SELECT_CLASS}>
+          <select
+            id="run-department"
+            name="departement"
+            defaultValue=""
+            className={`${ADMIN_FIELD} mt-1`}
+          >
             <option value="" className="bg-background">
               Tous
             </option>
@@ -180,7 +183,7 @@ export const AgentRunPanel = ({
       </form>
 
       {run && (
-        <div className="space-y-3 rounded-lg border border-white/10 bg-[#0f172a]/60 p-3">
+        <div className="bg-background space-y-3 rounded-lg border border-white/10 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-white">
               Dernière recherche : <strong>{STATUS_LABELS[run.status]}</strong>
@@ -249,7 +252,9 @@ export const AgentRunPanel = ({
             {tokens(run.completionTokens)} écrits
             {run.model ? ` · ${run.model}` : ""}
           </p>
-          {run.lastError && <p className="text-sm text-amber-200">{run.lastError}</p>}
+          {run.lastError && (
+            <p className="text-foreground text-sm">Dernière erreur : {run.lastError}</p>
+          )}
         </div>
       )}
     </section>

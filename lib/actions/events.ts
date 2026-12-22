@@ -133,8 +133,8 @@ export const createEvent = async (formData: FormData): Promise<EventActionResult
     if (existing) {
       return {
         success: false,
-        message: "Ce slug est déjà utilisé par un autre événement.",
-        errors: { slug: ["Ce slug est déjà utilisé"] },
+        message: "Cette adresse est déjà utilisée par un autre événement.",
+        errors: { slug: ["Cette adresse est déjà utilisée"] },
       }
     }
 
@@ -240,8 +240,8 @@ export const updateEvent = async (id: string, formData: FormData): Promise<Event
     if (existing) {
       return {
         success: false,
-        message: "Ce slug est déjà utilisé par un autre événement.",
-        errors: { slug: ["Ce slug est déjà utilisé"] },
+        message: "Cette adresse est déjà utilisée par un autre événement.",
+        errors: { slug: ["Cette adresse est déjà utilisée"] },
       }
     }
 

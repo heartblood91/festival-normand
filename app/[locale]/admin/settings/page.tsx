@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { ChangePasswordForm } from "@/components/admin/settings/change-password-form"
 import { TwoFactorSection } from "@/components/admin/settings/two-factor-section"
+import { ADMIN_H1 } from "@/lib/ui/classes"
 
 export const metadata = {
   title: "Paramètres - Administration",
@@ -20,30 +21,28 @@ const SettingsPage = async () => {
   })
 
   return (
-    <div className="space-y-8">
+    <div className="w-full max-w-4xl space-y-8">
       <div>
-        <h1 className="font-serif text-2xl font-bold text-amber-500">
-          Paramètres du compte
-        </h1>
+        <h1 className={ADMIN_H1}>Paramètres du compte</h1>
         <p className="text-muted-foreground mt-2">
-          {session.user.name} — {session.user.email}
+          {session.user.name}, {session.user.email}
         </p>
       </div>
 
-      <section className="rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl md:p-8">
-        <h2 className="text-foreground mb-1 font-serif text-xl font-bold">Mot de passe</h2>
+      <section className="rounded-xl border border-white/10 bg-white/5 p-6 md:p-8">
+        <h2 className="text-foreground font-display mb-1 text-xl font-medium">Mot de passe</h2>
         <p className="text-muted-foreground mb-6 text-sm">
-          Changer votre mot de passe déconnectera toutes vos autres sessions actives.
+          Le changer déconnecte vos autres appareils.
         </p>
         <ChangePasswordForm />
       </section>
 
-      <section className="rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl md:p-8">
-        <h2 className="text-foreground mb-1 font-serif text-xl font-bold">
-          Authentification à deux facteurs
+      <section className="rounded-xl border border-white/10 bg-white/5 p-6 md:p-8">
+        <h2 className="text-foreground font-display mb-1 text-xl font-medium">
+          Connexion en deux étapes
         </h2>
         <p className="text-muted-foreground mb-6 text-sm">
-          Ajoute une couche de sécurité supplémentaire lors de la connexion.
+          Protège votre compte même si quelqu&apos;un connaît votre mot de passe.
         </p>
         <TwoFactorSection initialEnabled={fullUser?.twoFactorEnabled ?? false} />
       </section>

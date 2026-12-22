@@ -5,6 +5,8 @@ import { isAiConfigured } from "@/lib/ai/client"
 import { moderateReview } from "@/lib/ai/moderate-review"
 import { expirePublicDataNow } from "@/lib/revalidate-public"
 import { autoDecision } from "@/lib/reviews/auto-moderation"
+import { simulateModeration } from "@/lib/reviews/demo-moderation"
+import { DEMO_REVIEW_EVENT_SLUG, isDemoSite } from "@/lib/demo/site"
 
 export type AdviceOutcome = "failed" | "advised" | "APPROVED" | "REJECTED"
 
@@ -17,19 +19,29 @@ export const adviseOnReview = async (
   reviewId: string,
   { decide = false }: { decide?: boolean } = {}
 ): Promise<AdviceOutcome> => {
-  if (!isAiConfigured()) return "failed"
+  if (!isAiConfigured() && !isDemoSite()) return "failed"
   const review = await prisma.eventReview.findUnique({
     where: { id: reviewId },
-    select: { authorName: true, rating: true, comment: true, event: { select: { titleFr: true } } },
+    select: {
+      authorName: true,
+      rating: true,
+      comment: true,
+      event: { select: { slug: true, titleFr: true } },
+    },
   })
   if (!review) return "failed"
+  // The demo event always gives the announced outcomes, whatever AI the server has.
+  const simulated =
+    isDemoSite() && (!isAiConfigured() || review.event.slug === DEMO_REVIEW_EVENT_SLUG)
   try {
-    const advice = await moderateReview({
-      eventTitle: review.event.titleFr,
-      authorName: review.authorName,
-      rating: review.rating,
-      comment: review.comment,
-    })
+    const advice = simulated
+      ? simulateModeration(review)
+      : await moderateReview({
+          eventTitle: review.event.titleFr,
+          authorName: review.authorName,
+          rating: review.rating,
+          comment: review.comment,
+        })
     if (!advice) return "failed"
     const now = new Date()
     await prisma.eventReview.update({

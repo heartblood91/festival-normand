@@ -11,6 +11,7 @@ import { isAiConfigured } from "@/lib/ai/client"
 import { TodoBoard } from "@/components/admin/todo/todo-board"
 import { DepartmentChips } from "@/components/admin/todo/department-chips"
 import { TextCorrectionCard } from "@/components/admin/text-correction-card"
+import { ADMIN_H1, ADMIN_LINK } from "@/lib/ui/classes"
 import { cn } from "@/lib/utils"
 
 export const metadata = {
@@ -30,7 +31,8 @@ const AdminTodoRoute = async ({ searchParams }: Props) => {
   const allowed = DEPARTMENTS.filter((dept) => !scope || scope.includes(dept.enum))
   // The URL wins; without it, the last choice kept in a cookie.
   const requested = params.departement ?? (await cookies()).get(TODO_DEPARTMENT_COOKIE)?.value
-  const department = allowed.length > 1 ? allowed.find((dept) => dept.code === requested) : undefined
+  const department =
+    allowed.length > 1 ? allowed.find((dept) => dept.code === requested) : undefined
 
   const [counts, items, sync] = await Promise.all([
     getTodoCounts(user, department?.enum),
@@ -42,13 +44,13 @@ const AdminTodoRoute = async ({ searchParams }: Props) => {
   const showProofreading = isNationalUser(user) && !department
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl gap-6">
+    <div className="grid w-full grid-cols-1 gap-6">
       <div className="space-y-3">
-        <h1 className="font-serif text-2xl font-bold text-amber-500">À traiter</h1>
+        <h1 className={ADMIN_H1}>À traiter</h1>
         <p
           className={cn(
             "flex items-start gap-2 text-sm",
-            line.tone === "alert" ? "text-amber-300" : "text-muted-foreground"
+            line.tone === "alert" ? "text-foreground" : "text-muted-foreground"
           )}
           data-testid="todo-sync"
         >
@@ -59,10 +61,7 @@ const AdminTodoRoute = async ({ searchParams }: Props) => {
           )}
           <span>
             {line.text}{" "}
-            <Link
-              href="/admin/stats#synchro"
-              className="text-amber-300 underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none"
-            >
+            <Link href="/admin/stats#synchro" className={ADMIN_LINK}>
               Détails
             </Link>
           </span>

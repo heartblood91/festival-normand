@@ -10,6 +10,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: mockPrisma }))
 vi.mock("@/lib/ai/moderate-review", () => ({ moderateReview: mockModerate }))
 vi.mock("@/lib/revalidate-public", () => ({ expirePublicDataNow: mockExpire }))
 
+import { DEMO_REVIEW_EVENT_SLUG } from "@/lib/demo/site"
 import { adviseOnReview } from "./advise"
 
 const verdict = (overrides: Record<string, unknown> = {}) => ({
@@ -103,6 +104,7 @@ describe("adviseOnReview", () => {
 
   it("does nothing without AI and survives a model failure", async () => {
     vi.stubEnv("AI_PROVIDER", "off")
+    vi.stubEnv("SITE_INDEXING", "on")
     expect(await adviseOnReview("r1", { decide: true })).toBe("failed")
     expect(mockModerate).not.toHaveBeenCalled()
 
@@ -110,5 +112,35 @@ describe("adviseOnReview", () => {
     mockModerate.mockRejectedValue(new Error("timeout"))
     expect(await adviseOnReview("r1", { decide: true })).toBe("failed")
     expect(mockPrisma.eventReview.update).not.toHaveBeenCalled()
+  })
+
+  it("simulates the decision on a demo site without AI, never the real one", async () => {
+    vi.stubEnv("AI_PROVIDER", "off")
+    vi.stubEnv("SITE_INDEXING", "")
+    vi.stubEnv("VERCEL_ENV", "")
+    expect(await adviseOnReview("r1", { decide: true })).toBe("APPROVED")
+    expect(mockModerate).not.toHaveBeenCalled()
+    expect(mockPrisma.eventReview.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ aiModel: "simulation" }) })
+    )
+  })
+
+  it("always simulates on the demo event, even with an AI, but never on production", async () => {
+    const comment = "Le guide était désagréable et nous a fait attendre."
+    const review = {
+      ...storedReview(comment),
+      event: { slug: DEMO_REVIEW_EVENT_SLUG, titleFr: "Démo" },
+    }
+    mockPrisma.eventReview.findUnique.mockResolvedValue(review)
+    mockModerate.mockResolvedValue(verdict())
+    vi.stubEnv("VERCEL_ENV", "")
+
+    vi.stubEnv("SITE_INDEXING", "")
+    expect(await adviseOnReview("r1", { decide: true })).toBe("advised")
+    expect(mockModerate).not.toHaveBeenCalled()
+
+    vi.stubEnv("SITE_INDEXING", "on")
+    expect(await adviseOnReview("r1", { decide: true })).toBe("APPROVED")
+    expect(mockModerate).toHaveBeenCalledTimes(1)
   })
 })

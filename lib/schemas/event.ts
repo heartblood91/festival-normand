@@ -17,11 +17,11 @@ export const eventSchema = z
     titleEn: z.string().trim().optional().or(z.literal("")),
     slug: z
       .string()
-      .min(3, "Le slug doit contenir au moins 3 caractères")
-      .max(200, "Le slug ne peut pas dépasser 200 caractères")
+      .min(3, "L'adresse doit contenir au moins 3 caractères")
+      .max(200, "L'adresse ne peut pas dépasser 200 caractères")
       .regex(
         /^[a-z0-9-]+$/,
-        "Le slug ne peut contenir que des lettres minuscules, chiffres et tirets"
+        "L'adresse ne peut contenir que des lettres minuscules, des chiffres et des tirets"
       ),
     descriptionFr: z.string().min(10, "La description doit contenir au moins 10 caractères"),
     descriptionEn: z.string().optional().or(z.literal("")),

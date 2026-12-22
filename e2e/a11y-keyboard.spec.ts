@@ -129,7 +129,7 @@ test.describe("keyboard: admin", () => {
       await expect(page).toHaveURL(/\/admin\/events(\?|$)/, { timeout: 15_000 })
 
       await gotoForKeyboard(page, editUrl)
-      await expect(page.getByText("Brouillon", { exact: true })).toBeVisible()
+      await expect(page.getByText("Dépublié", { exact: true })).toBeVisible()
       await tabTo(page, page.getByRole("button", { name: "Publier", exact: true }), { max: 250 })
       await page.keyboard.press("Enter")
       const wizard = page.getByRole("dialog")

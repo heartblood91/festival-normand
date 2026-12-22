@@ -566,7 +566,7 @@ const checkCoverAltMissing: Check = (event, context) =>
   blank(event.coverImageAltFr) &&
   (event.coverImageAltFailedAt !== null || !context.aiAvailable)
     ? {
-        messageFr: "L'image n'a pas de texte alternatif (obligatoire RGAA).",
+        messageFr: "L'image n'a pas de texte alternatif (obligatoire pour l'accessibilité).",
         messageEn: "The picture has no text alternative (required by RGAA).",
         fingerprint: `${event.coverImage}|${event.coverImageAltFr ?? ""}`,
       }

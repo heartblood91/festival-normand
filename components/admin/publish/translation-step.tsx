@@ -1,14 +1,13 @@
 "use client"
 
-import { Copy, Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { useState } from "react"
-import { toast } from "sonner"
+import { ADMIN_FIELD, ADMIN_H3 } from "@/lib/ui/classes"
+import { cn } from "@/lib/utils"
+import { CheckLoading, CheckSkipped } from "./check-state"
 import { FIELD_LABELS } from "./labels"
 
 type TranslationStepProps = {
   sourceLocale: string
-  targetLocale: string
   sourceFields: Record<string, string>
   translatedFields: Record<string, string>
   isLoading: boolean
@@ -18,105 +17,77 @@ type TranslationStepProps = {
 
 export const TranslationStep = ({
   sourceLocale,
-  targetLocale: _targetLocale,
   sourceFields,
   translatedFields,
   isLoading,
   onRegenerate,
   onEdit,
 }: TranslationStepProps) => {
-  const [copied, setCopied] = useState<string | null>(null)
-
-  const handleCopy = (text: string, fieldName: string) => {
-    navigator.clipboard.writeText(text)
-    setCopied(fieldName)
-    toast.success("Copié dans le presse-papiers")
-    setTimeout(() => setCopied(null), 2000)
-  }
-
-  const entries = Object.entries(sourceFields).filter(([_, v]) => v?.trim())
+  const entries = Object.entries(sourceFields).filter(([, value]) => value?.trim())
+  const translated = Object.keys(translatedFields).length > 0
 
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="mb-2 font-semibold text-white">Relire la traduction</h3>
-        <p className="text-muted-foreground text-sm">
-          {sourceLocale === "fr" ? "Français → anglais" : "Anglais → français"}
+        <h3 className={ADMIN_H3}>Relire la traduction</h3>
+        <p className="text-muted-foreground mt-1 text-sm">
+          {sourceLocale === "fr" ? "Du français vers l'anglais." : "De l'anglais vers le français."}
         </p>
       </div>
 
       {isLoading ? (
-        <div className="py-6 text-center">
-          <div className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-amber-500 border-t-transparent" />
-          <p className="text-muted-foreground mt-2 text-sm">Traduction en cours…</p>
-        </div>
+        <CheckLoading label="Traduction en cours…" />
       ) : entries.length === 0 ? (
-        <p className="text-muted-foreground rounded-lg border border-white/10 bg-white/5 p-4 text-sm">
-          Aucun champ à traduire : les traductions existantes sont conservées.
+        <p className="text-muted-foreground rounded-lg border border-white/15 bg-white/5 p-4 text-sm">
+          Rien à traduire : les traductions existantes sont conservées.
         </p>
       ) : (
-        <div className="max-h-[400px] space-y-4 overflow-y-auto">
-          {entries.map(([key, sourceValue]) => (
-            <div key={key} className="rounded-lg border border-white/10 bg-white/5 p-4">
-              <p className="mb-2 text-xs font-semibold tracking-wide text-amber-400 uppercase">
-                {FIELD_LABELS[key] ?? key}
-              </p>
-
-              <div className="mb-3 grid gap-4 md:grid-cols-2">
-                <div>
-                  <p className="text-muted-foreground mb-1 text-xs">Texte source</p>
-                  <div className="bg-background/50 rounded border border-white/5 p-3">
-                    <p className="text-foreground text-sm whitespace-pre-wrap">{sourceValue}</p>
+        <>
+          {!translated && (
+            <CheckSkipped label="L'IA n'a pas proposé de traduction. Vous pouvez l'écrire ici ou plus tard." />
+          )}
+          <ul className="space-y-4">
+            {entries.map(([key, sourceValue]) => {
+              const label = FIELD_LABELS[key] ?? key
+              return (
+                <li key={key} className="rounded-lg border border-white/15 bg-white/5 p-4">
+                  <h4 className="text-foreground mb-3 text-sm font-semibold">{label}</h4>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div>
+                      <p className="text-muted-foreground mb-1 text-sm">Texte d&apos;origine</p>
+                      <p className="text-foreground rounded-lg border border-white/10 p-3 text-sm break-words whitespace-pre-wrap">
+                        {sourceValue}
+                      </p>
+                    </div>
+                    <div>
+                      <label
+                        htmlFor={`translation-${key}`}
+                        className="text-muted-foreground mb-1 block text-sm"
+                      >
+                        Traduction<span className="sr-only"> : {label}</span>
+                      </label>
+                      <textarea
+                        id={`translation-${key}`}
+                        value={translatedFields[key] || ""}
+                        onChange={(e) => onEdit(key, e.target.value)}
+                        className={cn(ADMIN_FIELD, "field-sizing-content max-h-80")}
+                        rows={3}
+                      />
+                    </div>
                   </div>
-                </div>
-
-                <div>
-                  <p className="text-muted-foreground mb-1 text-xs">Traduction</p>
-                  <textarea
-                    value={translatedFields[key] || ""}
-                    onChange={(e) => onEdit(key, e.target.value)}
-                    aria-label={`Traduction : ${FIELD_LABELS[key] ?? key}`}
-                    className="bg-background/50 text-foreground placeholder:text-muted-foreground w-full resize-none rounded border border-amber-500/20 p-3 text-sm focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:outline-none"
-                    rows={3}
-                  />
-                </div>
-              </div>
-
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => handleCopy(translatedFields[key] || "", key)}
-                className="text-muted-foreground hover:text-foreground"
-              >
-                {copied === key ? (
-                  <>
-                    <Check className="mr-1.5 h-3.5 w-3.5" />
-                    Copié
-                  </>
-                ) : (
-                  <>
-                    <Copy className="mr-1.5 h-3.5 w-3.5" />
-                    Copier
-                  </>
-                )}
-              </Button>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {entries.length > 0 && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onRegenerate}
-          disabled={isLoading}
-          className="w-full"
-        >
-          Relancer la traduction
-        </Button>
+                </li>
+              )
+            })}
+          </ul>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onRegenerate}
+            className="min-h-11 w-full"
+          >
+            Relancer la traduction
+          </Button>
+        </>
       )}
     </div>
   )

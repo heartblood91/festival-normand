@@ -3,7 +3,10 @@
 import { useEffect, useState } from "react"
 import QRCode from "qrcode"
 import { toast } from "sonner"
+import { CheckCircle } from "lucide-react"
 import { authClient } from "@/lib/auth-client"
+import { authErrorMessage } from "@/lib/auth-error-message"
+import { FormError } from "@/components/admin/shared/form-error"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -21,6 +24,12 @@ export const TwoFactorSection = ({ initialEnabled }: Props) => {
   const [state, setState] = useState<EnrolState>({ step: "idle" })
   const [loading, setLoading] = useState(false)
   const [disablePassword, setDisablePassword] = useState("")
+  const [error, setError] = useState("")
+
+  const goTo = (next: EnrolState) => {
+    setError("")
+    setState(next)
+  }
 
   const totpURI = state.step === "verify" ? state.totpURI : null
   useEffect(() => {
@@ -33,11 +42,12 @@ export const TwoFactorSection = ({ initialEnabled }: Props) => {
   const handleEnable = async (e: React.FormEvent) => {
     e.preventDefault()
     if (state.step !== "password") return
+    setError("")
     setLoading(true)
-    const { data, error } = await authClient.twoFactor.enable({ password: state.password })
+    const { data, error: failure } = await authClient.twoFactor.enable({ password: state.password })
     setLoading(false)
-    if (error || !data || data.method !== "totp") {
-      toast.error(error?.message || "Mot de passe invalide")
+    if (failure || !data || data.method !== "totp") {
+      setError(authErrorMessage(failure))
       return
     }
     setState({
@@ -52,28 +62,30 @@ export const TwoFactorSection = ({ initialEnabled }: Props) => {
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault()
     if (state.step !== "verify") return
+    setError("")
     setLoading(true)
-    const { error } = await authClient.twoFactor.verifyTotp({ code: state.code })
+    const { error: failure } = await authClient.twoFactor.verifyTotp({ code: state.code })
     setLoading(false)
-    if (error) {
-      toast.error("Code invalide")
+    if (failure) {
+      setError(authErrorMessage(failure))
       return
     }
-    toast.success("Authentification à deux facteurs activée")
+    toast.success("Connexion en deux étapes activée")
     setEnabled(true)
     setState({ step: "idle" })
   }
 
   const handleDisable = async (e: React.FormEvent) => {
     e.preventDefault()
+    setError("")
     setLoading(true)
-    const { error } = await authClient.twoFactor.disable({ password: disablePassword })
+    const { error: failure } = await authClient.twoFactor.disable({ password: disablePassword })
     setLoading(false)
-    if (error) {
-      toast.error(error.message || "Mot de passe invalide")
+    if (failure) {
+      setError(authErrorMessage(failure))
       return
     }
-    toast.success("Authentification à deux facteurs désactivée")
+    toast.success("Connexion en deux étapes désactivée")
     setEnabled(false)
     setDisablePassword("")
   }
@@ -81,7 +93,10 @@ export const TwoFactorSection = ({ initialEnabled }: Props) => {
   if (enabled) {
     return (
       <form onSubmit={handleDisable} className="max-w-md space-y-4">
-        <p className="text-sm text-emerald-400">✓ Authentification à deux facteurs activée</p>
+        <p className="text-foreground flex items-center gap-2 text-sm">
+          <CheckCircle className="size-4 text-emerald-400" aria-hidden="true" />
+          La connexion en deux étapes est activée.
+        </p>
         <div className="space-y-2">
           <Label htmlFor="disable-password">Mot de passe</Label>
           <PasswordInput
@@ -92,8 +107,9 @@ export const TwoFactorSection = ({ initialEnabled }: Props) => {
             onChange={(e) => setDisablePassword(e.target.value)}
           />
         </div>
-        <Button type="submit" variant="destructive" disabled={loading}>
-          {loading ? "Désactivation…" : "Désactiver la 2FA"}
+        <FormError message={error} />
+        <Button type="submit" variant="destructive" size="lg" disabled={loading}>
+          {loading ? "Désactivation…" : "Désactiver la connexion en deux étapes"}
         </Button>
       </form>
     )
@@ -103,10 +119,12 @@ export const TwoFactorSection = ({ initialEnabled }: Props) => {
     return (
       <div className="space-y-4">
         <p className="text-muted-foreground text-sm">
-          Renforcez la sécurité de votre compte en ajoutant un code à usage unique via une
-          application d&apos;authentification (Google Authenticator, 1Password, Authy…).
+          À chaque connexion, vous saisissez en plus un code affiché par une application de votre
+          téléphone (Google Authenticator, 1Password, Authy…).
         </p>
-        <Button onClick={() => setState({ step: "password", password: "" })}>Activer la 2FA</Button>
+        <Button size="lg" onClick={() => goTo({ step: "password", password: "" })}>
+          Activer la connexion en deux étapes
+        </Button>
       </div>
     )
   }
@@ -124,11 +142,12 @@ export const TwoFactorSection = ({ initialEnabled }: Props) => {
             onChange={(e) => setState({ step: "password", password: e.target.value })}
           />
         </div>
+        <FormError message={error} />
         <div className="flex gap-2">
-          <Button type="submit" disabled={loading}>
+          <Button type="submit" size="lg" disabled={loading}>
             {loading ? "Vérification…" : "Continuer"}
           </Button>
-          <Button type="button" variant="outline" onClick={() => setState({ step: "idle" })}>
+          <Button type="button" variant="outline" size="lg" onClick={() => goTo({ step: "idle" })}>
             Annuler
           </Button>
         </div>
@@ -157,8 +176,7 @@ export const TwoFactorSection = ({ initialEnabled }: Props) => {
     <form onSubmit={handleVerify} className="max-w-md space-y-4">
       <div className="space-y-3">
         <p className="text-sm">
-          Scannez ce QR code ou saisissez la clé manuellement dans votre application
-          d&apos;authentification :
+          Scannez ce QR code avec votre application, ou saisissez-y la clé :
         </p>
         {state.qrDataUrl ? (
           // Data URL QR code — next/image is overkill for a dynamic base64 string
@@ -174,9 +192,7 @@ export const TwoFactorSection = ({ initialEnabled }: Props) => {
           <div className="size-[220px] animate-pulse rounded-lg bg-white/10" />
         )}
         <div className="space-y-1">
-          <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-            Clé de configuration
-          </p>
+          <p className="text-foreground text-sm font-medium">Clé de configuration</p>
           <div className="flex items-center gap-2">
             <code className="flex-1 rounded-lg border border-white/10 bg-black/30 p-2 font-mono text-xs break-all select-all">
               {secret}
@@ -191,8 +207,8 @@ export const TwoFactorSection = ({ initialEnabled }: Props) => {
       <div className="space-y-2">
         <p className="text-sm font-medium">Codes de secours</p>
         <p className="text-muted-foreground text-xs">
-          Sauvegardez ces codes dans un endroit sûr. Chaque code ne peut être utilisé qu&apos;une
-          seule fois.
+          Notez-les dans un endroit sûr : chacun permet une connexion si vous perdez votre
+          téléphone.
         </p>
         <pre className="rounded-lg border border-white/10 bg-black/30 p-3 font-mono text-xs">
           {state.backupCodes.join("\n")}
@@ -214,11 +230,13 @@ export const TwoFactorSection = ({ initialEnabled }: Props) => {
         />
       </div>
 
+      <FormError message={error} />
+
       <div className="flex gap-2">
-        <Button type="submit" disabled={loading || state.code.length !== 6}>
+        <Button type="submit" size="lg" disabled={loading || state.code.length !== 6}>
           {loading ? "Vérification…" : "Activer"}
         </Button>
-        <Button type="button" variant="outline" onClick={() => setState({ step: "idle" })}>
+        <Button type="button" variant="outline" size="lg" onClick={() => goTo({ step: "idle" })}>
           Annuler
         </Button>
       </div>

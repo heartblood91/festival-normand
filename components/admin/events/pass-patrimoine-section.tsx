@@ -35,7 +35,7 @@ export const PassPatrimoineSection = ({
     <Card className="border-white/10 bg-white/5">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-white">
-          <Ticket className="size-5 text-amber-500" aria-hidden="true" />
+          <Ticket className="text-ed-mute size-5" aria-hidden="true" />
           Pass Patrimoine
         </CardTitle>
       </CardHeader>
@@ -102,7 +102,7 @@ export const PassPatrimoineSection = ({
                     size="sm"
                     onClick={() => onChange(site.url)}
                     aria-label={`Associer la fiche Pass Patrimoine « ${site.name} »`}
-                    className="min-h-11 shrink-0 bg-amber-500 text-slate-950 hover:bg-amber-400"
+                    className="min-h-11 shrink-0"
                   >
                     Associer
                   </Button>

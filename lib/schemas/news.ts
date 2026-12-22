@@ -10,11 +10,11 @@ export const newsSchema = z
     titleEn: z.string().optional().or(z.literal("")),
     slug: z
       .string()
-      .min(3, "Le slug doit contenir au moins 3 caractères")
-      .max(200, "Le slug ne peut pas dépasser 200 caractères")
+      .min(3, "L'adresse doit contenir au moins 3 caractères")
+      .max(200, "L'adresse ne peut pas dépasser 200 caractères")
       .regex(
         /^[a-z0-9-]+$/,
-        "Le slug ne peut contenir que des lettres minuscules, chiffres et tirets"
+        "L'adresse ne peut contenir que des lettres minuscules, des chiffres et des tirets"
       ),
     contentFr: z.string().min(10, "Le contenu doit contenir au moins 10 caractères"),
     contentEn: z.string().optional().or(z.literal("")),

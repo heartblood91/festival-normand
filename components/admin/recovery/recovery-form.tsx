@@ -8,6 +8,7 @@ import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { recoverLegacyEvents, type RecoveryActionResult } from "@/lib/actions/recovery"
 import type { DirectusImportReport } from "@/lib/directus/import"
+import { ADMIN_LINK_QUIET } from "@/lib/ui/classes"
 import { cn } from "@/lib/utils"
 
 const BATCH_SIZE = 20
@@ -154,8 +155,8 @@ const RecoveryForm = ({ year, planned, duplicates }: RecoveryFormProps) => {
           </summary>
           <p className="text-muted-foreground border-t border-white/10 px-4 py-3 text-sm">
             Ces sites ressemblent à un événement de ce site (même édition, même lieu, et un titre
-            proche ou le même jour). S&apos;il s&apos;agit d&apos;un autre événement, cochez
-            « Importer quand même ».
+            proche ou le même jour). S&apos;il s&apos;agit d&apos;un autre événement, cochez «
+            Importer quand même ».
           </p>
           <ul className="divide-y divide-white/10 border-t border-white/10">
             {duplicates.map((item) => (
@@ -172,12 +173,10 @@ const RecoveryForm = ({ year, planned, duplicates }: RecoveryFormProps) => {
                   </p>
                 </div>
                 <div className="min-w-0 text-sm">
-                  <p className="text-muted-foreground">
-                    Pris pour ({MATCH_REASONS[item.via]}) :
-                  </p>
+                  <p className="text-muted-foreground">Pris pour ({MATCH_REASONS[item.via]}) :</p>
                   <Link
                     href={`/${locale}/admin/events/${item.match.id}/edit`}
-                    className="inline-flex min-h-11 items-center break-words text-amber-300 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:outline-none"
+                    className={`${ADMIN_LINK_QUIET} break-words`}
                   >
                     {item.match.title}
                   </Link>
@@ -203,16 +202,12 @@ const RecoveryForm = ({ year, planned, duplicates }: RecoveryFormProps) => {
       ) : null}
 
       {/* Sticky so the submit stays reachable below a list of several hundred sites */}
-      <div className="sticky bottom-0 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-white/10 bg-slate-950/90 px-4 py-3 backdrop-blur-xl">
+      <div className="bg-background sticky bottom-0 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-white/10 px-4 py-3">
         <label className="flex min-h-11 items-center gap-3 text-sm">
-          <input type="checkbox" name="photos" className="size-5 accent-amber-500" />
+          <input type="checkbox" name="photos" className="size-5 shrink-0 accent-amber-500" />
           Télécharger aussi les photos (plus long)
         </label>
-        <Button
-          type="submit"
-          disabled={selected.size === 0 || pending}
-          className="min-h-11 bg-amber-500 text-slate-950 hover:bg-amber-400"
-        >
+        <Button type="submit" disabled={selected.size === 0 || pending} className="min-h-11">
           {pending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
           Importer en brouillon ({selected.size})
         </Button>

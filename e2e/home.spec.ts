@@ -37,7 +37,7 @@ test.describe("Home page", () => {
 
   test("introduces the festival above the Normandy map", async ({ page }) => {
     await page.goto("/")
-    await expect(page.getByText(/comme métaphore, comme métier/)).toBeVisible()
+    await expect(page.getByText(/mis en lumière et animés pour l.occasion/)).toBeVisible()
   })
 
   // Only recent news reaches the home (lib/news/freshness.ts): the section may be absent.
@@ -64,12 +64,12 @@ test.describe("Home page", () => {
 
   test("displays the Normandy map section", async ({ page }) => {
     await page.goto("/")
-    await expect(page.getByRole("heading", { name: /Toute la Normandie, allumée/ })).toBeVisible()
+    await expect(page.getByRole("heading", { name: /Toute la Normandie, illuminée/ })).toBeVisible()
   })
 
   test("displays partners section", async ({ page }) => {
     await page.goto("/")
-    await expect(page.getByRole("heading", { name: /Partenaires & mécènes/ })).toBeVisible()
+    await expect(page.getByRole("heading", { name: /^Partenaires\.$/ })).toBeVisible()
   })
 
   // Event cards on the home depend on data + edition mode (featured events, then the

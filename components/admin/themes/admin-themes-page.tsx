@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { deleteTheme, type AdminThemeListItem } from "@/lib/actions/themes"
 import { SKINS, isSkinKey } from "@/lib/skins/registry"
+import { ADMIN_H1 } from "@/lib/ui/classes"
 
 type AdminThemesPageProps = {
   themes: AdminThemeListItem[]
@@ -43,10 +44,10 @@ export const AdminThemesPage = ({ themes }: AdminThemesPageProps) => {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <div className="w-full">
       <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-amber-500">Thématiques</h1>
+          <h1 className={ADMIN_H1}>Thématiques</h1>
           <p className="text-muted-foreground mt-1 text-sm">
             Fils rouges transverses (ex. Millénaire) : filtre public, section d&apos;accueil et
             marqueur sur la carte.
@@ -90,7 +91,7 @@ export const AdminThemesPage = ({ themes }: AdminThemesPageProps) => {
                 <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 text-xs">
                   <span>{eventCount(theme._count.events)}</span>
                   {theme.showOnHome && (
-                    <span className="inline-flex items-center gap-1 text-amber-400">
+                    <span className="text-foreground inline-flex items-center gap-1">
                       <Home className="h-3 w-3" aria-hidden="true" />
                       Sur l&apos;accueil
                     </span>
@@ -100,7 +101,7 @@ export const AdminThemesPage = ({ themes }: AdminThemesPageProps) => {
                     {theme.years.length ? theme.years.join(", ") : "Toutes les éditions"}
                   </span>
                   {isSkinKey(theme.skin) && (
-                    <span className="inline-flex items-center gap-1 text-amber-400">
+                    <span className="text-foreground inline-flex items-center gap-1">
                       <Palette className="h-3 w-3" aria-hidden="true" />
                       Habillage : {SKINS[theme.skin]}
                     </span>

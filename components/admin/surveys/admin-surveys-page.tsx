@@ -18,6 +18,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { deleteSurvey, type AdminSurveyListItem } from "@/lib/actions/surveys"
+import { ADMIN_H1 } from "@/lib/ui/classes"
 
 type AdminSurveysPageProps = {
   surveys: AdminSurveyListItem[]
@@ -42,10 +43,10 @@ export const AdminSurveysPage = ({ surveys }: AdminSurveysPageProps) => {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <div className="w-full">
       <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-amber-500">Questionnaires</h1>
+          <h1 className={ADMIN_H1}>Questionnaires</h1>
           <p className="text-muted-foreground mt-1 text-sm">
             Questionnaires de satisfaction pour les visiteurs : en ligne, ou imprimés avec un QR
             code. Les réponses sont anonymes.

@@ -2,6 +2,7 @@ import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { auth } from "@/lib/auth"
 import { PageForm } from "@/components/admin/pages/page-form"
+import { ADMIN_H1 } from "@/lib/ui/classes"
 
 export const metadata = {
   title: "Nouvelle page - Administration",
@@ -18,8 +19,8 @@ const NewPageRoute = async () => {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl">
-      <h1 className="mb-6 font-serif text-2xl font-bold text-amber-500">Nouvelle page</h1>
+    <div className="w-full max-w-4xl">
+      <h1 className={`${ADMIN_H1} mb-6`}>Nouvelle page</h1>
       <PageForm />
     </div>
   )

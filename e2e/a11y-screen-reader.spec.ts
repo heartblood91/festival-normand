@@ -124,9 +124,12 @@ test.describe("screen reader: contact details", () => {
       "href",
       "mailto:presse@pierresenlumieres.fr"
     )
-    await expect(page.getByRole("link", { name: "+33 2 32 76 24 80" })).toHaveAttribute(
+    await expect(
+      page.getByRole("link", { name: "sasha.dechanteloup@fondation-patrimoine.org" })
+    ).toHaveAttribute("href", "mailto:sasha.dechanteloup@fondation-patrimoine.org")
+    await expect(page.getByRole("link", { name: "02 31 91 15 77" })).toHaveAttribute(
       "href",
-      "tel:+33232762480"
+      "tel:+33231911577"
     )
   })
 })
